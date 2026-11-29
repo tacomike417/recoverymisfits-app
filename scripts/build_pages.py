@@ -123,8 +123,17 @@ def epigraph_count(paras):
     return i if i > start else 0
 
 
-def body_html(body, indent='    '):
+def _squash(t):
+    t = re.sub(r'^.*?\d{1,2}\s*[\u2013\u2014-]\s*', '', t.lower())
+    return re.sub(r'[^a-z0-9]', '', t)
+
+
+def body_html(body, indent='    ', title=''):
     paragraphs = [p.strip() for p in body.split('\n\n') if p.strip()]
+    # v282 (Mike: "quote" - attribution, then my writing, in every post): a first line that only repeats
+    # the headline is already shown above it, so it is left out. Same as assets/daily-reading.js.
+    if title and len(paragraphs) > 1 and re.match(HEADER, paragraphs[0]) and _squash(paragraphs[0]) == _squash(title):
+        paragraphs = paragraphs[1:]
     n_epi = epigraph_count(paragraphs)
     out = []
     for i, p in enumerate(paragraphs):
@@ -831,7 +840,7 @@ def main():
             label=label,
             dateline=html.escape(line),
             dateline_hidden='' if line else ' hidden',
-            body=body_html(body),
+            body=body_html(body, title=raw),
             calendar=cal,
         )
         with open(os.path.join(page_dir, 'index.html'), 'w', encoding='utf-8') as f:

@@ -149,6 +149,10 @@
       var paras = String(entry.body || "").split(/\n{2,}/)
                     .map(function (p) { return p.trim(); })
                     .filter(Boolean);
+      /* v282 (Mike: it goes "quote" - attribution, then my writing, in every post): a first line that only
+         repeats the headline ("January 24 – Silencing the Alarm") is already shown above, so it is skipped */
+      var squash = function (t) { return String(t).toLowerCase().replace(LEADING_DATE, "").replace(/^.*?\d{1,2}\s*[\u2013\u2014-]\s*/, "").replace(/[^a-z0-9]/g, ""); };
+      if (paras.length > 1 && /^(?:[A-Z][a-z]+|[A-Z]+)\.? \d{1,2}\s*[\u2013\u2014-]/.test(paras[0]) && squash(paras[0]) === squash(raw)) paras.shift();
       readingEl.innerHTML = "";
       /* v277 (29 Nov 2026, Mike: the quote "just flows right into the reading... i want the break"): the
          opening quote (or quotes) sits apart as an epigraph, with the rule under it before the reading
