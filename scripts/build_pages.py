@@ -98,12 +98,34 @@ def meta_description(body):
     return text
 
 
+def is_quote(p):
+    """An opening quote: starts with a quote mark, names who said it (a dash), and is short.
+    Same test as isQuote() in assets/daily-reading.js."""
+    return bool(re.match(r'^[\u201c"\u2018\']', p)) and bool(re.search(r'[\u2014\u2013]|\s-\s', p)) and len(p) < 420
+
+
+def epigraph_count(paras):
+    """How many paragraphs from the top are the epigraph (v277, Mike: the quote "just flows right into
+    the reading... i want the break"). An optional "JANUARY 13 - ..." line, then the quotes."""
+    i = 0
+    if paras and re.match(r'^[A-Z]+ \d{1,2}\s*[\u2013\u2014-]', paras[0]) and len(paras) > 1 and is_quote(paras[1]):
+        i = 1
+    start = i
+    while i < len(paras) and is_quote(paras[i]):
+        i += 1
+    return i if i > start else 0
+
+
 def body_html(body, indent='    '):
-    paragraphs = body.split('\n\n')
-    return '\n'.join(
-        '%s<p>%s</p>' % (indent, html.escape(p.strip()).replace('\n', '<br>'))
-        for p in paragraphs if p.strip()
-    )
+    paragraphs = [p.strip() for p in body.split('\n\n') if p.strip()]
+    n_epi = epigraph_count(paragraphs)
+    out = []
+    for i, p in enumerate(paragraphs):
+        cls = ' class="epi"' if i < n_epi and is_quote(p) else ''
+        out.append('%s<p%s>%s</p>' % (indent, cls, html.escape(p).replace('\n', '<br>')))
+        if i == n_epi - 1 and n_epi < len(paragraphs):
+            out.append('%s<img class="epibreak" src="/assets/pages/d-rule.webp" alt="" aria-hidden="true" width="297" height="17">' % indent)
+    return '\n'.join(out)
 
 
 # ===========================================================================

@@ -150,15 +150,36 @@
                     .map(function (p) { return p.trim(); })
                     .filter(Boolean);
       readingEl.innerHTML = "";
-      paras.forEach(function (p) {
+      /* v277 (29 Nov 2026, Mike: the quote "just flows right into the reading... i want the break"): the
+         opening quote (or quotes) sits apart as an epigraph, with the rule under it before the reading
+         starts. Same rule as scripts/build_pages.py, so the 365 built pages match this screen. */
+      var nEpi = epigraphCount(paras);
+      paras.forEach(function (p, i) {
         var el = document.createElement("p");
-        el.textContent = p;
+        if (i < nEpi && isQuote(p)) { el.className = "epi"; el.innerText = p; }
+        else el.textContent = p;
         readingEl.appendChild(el);
+        if (i === nEpi - 1 && nEpi < paras.length) {
+          var hr = document.createElement("img");
+          hr.className = "epibreak"; hr.src = "/assets/pages/d-rule.webp"; hr.alt = ""; hr.setAttribute("aria-hidden", "true");
+          readingEl.appendChild(hr);
+        }
       });
       spoken = postTitle + ". " + paras.join(" ");
       postUrl = location.origin + "/another-day-sober/" + label + "/" + slugify(raw) + "/";
     })
     .catch(function () { fail("Today’s reading would not load. Check your signal and try again."); });
+
+  /* an opening quote: starts with a quote mark and names who said it (a dash), and is short */
+  function isQuote(p) { return /^[\u201c"\u2018']/.test(p) && /[\u2014\u2013]|\s-\s/.test(p) && p.length < 420; }
+  /* how many paragraphs, from the top, are the epigraph: an optional "JANUARY 13 – ..." line, then the quotes */
+  function epigraphCount(paras) {
+    var i = 0;
+    if (paras[0] && /^[A-Z]+ \d{1,2}\s*[\u2013\u2014-]/.test(paras[0]) && paras[1] && isQuote(paras[1])) i = 1;
+    var start = i;
+    while (i < paras.length && isQuote(paras[i])) i++;
+    return i > start ? i : 0;
+  }
 
   function fail(msg) {
     /* The error stays INSIDE the reading area, the way the brief asks: the
