@@ -99,16 +99,23 @@ def meta_description(body):
 
 
 def is_quote(p):
-    """An opening quote: a quote in quote marks, then a dash and who said it, and nothing after that.
+    """An opening quote. Either a quote in quote marks then a dash and who said it, or a paragraph
+    that is nothing but a quote (an overheard line, maybe with a note in brackets after it).
     Same test as isQuote() in assets/daily-reading.js."""
-    return bool(re.match(r'^[\u201c"\u2018\'][^\n]{2,400}?[\u201d"\u2019\']\s*[\u2014\u2013-]\s*[^\n]{1,120}$', p.replace('\n', ' ')))
+    t = p.replace('\n', ' ')
+    said = re.match(r'^[\u201c"\u2018\'][^\n]{2,800}?[\u201d"\u2019\']\s*[\u2014\u2013-]\s*[^\n]{1,120}$', t)
+    bare = re.match(r'^[\u201c"\u2018\'][^\u201c\u201d"]{2,800}[\u201d"\u2019\'](\s*\([^)]{1,80}\))?$', t)
+    return bool(said or bare)
+
+
+HEADER = r'^(?:[A-Z][a-z]+|[A-Z]+)\.? \d{1,2}\s*[\u2013\u2014-]'
 
 
 def epigraph_count(paras):
     """How many paragraphs from the top are the epigraph (v277, Mike: the quote "just flows right into
-    the reading... i want the break"). An optional "JANUARY 13 - ..." line, then the quotes."""
+    the reading... i want the break"). An optional "January 13 - ..." line, then the quotes."""
     i = 0
-    if paras and re.match(r'^[A-Z]+ \d{1,2}\s*[\u2013\u2014-]', paras[0]) and len(paras) > 1 and is_quote(paras[1]):
+    if paras and re.match(HEADER, paras[0]) and len(paras) > 1 and is_quote(paras[1]):
         i = 1
     start = i
     while i < len(paras) and is_quote(paras[i]):

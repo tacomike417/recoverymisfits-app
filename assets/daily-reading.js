@@ -156,8 +156,8 @@
       var nEpi = epigraphCount(paras);
       paras.forEach(function (p, i) {
         var el = document.createElement("p");
-        if (i < nEpi && isQuote(p)) { el.className = "epi"; el.innerText = p; }
-        else el.textContent = p;
+        if (i < nEpi && isQuote(p)) el.className = "epi";
+        el.innerText = p;   /* v279: a single line break inside a reading shows as a line break, like the built pages (was run together) */
         readingEl.appendChild(el);
         if (i === nEpi - 1 && nEpi < paras.length) {
           var hr = document.createElement("img");
@@ -170,12 +170,17 @@
     })
     .catch(function () { fail("Today’s reading would not load. Check your signal and try again."); });
 
-  /* an opening quote: a quote in quote marks, then a dash and who said it, and nothing after that */
-  function isQuote(p) { return /^[\u201c"\u2018'][^\n]{2,400}?[\u201d"\u2019']\s*[\u2014\u2013-]\s*[^\n]{1,120}$/.test(p.replace(/\n/g, " ")); }
-  /* how many paragraphs, from the top, are the epigraph: an optional "JANUARY 13 – ..." line, then the quotes */
+  /* an opening quote: a quote in quote marks then a dash and who said it, or a paragraph that is nothing
+     but a quote (an overheard line, maybe with a note in brackets after it). Same as scripts/build_pages.py */
+  function isQuote(p) {
+    var t = p.replace(/\n/g, " ");
+    return /^[\u201c"\u2018'][^\n]{2,800}?[\u201d"\u2019']\s*[\u2014\u2013-]\s*[^\n]{1,120}$/.test(t) ||
+           /^[\u201c"\u2018'][^\u201c\u201d"]{2,800}[\u201d"\u2019'](\s*\([^)]{1,80}\))?$/.test(t);
+  }
+  /* how many paragraphs, from the top, are the epigraph: an optional "January 13 – ..." line, then the quotes */
   function epigraphCount(paras) {
     var i = 0;
-    if (paras[0] && /^[A-Z]+ \d{1,2}\s*[\u2013\u2014-]/.test(paras[0]) && paras[1] && isQuote(paras[1])) i = 1;
+    if (paras[0] && /^(?:[A-Z][a-z]+|[A-Z]+)\.? \d{1,2}\s*[\u2013\u2014-]/.test(paras[0]) && paras[1] && isQuote(paras[1])) i = 1;
     var start = i;
     while (i < paras.length && isQuote(paras[i])) i++;
     return i > start ? i : 0;
