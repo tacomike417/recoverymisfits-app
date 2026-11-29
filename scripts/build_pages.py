@@ -105,7 +105,9 @@ def is_quote(p):
     t = p.replace('\n', ' ')
     said = re.match(r'^[\u201c"\u2018\'][^\n]{2,800}?[\u201d"\u2019\']\s*[\u2014\u2013-]\s*[^\n]{1,120}$', t)
     bare = re.match(r'^[\u201c"\u2018\'][^\u201c\u201d"]{2,800}[\u201d"\u2019\'](\s*\([^)]{1,80}\))?$', t)
-    return bool(said or bare)
+    # v287: a lyric put in Mike's own words, credited "— after the artist" (no quote marks, so it is not a quote)
+    after = re.match(r'^[^\n\u201c\u201d"]{2,300} \u2014 after [^\n]{1,120}$', t)
+    return bool(said or bare or after)
 
 
 HEADER = r'^(?:[A-Z][a-z]+|[A-Z]+)\.? \d{1,2}\s*[\u2013\u2014-]'

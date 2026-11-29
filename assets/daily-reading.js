@@ -179,7 +179,8 @@
   function isQuote(p) {
     var t = p.replace(/\n/g, " ");
     return /^[\u201c"\u2018'][^\n]{2,800}?[\u201d"\u2019']\s*[\u2014\u2013-]\s*[^\n]{1,120}$/.test(t) ||
-           /^[\u201c"\u2018'][^\u201c\u201d"]{2,800}[\u201d"\u2019'](\s*\([^)]{1,80}\))?$/.test(t);
+           /^[\u201c"\u2018'][^\u201c\u201d"]{2,800}[\u201d"\u2019'](\s*\([^)]{1,80}\))?$/.test(t) ||
+           /^[^\n\u201c\u201d"]{2,300} \u2014 after [^\n]{1,120}$/.test(t);   /* v287: a lyric in Mike's own words, "— after the artist" */
   }
   /* how many paragraphs, from the top, are the epigraph: an optional "January 13 – ..." line, then the quotes */
   function epigraphCount(paras) {
