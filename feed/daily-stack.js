@@ -510,7 +510,7 @@
     if (dragged) { e.preventDefault(); return; }       /* the end of a mouse drag is not a tap */
     var id = c.getAttribute("data-ds-id"), it = D.byId(id);
     markOpened(id);
-    /* v270: the three daily readings open their white talk sheet right here; "Open link" inside it opens the reading */
+    /* v270: the three daily readings open their talk sheet right here (dark since v275); "Open link" inside it opens the reading */
     if (TALKS[id]) { e.preventDefault(); doReflect(id); setTimeout(paint, 400); return; }
     if (opensOver(it)) { e.preventDefault(); readOver(it); setTimeout(paint, 400); return; }
     /* a link: let it go (same page, or a new tab for the outside sites); repaint for when they come back */
