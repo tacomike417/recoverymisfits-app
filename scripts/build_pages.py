@@ -99,9 +99,9 @@ def meta_description(body):
 
 
 def is_quote(p):
-    """An opening quote: starts with a quote mark, names who said it (a dash), and is short.
+    """An opening quote: a quote in quote marks, then a dash and who said it, and nothing after that.
     Same test as isQuote() in assets/daily-reading.js."""
-    return bool(re.match(r'^[\u201c"\u2018\']', p)) and bool(re.search(r'[\u2014\u2013]|\s-\s', p)) and len(p) < 420
+    return bool(re.match(r'^[\u201c"\u2018\'][^\n]{2,400}?[\u201d"\u2019\']\s*[\u2014\u2013-]\s*[^\n]{1,120}$', p.replace('\n', ' ')))
 
 
 def epigraph_count(paras):

@@ -170,8 +170,8 @@
     })
     .catch(function () { fail("Today’s reading would not load. Check your signal and try again."); });
 
-  /* an opening quote: starts with a quote mark and names who said it (a dash), and is short */
-  function isQuote(p) { return /^[\u201c"\u2018']/.test(p) && /[\u2014\u2013]|\s-\s/.test(p) && p.length < 420; }
+  /* an opening quote: a quote in quote marks, then a dash and who said it, and nothing after that */
+  function isQuote(p) { return /^[\u201c"\u2018'][^\n]{2,400}?[\u201d"\u2019']\s*[\u2014\u2013-]\s*[^\n]{1,120}$/.test(p.replace(/\n/g, " ")); }
   /* how many paragraphs, from the top, are the epigraph: an optional "JANUARY 13 – ..." line, then the quotes */
   function epigraphCount(paras) {
     var i = 0;
