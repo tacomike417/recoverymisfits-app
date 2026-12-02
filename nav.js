@@ -49,6 +49,20 @@
     if (tail) tail.parentNode.insertBefore(p, tail);
     else (document.querySelector("main") || document.body).appendChild(p);
     if (!tail && !document.querySelector("main")) p.style.marginBottom = "110px";
+    /* v271 (1 Dec 2026): one quiet link to Mike's other app, for the peer supporters who end up here. */
+    const o = document.createElement("p");
+    o.id = "rm-ops-line";
+    o.style.cssText = p.style.cssText + "margin-top:4px;";
+    o.appendChild(document.createTextNode("Peer supporter in Ohio? "));
+    const l = document.createElement("a");
+    l.href = "https://ohiopeersupporter.com";
+    l.target = "_blank"; l.rel = "noopener";
+    l.textContent = "Ohio Peer Supporter";
+    l.style.cssText = "color:inherit;text-decoration:underline;";
+    o.appendChild(l);
+    o.appendChild(document.createTextNode(" has free CEUs and renewal help."));
+    p.parentNode.insertBefore(o, p.nextSibling);
+    if (p.style.marginBottom === "110px") { p.style.marginBottom = "4px"; o.style.marginBottom = "110px"; }
   })();
 
   (function loadCoins() {
