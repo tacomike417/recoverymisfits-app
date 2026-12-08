@@ -244,6 +244,10 @@
   .door-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6}
   .bigcode{width:100%;box-sizing:border-box;padding:14px 10px;border-radius:14px;border:1.5px solid var(--line);background:rgba(238,230,213,.05);color:var(--gold);font:800 28px var(--ui);letter-spacing:10px;text-align:center}
   .bigcode:focus{outline:none;border-color:var(--gold)}
+  .already{margin:14px 0 0;padding:14px 16px;border-radius:16px;border:1.5px solid var(--gold);background:rgba(215,178,83,.12);font-family:var(--ui)}
+  .already b{display:block;font-size:17px;font-weight:800;color:#fff;margin:0 0 4px}
+  .already p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--ivory)}
+  .already button{display:block;width:100%;min-height:44px;padding:10px 14px;border-radius:999px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);font:800 13px var(--ui);cursor:pointer}
   .lockpic{width:74px;height:74px;margin:18px auto 0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(215,178,83,.12);border:1.5px solid var(--gold)}
   .lockpic svg{width:34px;height:34px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .say.good{color:var(--gold)}
@@ -391,7 +395,15 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
   <!-- brand-new people only, once: the name the Porch sees, and the one tick. Nothing from
        Google (their name, their photo) is ever shown here or anywhere on the site. -->
   <div id="namestep" hidden>
-    <h2 class="door-h">Pick your name</h2>
+    <!-- THE FORK, LOUD (8 Dec 2026, Mike okayed the mockup). An old member who taps Google or types
+         an email while signed out lands here looking brand new. Picking a name would leave them
+         with two accounts, so this says it first, in gold, with one button that fixes it. -->
+    <div class="already">
+      <b>Already a Misfit?</b>
+      <p>Don&rsquo;t make a new account. Sign in with your username first, then hook up Google or add your email.</p>
+      <button type="button" id="nmQuit">Sign in with my username</button>
+    </div>
+    <h2 class="door-h">New here? Pick your name</h2>
     <p class="lede" style="margin:0 0 16px">This is what people see on the Porch. Not your real name unless you want to use it.</p>
     <div class="field">
       <label for="nmNew">Username</label>
@@ -418,7 +430,6 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     <button type="button" class="go" id="nmGo" style="margin-top:14px">I&rsquo;m In</button>
     <p class="say" id="nmSay" role="status" aria-live="polite"></p>
     <p class="door-fine" id="nmFine">Your Google name and photo never show here.</p>
-    <button type="button" class="textlink" id="nmQuit">I already have an account</button>
   </div>
 
   <!-- "open with your phone's lock?" (Mike, 8 Dec 2026: "lets add open with phone lock too i like that").
@@ -541,7 +552,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
          is checked against a scrambled fingerprint and never kept. Phone back = back to Sign In. -->
     <div id="reset" hidden>
       <p class="lede" style="margin-top:14px;font-weight:800;color:#fff">Get back in.</p>
-      <p class="hint" style="margin:4px 0 14px">This works if you confirmed an email on the Porch. Use that same email.</p>
+      <p class="hint" style="margin:4px 0 14px">This works if you added an email. Use that same email.</p>
       <div id="rs1">
         <div class="field"><label for="rsName">Username</label><div class="box"><input id="rsName" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div></div>
         <div class="field"><label for="rsEmail">Email you confirmed</label><div class="box"><input id="rsEmail" type="email" inputmode="email" autocomplete="email"></div></div>
@@ -554,7 +565,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
         <button type="button" class="go" id="rsSet">Set My New Password</button>
       </div>
       <p class="say" id="rsSay" role="status" aria-live="polite"></p>
-      <p class="hint" style="margin-top:14px">Never confirmed an email? There's no way to reset it, because we never knew who you are. You can make a new account any time.</p>
+      <p class="hint" style="margin-top:14px">Never added an email? Then there's no way to reset it. You can make a new account any time.</p>
     </div>
 
     <!-- THE WAY OUT, and only from here. It used to sit at the foot of the
@@ -1091,7 +1102,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     $("formLede").innerHTML = !two
       ? "Sign in with your username and password."
       : betaPhone()
-        ? "You&rsquo;re in the beta. Pick the name people will see on the Porch."
+        ? "Pick the name people will see on the Porch."
         : "Pick the name people will see on the Porch.<br>You&rsquo;ll confirm an email once so you can post. It&rsquo;s never kept or shown.";
     if (mode === "new") $("submit").textContent = "I\u2019m In";
     /* 3 Oct 2026, Mike's walk-through: say it before they forget it */
@@ -1622,7 +1633,9 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
      thrown out, so that Google account is free to be hooked up to their real one */
   $("nmQuit").addEventListener("click", async function () {
     this.disabled = true; await A.dropPending(); this.disabled = false;
-    showDoor("Sign in with your username first. Then you can hook up Google or add your email.", "good");
+    goForm("", "old");                                     /* straight to the username sign-in */
+    try { history.pushState({ acct: "old" }, ""); } catch (e) {}
+    say($("say"), "Sign in here. Then you can hook up Google or add your email.", "good");
   });
   $("nmGo").addEventListener("click", async function () {
     var b = this, name = $("nmNew").value;
