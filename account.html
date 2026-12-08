@@ -231,6 +231,21 @@
     font-family:var(--ui);font-size:13px;line-height:1.5;text-align:center;
   }
   .say.bad{color:#f0a5a5}
+  /* THE NEW WAY IN (8 Dec 2026). Google's button is Google's own look, on purpose
+     (Mike: "Make it look like Google. We're doing this so people are comfortable signing in"). */
+  .gsi{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:0;padding:13px 16px;border-radius:18px;background:#fff;border:1px solid #747775;color:#1f1f1f;font-family:Roboto,Arial,sans-serif;font-weight:500;font-size:17px;cursor:pointer}
+  .gsi svg{width:22px;height:22px;flex:none}.gsi:active{background:#f2f2f2}.gsi[disabled]{opacity:.6}
+  .door-h{margin:14px 0 6px;font-family:var(--ui);font-weight:800;font-size:24px;line-height:1.2;color:#fff}
+  .door-or{display:flex;align-items:center;gap:12px;margin:14px 0;font-family:var(--ui);font-size:12px;font-weight:800;letter-spacing:1px;color:var(--muted)}
+  .door-or:before,.door-or:after{content:"";flex:1;height:1px;background:var(--line)}
+  .door-fine{text-align:center;margin:14px 0 0;font-family:var(--ui);font-size:12px;line-height:1.5;color:var(--muted)}
+  .door-fine a{color:var(--gold)}
+  .door-back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:8px 0;color:var(--gold);font:800 13px var(--ui);cursor:pointer}
+  .door-back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6}
+  .bigcode{width:100%;box-sizing:border-box;padding:14px 10px;border-radius:14px;border:1.5px solid var(--line);background:rgba(238,230,213,.05);color:var(--gold);font:800 28px var(--ui);letter-spacing:10px;text-align:center}
+  .bigcode:focus{outline:none;border-color:var(--gold)}
+  .lockpic{width:74px;height:74px;margin:18px auto 0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(215,178,83,.12);border:1.5px solid var(--gold)}
+  .lockpic svg{width:34px;height:34px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .say.good{color:var(--gold)}
 
   /* ---- signed in --------------------------------------------------------- */
@@ -337,6 +352,85 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     <button type="button" class="go" id="lvlNext" disabled style="margin-top:14px">Next</button>
   </div>
 
+  <!-- ============ THE DOOR (8 Dec 2026, Mike: "same log in system as ops") ============
+       New people and people coming back use the SAME screen: Google, or an email and a
+       6-number code. No password to make up or lose. Anybody with an old username and
+       password still gets in through the small link. Mockup okayed 8 Dec 2026 (phone wins). -->
+  <div id="door" hidden>
+    <h2 class="door-h">Welcome.<br>Let&rsquo;s get you in.</h2>
+    <p class="lede" id="doorLede" style="margin:0 0 16px">Your sober date follows you to any phone. Nobody sees it unless you share it.</p>
+    <button type="button" class="go" id="doorLock" hidden style="margin:0 0 12px">Use My Phone Lock</button>
+    <button type="button" class="gsi" id="doorGoogle" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+    <div class="door-or" id="doorOr" hidden>or</div>
+    <div class="field" style="margin-bottom:10px">
+      <label for="doorMail">Your email</label>
+      <div class="box"><input id="doorMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@email.com"></div>
+    </div>
+    <button type="button" class="go" id="doorSend">Send My Code</button>
+    <p class="say" id="doorSay" role="status" aria-live="polite"></p>
+    <button type="button" class="textlink" id="doorOld" style="color:var(--gold);font-size:13px">Have an old username and password?</button>
+    <p class="door-fine">18 or older. <a href="/privacy.html#terms">House rules</a> and <a href="/privacy.html">privacy</a> apply.</p>
+    <a class="back" id="doorOut" href="/index.html" style="margin-top:20px">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="doorOutTxt">Back to Home</span>
+    </a>
+  </div>
+
+  <!-- the 6 numbers from the email. The phone's back button, or "Change email", goes back to the door. -->
+  <div id="doorcode" hidden>
+    <button type="button" class="door-back" id="dcBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Change email</button>
+    <h2 class="door-h">Type the code</h2>
+    <p class="lede" id="dcSent" style="margin:0 0 16px">We sent 6 numbers to your email.</p>
+    <input class="bigcode" id="dcNum" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" aria-label="The 6-number code">
+    <button type="button" class="go" id="dcGo" style="margin-top:14px">Sign Me In</button>
+    <p class="say" id="dcSay" role="status" aria-live="polite"></p>
+    <button type="button" class="textlink" id="dcAgain" style="color:var(--gold);font-size:13px">Send a new code</button>
+    <p class="door-fine">Not there? Look in spam. The code works for 10 minutes.</p>
+  </div>
+
+  <!-- brand-new people only, once: the name the Porch sees, and the one tick. Nothing from
+       Google (their name, their photo) is ever shown here or anywhere on the site. -->
+  <div id="namestep" hidden>
+    <h2 class="door-h">Pick your name</h2>
+    <p class="lede" style="margin:0 0 16px">This is what people see on the Porch. Not your real name unless you want to use it.</p>
+    <div class="field">
+      <label for="nmNew">Username</label>
+      <div class="box"><input id="nmNew" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" placeholder="username"></div>
+      <p class="hint">Letters, numbers, dots, dashes, underscores.</p>
+    </div>
+    <label class="agecheck"><input type="checkbox" id="nmAge"><span>I&rsquo;m 18 or older, and I agree to the house rules and the privacy policy.</span></label>
+    <div class="agelinks"><button type="button" id="nmWhat" aria-expanded="false" aria-controls="nmFull">What&rsquo;s this all about?</button><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
+    <div class="agerules" id="nmFull" hidden>
+      <b class="ar-k">THE HOUSE RULES</b>
+      <p class="ar-1">We share experience, strength and hope.<br>Not opinion, strength and hope.</p>
+      <p class="ar-3">Opinions can hurt people, and in recovery we&rsquo;re not in the people-hurting business anymore. So the doctors get to be the doctors, the lawyers the lawyers and the counselors the counselors. Here, we&rsquo;re people in recovery helping each other out.</p>
+      <p class="ar-2">We&rsquo;re all adults here. Let&rsquo;s act like it.</p>
+      <ul>
+        <li>Share what happened to you, not what somebody else ought to do. No medical, legal or counseling advice.</li>
+        <li>Be kind. We&rsquo;re all in this together.</li>
+        <li>Every path counts. No bashing anybody&rsquo;s recovery.</li>
+        <li>No rated X behavior. No hate, slurs or threats.</li>
+        <li>Protect other people&rsquo;s anonymity. Ask before posting anybody&rsquo;s photo.</li>
+        <li>Say what you need. Somebody here gets it.</li>
+      </ul>
+      <p class="ar-3" style="margin-top:10px"><b style="color:#fff">Your privacy:</b> no ads, and we don&rsquo;t sell anything about you. Your sober date is only yours. The <a href="/privacy.html" target="_blank" rel="noopener" style="color:var(--gold)">privacy policy</a> has the rest.</p>
+    </div>
+    <button type="button" class="go" id="nmGo" style="margin-top:14px">I&rsquo;m In</button>
+    <p class="say" id="nmSay" role="status" aria-live="polite"></p>
+    <p class="door-fine" id="nmFine">Your Google name and photo never show here.</p>
+    <button type="button" class="textlink" id="nmQuit">I already have an account</button>
+  </div>
+
+  <!-- "open with your phone's lock?" (Mike, 8 Dec 2026: "lets add open with phone lock too i like that").
+       Only phones that can do it are asked, and only once. -->
+  <div id="lockstep" hidden>
+    <div class="lockpic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.3"/></svg></div>
+    <h2 class="door-h" style="text-align:center;margin-top:18px">Open with your<br>phone&rsquo;s lock?</h2>
+    <p class="lede" style="text-align:center;margin:0 0 18px">Face, fingerprint or your PIN, whatever opens your phone. Nothing new to remember.</p>
+    <button type="button" class="go" id="lkYes">Yes, Use My Phone Lock</button>
+    <button type="button" class="go" id="lkNo" style="background:transparent;color:var(--muted);border-color:var(--line);margin-top:8px">Not Now</button>
+  </div>
+
   <!-- ============ SIGNED OUT ============ -->
   <div id="out" hidden>
     <div class="picked" id="pickedBar"><span id="pickedTxt"></span><button type="button" id="pickAgain">Change</button></div>
@@ -353,6 +447,8 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
          the old no email"). Level 1 is the anonymous one and says so. Level 2 is the
          Porch: people will see the name, so "nobody knows you're here" is not true there.
          levelWords() swaps this line and the button. -->
+    <!-- 8 Dec 2026: this form is now only the OLD way in (username + password). New people use the door above. -->
+    <button type="button" class="door-back" id="formBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sign in another way</button>
     <p class="lede" id="formLede">So your sober date can follow you to a new phone.<br>
        No email, no real name, nobody knows you&rsquo;re here.</p>
 
@@ -643,6 +739,12 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     <p class="say" id="say2" role="status" aria-live="polite"></p>
 
     <button type="button" class="textlink" id="dsSkip" style="font-size:13px;margin-top:34px">Nah, I&rsquo;m good, take me to The Porch</button>
+    <!-- NEVER GET LOCKED OUT (8 Dec 2026): only for an account that still has just a username and a password -->
+    <div id="secureRow" hidden style="margin-top:18px">
+      <p class="lede" style="margin:0 0 10px;text-align:center"><b style="color:#fff">Never get locked out.</b> Add your email or hook up Google, so you can always get back in.</p>
+      <button type="button" class="gsi" id="secGoogle" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Hook up Google</button>
+      <button type="button" class="go" id="secMail" style="margin-top:10px">Add My Email</button>
+    </div>
     <!-- HELP (v229, 7 Oct 2026, Mike: "add in a help section into the main profile ... how to do everything on the
          site and they can search"). One row, shown to everybody who is signed in. The words live in /help-cards.js. -->
     <a class="hv-row" id="hvHelp" href="/help.html" style="margin-top:18px;text-decoration:none;text-align:left">
@@ -689,7 +791,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
      signing up, and the one screen you land on whenever you are signed in
      -- which asks for your sober date if it does not have one and shows it
      if it does. There is no separate settings page to get stranded on. */
-  var STEP = { age:"agegate", levels:"levels", form:"out", code:"codestep", fresh:"fresh", claim:"claimask", date:"datestep" };   /* age and levels are retired (5 Oct 2026): the form asks it all */
+  var STEP = { age:"agegate", levels:"levels", door:"door", doorcode:"doorcode", name:"namestep", lock:"lockstep", form:"out", code:"codestep", fresh:"fresh", claim:"claimask", date:"datestep" };   /* age and levels are retired (5 Oct 2026): the form asks it all */
 
   /* LEVEL 2 = THE PORCH. Until the Porch opens (NOT before Oct 20, and only when Mike
      says so: see UPGRADE-NOTES.md) only the beta testers get it. Same list as the
@@ -717,7 +819,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     /* no "Step 2 of 3" while signing up any more: it is one screen. The steps bar is only for the set-up walk after. */
     var n = setup ? 1 : 0;
     var joining = (step === "form" && mode === "new") || step === "code" || (step === "fresh" && signingUp);
-    $("pageName").textContent = setup ? "Set Up" : joining ? "Sign Up" : step === "form" ? "Sign In" : "Your Account";
+    $("pageName").textContent = setup ? "Set Up" : step === "name" ? "Sign Up" : (step === "door" || step === "doorcode") ? "Sign In" : joining ? "Sign Up" : step === "form" ? "Sign In" : "Your Account";
     $("steps").hidden = !n;
     if (n) {
       [].forEach.call($("steps").querySelectorAll("i"), function (b, i) { b.classList.toggle("on", i < n); });
@@ -796,7 +898,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     $("dsSkip").textContent = to.indexOf("/feed/") === 0 ? "Nah, I\u2019m good, take me to The Porch"
       : to === "/index.html" ? "Nah, I\u2019m good, take me home" : "Nah, I\u2019m good, take me back";
     if (!signingUp && !next) $("dsHome").hidden = true;       /* only shown when it has somewhere particular to send them */
-    paintPorchCard();
+    paintPorchCard(); paintSecure();
     $("porchCard").hidden = $("porchCard").hidden || (wantsPorch() && !profDone() && !$("dsHome").hidden);   /* only when the big button already says it */
     paint("date");
   }
@@ -974,7 +1076,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
   /* THE DOOR IS THE FORM NOW (5 Oct 2026). Everything that used to open "18 and up" or "pick a
      level" opens the one sign-up screen instead. The old two screens are still in the page,
      never shown. */
-  function showLevels() { goForm("", "new"); }
+  function showLevels() { showDoor(); }     /* 8 Dec 2026: the door (Google, email code, phone lock) is the way in now */
   function showLevelsOld() {
     if (needAge(showLevelsOld)) return;
     var open = lvl2Open();
@@ -987,7 +1089,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
   function levelWords() {
     var two = picked() === "2";
     $("formLede").innerHTML = !two
-      ? "So your sober date can follow you to a new phone.<br>No email, no real name, nobody knows you&rsquo;re here."
+      ? "Sign in with your username and password."
       : betaPhone()
         ? "You&rsquo;re in the beta. Pick the name people will see on the Porch."
         : "Pick the name people will see on the Porch.<br>You&rsquo;ll confirm an email once so you can post. It&rsquo;s never kept or shown.";
@@ -1041,7 +1143,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     setTimeout(function () { ($("rsName").value ? $("rsEmail") : $("rsName")).focus(); }, 60);
   }
   /* the Create/I Have One switch and the line above it step aside while resetting */
-  function rsHide(on) { var sg = document.querySelector(".seg"); if (sg) { sg.hidden = on; var l = sg.previousElementSibling; if (l && l.classList.contains("lede")) l.hidden = on; } }
+  function rsHide(on) { var sg = document.querySelector(".seg"); if (sg) { sg.hidden = true; $("formBack").hidden = on; var l = sg.previousElementSibling; if (l && l.classList.contains("lede")) l.hidden = on; } }
   function closeReset() { rsHide(false); $("reset").hidden = true; $("form").hidden = false; $("pageName").textContent = "Sign In"; }
   $("forgot").addEventListener("click", openReset);
   $("rsSend").addEventListener("click", async function () {
@@ -1111,7 +1213,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     mode = next;
     if ($("out") && !$("out").hidden) setTimeout(function () { paint("form"); }, 0);
     /* Sign Up / Sign In are always up top now (5 Oct 2026): this is the only sign-up screen */
-    var seg = $("tabNew").parentNode; if (seg) seg.hidden = false;
+    var seg = $("tabNew").parentNode; if (seg) seg.hidden = true;     /* 8 Dec 2026: no Sign Up tab here; this form is only the old username + password */
     $("tabNew").setAttribute("aria-selected", next === "new" ? "true" : "false");
     $("tabOld").setAttribute("aria-selected", next === "old" ? "true" : "false");
     $("submit").textContent = next === "new" ? "I\u2019m In" : "Sign In";
@@ -1210,7 +1312,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     }
 
     await settle(false);
-    showDateStep();
+    showDateStep(); paintSecure(); A.me().then(paintSecure);
   });
 
   /* After the password card: if this phone is carrying an unsigned date, ask
@@ -1264,10 +1366,14 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     b.textContent = "Confirm";
     if (!r.ok) { b.disabled = false; return say($("cdSay"), r.error || "That didn\u2019t work. Try again.", "bad"); }
     /* confirmed: they can post, and the email can reset the password, so no write-it-down card */
+    if (securing) {                              /* a member who just added their email (8 Dec 2026) */
+      securing = false; await A.me(); showDateStep();
+      return say($("say2"), "Your email is added. From now on you can sign in with it.", "good");
+    }
     afterCreds();
   });
   /* the way out: still in, still reading, and the Porch will offer the code again when they go to post */
-  $("cdLater").addEventListener("click", function () { paint("fresh"); });
+  $("cdLater").addEventListener("click", function () { if (securing) { securing = false; return showDateStep(); } paint("fresh"); });
 
   $("caYes").addEventListener("click", async function () {
     A.claimLocal();
@@ -1414,47 +1520,214 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     if (A.signedIn()) { location.replace("/account.html"); return; }
     clearInterval(watching);
     try { localStorage.removeItem(LVL_KEY); } catch (e) {}
-    showLevels();
-    setMode("new");
+    showDoor();
     $("nm").value = ""; $("pw").value = "";
   });
 
-  /* Somebody sent here by SET who already has an account just needs to sign
-     in, so that is the tab that opens. */
-  setMode("new");
-  if (new URLSearchParams(location.search).get("add") === "1") {
-    /* ADD AN ACCOUNT, from the switcher: the sign-in form, even though somebody is
-       signed in. They stay signed in on this phone too; signing in here adds one. */
-    var stay = A.signedIn() ? A.name() : "";
-    if (betaPhone()) pick("2");
+  /* ===========================================================================
+     THE DOOR (8 Dec 2026, Mike: "same log in system as ops"): Google, an emailed code, the
+     phone's lock. assets/account.js does the talking to the server; this is the screens.
+     ======================================================================== */
+  var doorMail = "", lastSend = 0, checking = false, securing = false;
+  var Q = new URLSearchParams(location.search);
+  function showDoor(note, kind) {
+    say($("doorSay"), note || "", note ? (kind || "bad") : "");
+    $("doorLock").hidden = !A.hasLock();
+    var stay = Q.get("add") === "1" && A.signedIn() ? A.name() : "";
+    $("doorLede").innerHTML = stay
+      ? "Add another account. <b>" + stay.replace(/[&<>]/g, "") + "</b> stays signed in on this phone too."
+      : "Your sober date follows you to any phone. Nobody sees it unless you share it.";
+    if (next === "feed") { $("doorOut").href = "/feed/porch.html"; $("doorOutTxt").textContent = "Back to the Porch"; }
+    paint("door");
+    /* Google's button only shows once Google is switched on, so it can never be a dead button */
+    A.authSettings().then(function (set) { $("doorGoogle").hidden = !set.google; $("doorOr").hidden = !set.google; $("secGoogle").hidden = !set.google; });
+  }
+  $("doorGoogle").addEventListener("click", function () { this.disabled = true; A.googleStart(); });
+  $("doorOld").addEventListener("click", function () {
     goForm("", "old");
-    if (stay) $("formLede").innerHTML = "Add another account. <b>" + stay.replace(/[&<>]/g, "") + "</b> stays signed in on this phone too.";
-  } else if (A.signedIn() && new URLSearchParams(location.search).get("rewalk") === "1" && porchFor(A.name())) {
-    /* RUN THE WALK AGAIN (3 Oct 2026, Mike: "take me through the walkthrough over and over").
-       FOR TESTING ONLY: it works for beta phones and the tester names, nobody else. It forgets, on
-       THIS browser only, that this account has been through the walk, then starts at the sober
-       date. Nothing is deleted from the account. Link: /account.html?rewalk=1&next=feed */
-    (function () {
+    try { history.pushState({ acct: "old" }, ""); } catch (e) {}
+  });
+  $("formBack").addEventListener("click", function () { if (history.state && history.state.acct === "old") history.back(); else showDoor(); });
+  $("doorLock").addEventListener("click", async function () {
+    var b = this; b.disabled = true; b.textContent = "One moment…";
+    var r = await A.lockIn();
+    b.disabled = false; b.textContent = "Use My Phone Lock";
+    if (!r || !r.ok) return say($("doorSay"), "That didn’t work. Use Google or your email instead.", "bad");
+    entered(r, true);
+  });
+  async function doorSend() {
+    doorMail = $("doorMail").value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(doorMail)) { say($("doorSay"), "That email doesn’t look right.", "bad"); return $("doorMail").focus(); }
+    var b = $("doorSend"); b.disabled = true; b.textContent = "Sending…"; say($("doorSay"), "");
+    var r = await A.codeSend(doorMail);
+    b.disabled = false; b.textContent = "Send My Code";
+    if (!r.ok) return say($("doorSay"), r.error, "bad");
+    lastSend = Date.now();
+    $("dcSent").textContent = "We sent 6 numbers to " + doorMail;
+    $("dcNum").value = ""; say($("dcSay"), ""); paint("doorcode");
+    try { history.pushState({ acct: "code" }, ""); } catch (e) {}
+    setTimeout(function () { try { $("dcNum").focus(); } catch (e) {} }, 80);
+  }
+  $("doorSend").addEventListener("click", doorSend);
+  $("doorMail").addEventListener("keydown", function (e) { if (e.key === "Enter") doorSend(); });
+  async function doorCheck() {
+    var n = $("dcNum").value.replace(/\D/g, "");
+    if (n.length !== 6) { say($("dcSay"), "The code is 6 numbers.", "bad"); return $("dcNum").focus(); }
+    if (checking) return; checking = true;                 /* the phone filling the code in can fire this twice */
+    var b = $("dcGo"); b.disabled = true; b.textContent = "Checking…"; say($("dcSay"), "");
+    var r = await A.codeVerify(doorMail, n);
+    b.disabled = false; b.textContent = "Sign Me In"; checking = false;
+    if (!r.ok) { $("dcNum").value = ""; try { $("dcNum").focus(); } catch (e) {} return say($("dcSay"), r.error, "bad"); }
+    try { if (history.state && history.state.acct) history.replaceState(null, ""); } catch (e) {}
+    entered(r, false);
+  }
+  $("dcNum").addEventListener("input", function () {
+    var n = this.value.replace(/\D/g, "").slice(0, 6); if (this.value !== n) this.value = n;
+    if (n.length === 6) doorCheck();                       /* most phones fill it in from the email; no extra tap */
+  });
+  $("dcGo").addEventListener("click", doorCheck);
+  $("dcAgain").addEventListener("click", async function () {
+    var wait = 60 - Math.round((Date.now() - lastSend) / 1000);
+    if (wait > 0) return say($("dcSay"), "You can ask for a new one in " + wait + " seconds.");
+    var r = await A.codeSend(doorMail);
+    if (!r.ok) return say($("dcSay"), r.error, "bad");
+    lastSend = Date.now(); say($("dcSay"), "A new code is on its way.", "good");
+  });
+  $("dcBack").addEventListener("click", function () { if (history.state && history.state.acct === "code") history.back(); else showDoor(); });
+  /* the phone's back button: from the code or the old form, back to the door (never out of the app) */
+  window.addEventListener("popstate", function () {
+    var st = history.state && history.state.acct;
+    if (st === "old" || st === "reset" || st === "code") return;     /* still on that screen (a sheet or the reset closed) */
+    if (!$("doorcode").hidden || !$("out").hidden) showDoor();
+  });
+
+  /* signed in through the door. A brand-new account picks a name first. */
+  var cameByLock = false, viaGoogle = false;
+  function entered(r, byLock) {
+    cameByLock = !!byLock;
+    if (r.needName) return showName();
+    offerLock(async function () { await settle(false); checkProfile(); showDateStep(); });
+  }
+  function showName() {
+    $("nmNew").value = ""; $("nmAge").checked = false; say($("nmSay"), "");
+    $("nmFine").hidden = !viaGoogle;
+    paint("name");
+    setTimeout(function () { try { $("nmNew").focus(); } catch (e) {} }, 80);
+  }
+  $("nmWhat").addEventListener("click", function () {
+    var box = $("nmFull"), open = box.hidden; box.hidden = !open;
+    this.setAttribute("aria-expanded", open ? "true" : "false"); this.textContent = open ? "Hide this" : "What’s this all about?";
+  });
+  /* somebody who already has a username tapped Google by mistake: the empty account it made is
+     thrown out, so that Google account is free to be hooked up to their real one */
+  $("nmQuit").addEventListener("click", async function () {
+    this.disabled = true; await A.dropPending(); this.disabled = false;
+    showDoor("Sign in with your username first. Then you can hook up Google or add your email.", "good");
+  });
+  $("nmGo").addEventListener("click", async function () {
+    var b = this, name = $("nmNew").value;
+    /* your name is also your link (recoverymisfits.org/<name>), so it can't be one of the site's own pages */
+    var NOT_NAMES = ['beta','s','u','api','app','admin','feed','porch','login','signin','signup','account','settings','help','about','privacy','terms','support','mod','mods','staff','team','official','recoverymisfits','me','home','index','www','static','assets','images','cdn','blog','news','shop','store','search','explore','notifications','messages','spins','spin','friends','groups','group','profile','user','users','null','undefined',
+    'another-day-sober','share-in','assets-trudge','audio','audio-lag-test','basics','burn-pad','chapters','coins','corner','css','data','engine','fear-compass','fun','game','game2','gratitude-journal','halloween-game','meme','misfits','nightly-inventory','on-awakening','pile','qr','reader','readings','recovery-engine','recovery-misfits-first-five-coins','sober-date','story','survival-pile','test','tools','unofficial-story','untangler','white-knuckler','how-it-works','skivvies'];
+    var bad = A.nameProblem(name);
+    if (bad) return say($("nmSay"), bad, "bad");
+    if (NOT_NAMES.indexOf(String(name).trim().toLowerCase()) >= 0) return say($("nmSay"), "That name is taken. Try another.", "bad");
+    if (!$("nmAge").checked) return say($("nmSay"), "Tick the box first: 18 or older, and the house rules.", "bad");
+    b.disabled = true; b.textContent = "One moment…"; say($("nmSay"), "");
+    var r = await A.setName(name);
+    b.disabled = false; b.textContent = "I’m In";
+    if (!r.ok) return say($("nmSay"), r.error, "bad");
+    try { localStorage.setItem(AGE_KEY, "1"); } catch (e) {}
+    if (!r.isNew) return offerLock(async function () { await settle(false); showDateStep(); });
+    /* a brand-new member: the same set-up walk as always (sober date, profile, say hi) */
+    signingUp = true; pick("2");
+    try { localStorage.setItem("rm_walk_hold", String(Date.now())); } catch (e) {}     /* coins and pile cards wait for the end of the walk */
+    try { if (A.uid()) localStorage.setItem("rm_porch_rules_" + A.uid(), "1"); } catch (e) {}   /* they ticked the box: the Porch won't ask again */
+    offerLock(async function () { await settle(true); afterCreds(); });
+  });
+
+  /* "Open with your phone's lock?" Asked once per phone, only where the phone can do it. */
+  var afterLock = null;
+  async function offerLock(then) {
+    var can = false;
+    try { can = !cameByLock && !A.hasLock() && localStorage.getItem("rm_pk_asked") !== "1" && await A.lockCan(); } catch (e) {}
+    if (!can) return then();
+    afterLock = then;
+    paint("lock");
+  }
+  function lockDone() { try { localStorage.setItem("rm_pk_asked", "1"); } catch (e) {} var go = afterLock; afterLock = null; if (go) go(); }
+  $("lkYes").addEventListener("click", async function () {
+    var b = this; b.disabled = true; b.textContent = "One moment…";
+    await A.lockMake();            /* iPhones often say no even when nobody tapped cancel: either way they are signed in, so on we go */
+    b.disabled = false; b.textContent = "Yes, Use My Phone Lock";
+    lockDone();
+  });
+  $("lkNo").addEventListener("click", lockDone);
+
+  /* a member adding a way back in (from the "Never get locked out" sheet, or the buttons here) */
+  function paintSecure() { $("secureRow").hidden = !A.signedIn() || A.hasMail() || signingUp; }
+  $("secGoogle").addEventListener("click", async function () {
+    var b = this; b.disabled = true;
+    var r = await A.googleLink();
+    if (!r.ok) { b.disabled = false; say($("say2"), r.error, "bad"); }
+  });
+  function secureMail() {
+    securing = true;
+    cdShow("mail"); say($("cdSay"), ""); paint("code");
+    $("cdTxt").textContent = "Type your email and we’ll send a 6-digit code. It’s how you get back in if you ever lose your password.";
+    setTimeout(function () { try { $("cdMail").focus(); } catch (e) {} }, 80);
+  }
+  $("secMail").addEventListener("click", secureMail);
+
+  /* ---- what opens when the page does ---- */
+  setMode("old");
+  (async function boot() {
+    var land = null;
+    try { land = await A.oauthLand(); } catch (e) {}
+    if (land) {                                            /* just came back from Google */
+      if (!land.ok) {
+        if (A.signedIn()) { checkProfile(); showDateStep(); paintSecure(); return say($("say2"), land.error, "bad"); }
+        return showDoor(land.error);
+      }
+      if (land.linking && !land.needName) {
+        checkProfile(); showDateStep(); paintSecure();
+        return say($("say2"), "Google is hooked up. From now on you can sign in with it.", "good");
+      }
+      viaGoogle = true;
+      return entered(land, false);
+    }
+    if (A.hasPending()) return showName();                 /* closed the page before picking a name */
+    if (Q.get("add") === "1") {
+      /* ADD AN ACCOUNT, from the switcher. They stay signed in on this phone too; signing in here adds one. */
+      return showDoor();
+    }
+    if (A.signedIn() && Q.get("rewalk") === "1" && porchFor(A.name())) {
+      /* RUN THE WALK AGAIN (3 Oct 2026, Mike: "take me through the walkthrough over and over").
+         FOR TESTING ONLY: it works for beta phones and the tester names, nobody else. It forgets, on
+         THIS browser only, that this account has been through the walk, then starts at the sober
+         date. Nothing is deleted from the account. Link: /account.html?rewalk=1&next=feed */
       var uid = ""; try { uid = (A.uid && A.uid()) || ""; } catch (e) {}
       ["rm_sober_date", "rm_sober_owner", "rm_coin_seen", "rm_pile_seen", "rm_porch_setup_done", "rm_porch_setup_done_" + A.name(),
        "rm_porch_rules_" + uid, "rm_invite_asked_" + uid, "rm_porch_tour_off"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
       try { localStorage.setItem("rm_walk_hold", String(Date.now())); } catch (e) {}
       pick("2"); signingUp = true;
-      showDateStep();
-    })();
-  } else if (A.signedIn()) {
-    checkProfile();
-    showDateStep();
-    settle(false).then(showDateStep);
-  } else if (new URLSearchParams(location.search).get("signin") === "1") {
-    if (betaPhone()) pick("2");
-    goForm("", "old");
-  } else if (new URLSearchParams(location.search).get("beta") === "1") {
-    /* from the beta invite: no levels to pick, straight to "pick a name and a password" */
-    goForm("", "new");      /* the one screen; the tick is on it */
-  } else {
-    showLevels();
-  }
+      return showDateStep();
+    }
+    if (A.signedIn()) {
+      var sec = Q.get("secure");
+      if (sec && !A.hasMail()) {
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+        if (sec === "google") { var g = await A.googleLink(); if (g.ok) return; }
+        else if (sec === "email") return secureMail();
+      }
+      checkProfile();
+      showDateStep(); paintSecure();
+      settle(false).then(function () { showDateStep(); paintSecure(); });
+      A.me().then(paintSecure);
+      return;
+    }
+    showDoor();
+  })();
 })();
 </script>
 

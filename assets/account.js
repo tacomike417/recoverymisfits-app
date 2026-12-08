@@ -1,6 +1,12 @@
 /* ===========================================================================
    THE ACCOUNT — anonymous, and only as much of one as this app needs.
 
+   8 DEC 2026: THIS CHANGED. Mike: "when i first made it i made it with the ideal of
+   myself and my anonymity it turns out i was being too restrictive ... we need to be able
+   to get a hold of people." New accounts sign in with Google, an emailed code or the
+   phone's lock, and keep a real email (see THE NEW WAY IN near the bottom). What follows
+   is how the original username + password accounts work, and they still do.
+
    WHAT IT IS. A name somebody made up and a password. No email, no phone
    number, no real name, nothing recoverable. The row on the server says
    "mike417" and holds a blob of their settings, and that is the entire
@@ -154,8 +160,7 @@
     var n = cleanName(name);
 
     if (raw.indexOf("@") !== -1 || /\.(com|net|org|edu|gov|co|io|me)\b/i.test(raw)) {
-      return "Please don't use your email. Nothing here needs one — " +
-             "pick a username instead.";
+      return "That's an email. Pick a username instead.";
     }
     if (/\d[\d\s().-]{6,}/.test(raw)) {
       return "Please don't use your phone number. Pick a username instead.";
@@ -197,6 +202,7 @@
       uid: json.user && json.user.id,
       name: name || (session && session.name) || ""
     };
+    if (session && session.uid && session.uid === s.uid && session.mail) s.mail = true;   /* a refresh keeps what we know */
     /* signing in as somebody else while signed in: the first account is put away, not lost */
     if (session && session.name && s.name && session.name !== s.name) park();
     remember(s);
@@ -267,7 +273,11 @@
         { email: cleanName(name) + MAIL_DOMAIN, password: password });
       var json = await res.json().catch(function () { return null; });
       if (!res.ok || !json || !json.access_token) {
-        return { ok: false, error: readError(json, "That name or password isn't right.") };
+        /* 8 Dec 2026: an account that added a real email no longer signs in as <name>@rm.invalid.
+           The rm-auth function looks the name up and tries the password against the real one. */
+        var alt = await authCall({ action: "login", handle: cleanName(name), password: password });
+        if (!alt.ok || !alt.session) return { ok: false, error: alt.error || readError(json, "That name or password isn't right.") };
+        json = alt.session;
       }
       stash(json, cleanName(name));
       /* SIGNING IN IS NOT A MILESTONE (5 Oct 2026). If this phone has no note of the coin or the
@@ -828,6 +838,280 @@
     loadFaces([n]).then(function () { var m = faces()[n]; var a = mmEl && mmEl.querySelector(".rm-mm-av"); if (a && m && m.av && !a.querySelector("img")) a.innerHTML = '<img src="' + esc(faceURL(m.av)) + '" alt="">'; });
   }
 
+  /* ===========================================================================
+     THE NEW WAY IN (8 Dec 2026, Mike: "same log in system as ops ... we need to be able to
+     get a hold of people ... have a password reset").
+
+     Three doors, same as Ohio Peer Supporter: Google, an emailed 6-number code, and the
+     phone's own lock (a passkey). The old username + password still works for everybody
+     who has one.
+
+     THE NAME IS NOT THE EMAIL ANYMORE. A Google or email account has a real address, so
+     its username lives in rm_names on the server (supabase/porch_85_logins.sql) and
+     rm_me() tells us what it is. A brand-new account has no name for a minute: it is held
+     under PEND_KEY, out of sight of the rest of the site, until the person picks one.
+     Nothing else in the app ever sees a signed-in account with no name.
+     ======================================================================== */
+  var PEND_KEY = "rm_account_pending";
+  var FN_AUTH = URL_BASE + "/functions/v1/rm-auth";
+  function pending() { try { return JSON.parse(localStorage.getItem(PEND_KEY) || "null"); } catch (e) { return null; } }
+  function setPending(p) { try { if (p) localStorage.setItem(PEND_KEY, JSON.stringify(p)); else localStorage.removeItem(PEND_KEY); } catch (e) {} }
+
+  async function rpc(fn, body, tok) {
+    var r = await fetch(URL_BASE + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: ANON_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+    if (!r.ok) throw new Error("rpc " + r.status);
+    return r.json();
+  }
+  /* signing in is not a milestone: same quiet marks as signIn() above */
+  function quietMarks(who) {
+    try {
+      var other = localStorage.getItem("rm_last_in") !== who;
+      if (other || localStorage.getItem("rm_coin_seen") == null) localStorage.setItem("rm_coin_quiet", String(Date.now()));
+      if (other || localStorage.getItem("rm_pile_seen") == null) localStorage.setItem("rm_welcome_skip", "1");
+      localStorage.setItem("rm_last_in", who);
+    } catch (e) {}
+  }
+  /* a fresh session came back from Google, a code or the phone lock. Whose is it? */
+  async function adopt(json) {
+    if (!json || !json.access_token) return { ok: false, error: "That didn't work. Try again." };
+    var meRow;
+    try { meRow = await rpc("rm_me", {}, json.access_token); }
+    catch (e) { return { ok: false, error: "No connection. Try again when you have signal." }; }
+    if (meRow && meRow.name) {
+      stash(json, meRow.name);
+      session.mail = !!meRow.mail; remember(session);
+      setPending(null);
+      quietMarks(meRow.name);
+      return { ok: true, name: meRow.name };
+    }
+    setPending({
+      access: json.access_token, refresh: json.refresh_token,
+      expires: Date.now() + ((json.expires_in || 3600) - 60) * 1000,
+      uid: json.user && json.user.id
+    });
+    return { ok: true, needName: true };
+  }
+  /* the brand-new account picks its username, once. Then it is a real session. */
+  async function setName(name) {
+    var p = pending();
+    if (!p) return { ok: false, error: "Sign in again first." };
+    var bad = nameProblem(name);
+    if (bad) return { ok: false, error: bad };
+    var n = cleanName(name), out;
+    try { out = await rpc("rm_set_name", { p_name: n }, p.access); }
+    catch (e) { return { ok: false, error: "No connection. Try again when you have signal." }; }
+    if (out === "taken") return { ok: false, error: "That name is taken. Try another." };
+    if (out === "bad") return { ok: false, error: "Letters, numbers, dots, dashes and underscores only." };
+    if (out === "already") {                       /* named on another phone a second ago */
+      try { var m = await rpc("rm_me", {}, p.access); if (m && m.name) n = m.name; } catch (e2) {}
+    } else if (out !== "ok") return { ok: false, error: "Sign in again first." };
+    if (session && session.name && session.name !== n) park();
+    remember({ access: p.access, refresh: p.refresh, expires: p.expires, uid: p.uid, name: n, mail: true });
+    setPending(null);
+    try { localStorage.setItem("rm_last_in", n); } catch (e3) {}
+    return { ok: true, name: n, isNew: out === "ok" };
+  }
+
+  /* ---- the emailed code ---- */
+  async function authCall(body) {
+    try {
+      var r = await fetch(FN_AUTH, { method: "POST", headers: { apikey: ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      var j = await r.json().catch(function () { return null; });
+      return j || { error: "That didn't work. Try again." };
+    } catch (e) { return { error: "No connection. Try again when you have signal." }; }
+  }
+  async function codeSend(email) {
+    var r = await authCall({ action: "code_send", email: email });
+    return r.ok ? { ok: true } : { ok: false, error: r.error || "The code didn't send. Try again." };
+  }
+  async function codeVerify(email, code) {
+    var r = await authCall({ action: "code_verify", email: email, code: code });
+    if (!r.ok || !r.session) return { ok: false, error: r.error || "That code didn't work." };
+    return adopt(r.session);
+  }
+
+  /* ---- Google ----
+     Google sends them back to /account.html with the session in the address (after the #).
+     oauthLand() picks it up there. Linking Google to an account that is already signed in
+     works the same way, and comes back as that same account. */
+  var settingsP = null;
+  function authSettings() {                 /* which doors are switched on: { google, lock } */
+    if (!settingsP) settingsP = fetch(URL_BASE + "/auth/v1/settings", { headers: { apikey: ANON_KEY } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return { google: !!(j && j.external && j.external.google), lock: !!(j && j.passkeys_enabled) }; })
+      .catch(function () { settingsP = null; return { google: false, lock: false }; });
+    return settingsP;
+  }
+  function landURL() { return location.origin + "/account.html"; }
+  function googleStart() {
+    location.href = URL_BASE + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(landURL());
+  }
+  async function googleLink() {
+    var t = await token();
+    if (!t) return { ok: false, error: "Sign in first." };
+    try {
+      var r = await fetch(URL_BASE + "/auth/v1/user/identities/authorize?provider=google&skip_http_redirect=true&redirect_to=" + encodeURIComponent(landURL()),
+        { headers: { apikey: ANON_KEY, Authorization: "Bearer " + t } });
+      var j = await r.json().catch(function () { return null; });
+      if (!r.ok || !j || !j.url) return { ok: false, error: "Google didn't open. Try again." };
+      try { sessionStorage.setItem("rm_linking", "1"); } catch (e) {}
+      location.href = j.url;
+      return { ok: true };
+    } catch (e) { return { ok: false, error: "No connection. Try again when you have signal." }; }
+  }
+  /* call once when /account.html opens. null = nothing came back from Google. */
+  async function oauthLand() {
+    var h = String(location.hash || "").replace(/^#/, ""), q = String(location.search || "").replace(/^\?/, "");
+    var linking = false; try { linking = sessionStorage.getItem("rm_linking") === "1"; } catch (e) {}
+    var P = new URLSearchParams(h), Q = new URLSearchParams(q);
+    var err = P.get("error_description") || P.get("error") || Q.get("error_description") || (Q.get("error_code") ? Q.get("error") : "");
+    var at = P.get("access_token");
+    if (!at && !err) return null;
+    try { sessionStorage.removeItem("rm_linking"); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}      /* the tokens come off the address bar */
+    if (err) {
+      return { ok: false, linking: linking, error: /already linked|already exists|identity_already_exists/i.test(err)
+        ? "That Google account is already on a different Recovery Misfits account."
+        : "Google sign-in didn't finish. Try again, or use your email." };
+    }
+    var json = { access_token: at, refresh_token: P.get("refresh_token"), expires_in: Number(P.get("expires_in")) || 3600, user: null };
+    try { json.user = { id: JSON.parse(atob(at.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub }; } catch (e) {}
+    var res = await adopt(json);
+    if (res) res.linking = linking;
+    return res;
+  }
+  /* ask the server who I am again (after adding an email or Google) */
+  async function me() {
+    var t = await token();
+    if (!t) return null;
+    try {
+      var m = await rpc("rm_me", {}, t);
+      if (session && m) { session.mail = !!m.mail; remember(session); }
+      return m;
+    } catch (e) { return null; }
+  }
+
+  /* ---- the phone's lock (a passkey), the same one Ohio Peer Supporter uses ---- */
+  var LOCK_KEY = "rm_pk";
+  function b64u(buf) { var u = new Uint8Array(buf), s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unb64u(str) { var s = String(str).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+  function hasLock() { try { return localStorage.getItem(LOCK_KEY) === "1"; } catch (e) { return false; } }
+  function within(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error("timeout")); }, ms); })]); }
+  async function lockCan() {                /* this phone can do it, and it is switched on */
+    try {
+      if (!window.PublicKeyCredential || !navigator.credentials) return false;
+      if (!(await within(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(), 3000))) return false;
+      return (await authSettings()).lock;
+    } catch (e) { return false; }
+  }
+  function credList(a) { return (a || []).map(function (c) { return Object.assign({}, c, { id: unb64u(c.id), type: c.type || "public-key" }); }); }
+  async function lockMake() {
+    var t = await token();
+    if (!t) return { ok: false };
+    try {
+      var H = { apikey: ANON_KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" };
+      var r = await within(fetch(URL_BASE + "/auth/v1/passkeys/registration/options", { method: "POST", headers: H, body: "{}" }), 15000);
+      var o = await r.json();
+      if (!r.ok || !o || !o.options) return { ok: false };
+      var po = o.options.publicKey || o.options;
+      var pub = Object.assign({}, po, { challenge: unb64u(po.challenge), user: Object.assign({}, po.user, { id: unb64u(po.user.id) }) });
+      if (po.excludeCredentials) pub.excludeCredentials = credList(po.excludeCredentials);
+      var c = await within(navigator.credentials.create({ publicKey: pub }), 60000);
+      if (!c) return { ok: false };
+      var cred = {
+        id: c.id, rawId: c.id, type: "public-key",
+        response: { attestationObject: b64u(c.response.attestationObject), clientDataJSON: b64u(c.response.clientDataJSON) },
+        clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
+        authenticatorAttachment: c.authenticatorAttachment || undefined
+      };
+      if (c.response.getTransports) { try { cred.response.transports = c.response.getTransports(); } catch (e0) {} }
+      var v = await within(fetch(URL_BASE + "/auth/v1/passkeys/registration/verify", { method: "POST", headers: H, body: JSON.stringify({ challenge_id: o.challenge_id, credential: cred }) }), 15000);
+      if (!v.ok) return { ok: false };
+      try { localStorage.setItem(LOCK_KEY, "1"); } catch (e1) {}
+      return { ok: true };
+    } catch (e) { return { ok: false }; }
+  }
+  async function lockIn() {
+    try {
+      var H = { apikey: ANON_KEY, "Content-Type": "application/json" };
+      var r = await within(fetch(URL_BASE + "/auth/v1/passkeys/authentication/options", { method: "POST", headers: H, body: "{}" }), 15000);
+      var o = await r.json();
+      if (!r.ok || !o || !o.options) return { ok: false };
+      var po = o.options.publicKey || o.options;
+      var pub = Object.assign({}, po, { challenge: unb64u(po.challenge) });
+      if (po.allowCredentials && po.allowCredentials.length) pub.allowCredentials = credList(po.allowCredentials); else delete pub.allowCredentials;
+      var c = await within(navigator.credentials.get({ publicKey: pub }), 60000);
+      if (!c) return { ok: false };
+      var cred = {
+        id: c.id, rawId: c.id, type: "public-key",
+        response: {
+          authenticatorData: b64u(c.response.authenticatorData), clientDataJSON: b64u(c.response.clientDataJSON),
+          signature: b64u(c.response.signature), userHandle: c.response.userHandle ? b64u(c.response.userHandle) : undefined
+        },
+        clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
+        authenticatorAttachment: c.authenticatorAttachment || undefined
+      };
+      var v = await within(fetch(URL_BASE + "/auth/v1/passkeys/authentication/verify", { method: "POST", headers: H, body: JSON.stringify({ challenge_id: o.challenge_id, credential: cred }) }), 15000);
+      var j = await v.json().catch(function () { return null; });
+      if (!v.ok || !j) return { ok: false };
+      var s = j.access_token ? j : (j.session || null);
+      if (!s || !s.access_token) return { ok: false };
+      if (!s.user && j.user) s.user = j.user;
+      var res = await adopt(s);
+      if (res.ok) { try { localStorage.setItem(LOCK_KEY, "1"); } catch (e1) {} }
+      return res;
+    } catch (e) { return { ok: false }; }
+  }
+
+  /* ---- "NEVER GET LOCKED OUT": asked once (8 Dec 2026, Mike: "Ask once, gently") ----
+     Somebody with only a username and a password has no way back in if they lose it. The
+     next time they open the site they get one small sheet: hook up Google, add an email, or
+     Not now. It never comes back after that; Account still has both buttons. Not shown on
+     the account page itself, in the middle of signing up, or to the house accounts. */
+  var HOUSE = ["recoverymisfits", "spiritualmisfit", "shitmysponsorsays", "anotherdaysober", "welcomematt", "soberriot", "starkrecovery", "misfit_tester"];
+  var NL_CSS = ".rm-nl{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62);font-family:Poppins,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
+    ".rm-nl-box{width:100%;max-width:460px;box-sizing:border-box;background:#17140e;border:1px solid rgba(215,178,83,.35);border-bottom:0;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));color:#eee6d5;text-align:center}" +
+    ".rm-nl-box h2{margin:0 0 8px;font-size:21px;font-weight:800;color:#fff}.rm-nl-box p{margin:0 0 16px;font-size:14.5px;line-height:1.5;color:#cfc6b4}" +
+    ".rm-nl-box button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 10px;padding:13px 16px;border-radius:16px;font:800 16px inherit;font-family:inherit;cursor:pointer}" +
+    ".rm-nl-g{background:#fff;border:1px solid #747775;color:#1f1f1f;font-family:Roboto,Arial,sans-serif!important;font-weight:500!important}.rm-nl-g svg{width:20px;height:20px;flex:none}" +
+    ".rm-nl-m{background:#d7b253;border:1px solid #d7b253;color:#12100b}.rm-nl-x{background:transparent;border:0;color:#b9b0a0;text-decoration:underline;font-size:14px!important;margin:4px 0 0!important}";
+  var G_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  async function nudge() {
+    try {
+      if (!session || !session.name || session.mail) return;
+      if (/^\/account(\.html)?$/.test(location.pathname)) return;
+      if (HOUSE.indexOf(session.name) >= 0) return;
+      var key = "rm_mail_asked_" + session.uid;
+      if (localStorage.getItem(key) || localStorage.getItem("rm_walk_hold")) return;
+      var m = await me();
+      if (!m || m.mail || !m.name) return;               /* has one already, or couldn't ask: try next time */
+      var set = await authSettings();
+      localStorage.setItem(key, "1");
+      var st = document.createElement("style"); st.textContent = NL_CSS; document.head.appendChild(st);
+      var el = document.createElement("div"); el.className = "rm-nl"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Never get locked out");
+      el.innerHTML = '<div class="rm-nl-box"><h2>Never get locked out</h2>' +
+        "<p>Add your email or hook up Google, so you can always get back into your account, even on a new phone.</p>" +
+        (set.google ? '<button type="button" class="rm-nl-g" data-nl="google">' + G_SVG + "Hook up Google</button>" : "") +
+        '<button type="button" class="rm-nl-m" data-nl="email">Add my email</button>' +
+        '<button type="button" class="rm-nl-x" data-nl="x">Not now</button></div>';
+      document.body.appendChild(el);
+      var own = false;
+      var shut = function () { if (el) { el.remove(); el = null; } };
+      try { history.pushState({ rmnl: 1 }, ""); own = true; window.addEventListener("popstate", function once() { window.removeEventListener("popstate", once); own = false; shut(); }); } catch (e) {}
+      el.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-nl]"), w = b && b.getAttribute("data-nl");
+        if (!b && e.target !== el) return;
+        if (w === "google" || w === "email") { shut(); location.href = "/account.html?secure=" + w; return; }
+        if (own) { try { history.back(); } catch (e2) { shut(); } } else shut();
+      });
+    } catch (e) {}
+  }
+  if (document.readyState === "complete") setTimeout(nudge, 1500); else window.addEventListener("load", function () { setTimeout(nudge, 1500); });
+
   window.RMAccount = {
     accounts: accounts,      /* every account signed in on this phone */
     switchTo: switchTo,      /* then reload the page */
@@ -853,6 +1137,26 @@
     claimLocal: claimLocal,
     forgetLocal: forgetLocal,
     nameProblem: nameProblem,
-    passwordProblem: passwordProblem
+    passwordProblem: passwordProblem,
+    /* the new way in (8 Dec 2026): Google, an emailed code, the phone's lock */
+    authSettings: authSettings,
+    googleStart: googleStart,
+    googleLink: googleLink,
+    oauthLand: oauthLand,
+    codeSend: codeSend,
+    codeVerify: codeVerify,
+    hasPending: function () { return !!pending(); },
+    dropPending: async function () {          /* backing out before picking a name: the empty account goes */
+      var p = pending(); setPending(null);
+      if (p) { try { await rpc("rm_drop_me", {}, p.access); } catch (e) {} }
+    },
+    setName: setName,
+    me: me,
+    hasMail: function () { return !!(session && session.mail); },
+    lockCan: lockCan,
+    lockMake: lockMake,
+    lockIn: lockIn,
+    hasLock: hasLock,
+    googleSVG: G_SVG
   };
 })();

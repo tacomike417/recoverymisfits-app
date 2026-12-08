@@ -6,9 +6,11 @@
  *   send   { email }  -> emails a 6-digit code
  *   verify { code }   -> { ok: true, handle }   the member row is created/stamped
  *
- * The email is never stored. Only a peppered SHA-256 fingerprint, so one
- * email can confirm one account, and nothing here can be read back into an
- * address. The Porch name is the username they already have.
+ * 8 Dec 2026 (Mike: "remove that whole throw away email thing ... we need to be able to get
+ * a hold of people"): the email is KEPT now. Once the code checks out, it becomes the
+ * account's own sign-in email, so the same person can sign in with an emailed code, and
+ * we can reach them. The scrambled fingerprint is still kept too (one email, one account,
+ * and the old password reset). The Porch name comes from rm_names, not from the email.
  *
  * FORGOT PASSWORD (1 Oct 2026, Mike, from the big list). Only for people who
  * confirmed an email here, because that's the only way to prove it's them:
@@ -16,7 +18,7 @@
  *                                                whether the name or email matched,
  *                                                so it can't confirm who's here)
  *   reset_verify { handle, code, password }  -> { ok: true } and the password is changed
- * The email is checked against the scrambled fingerprint and never stored.
+ * The email is checked against the scrambled fingerprint.
  *
  * Limits: 5 codes an hour per account; 5 wrong tries kills a code; codes
  * last 15 minutes.
@@ -62,7 +64,7 @@ async function sendCode(to: string, code: string, reset = false) {
       subject: `${code} is your Recovery Misfits code`,
       text: `Your code is ${code}\n\n` + (reset ? `Type it into the app to set a new password. It works for 15 minutes.\n\n`
             : `Type it into the app to confirm it's you. It works for 15 minutes.\n\n`) +
-            `We don't keep your email and nobody on the Porch will ever see it.\n` +
+            `Nobody on the Porch will ever see your email.\n` +
             `If you didn't ask for this, you can ignore it.\n\n— Recovery Misfits`,
     }),
   });
@@ -122,8 +124,9 @@ Deno.serve(async (req) => {
   const { data: who } = await admin.auth.getUser(jwt);
   const user = who?.user;
   if (!user) return json({ error: "Sign in to your account first." }, 401);
-  const handle = String(user.email || "").split("@")[0];
-  if (!/^[a-z0-9._-]{3,32}$/.test(handle)) return json({ error: "This account can't join the Porch." }, 400);
+  const { data: nm } = await admin.from("rm_names").select("handle").eq("user_id", user.id).maybeSingle();
+  const handle = String(nm?.handle || "");
+  if (!/^[a-z0-9._-]{3,32}$/.test(handle)) return json({ error: "Pick your username first." }, 400);
 
   const { data: row } = await admin.from("porch_identity").select("*").eq("user_id", user.id).maybeSingle();
 
@@ -145,6 +148,7 @@ Deno.serve(async (req) => {
       user_id: user.id,
       email_hash: row?.email_hash ?? null,
       pending_hash: hash,
+      pending_email: email,
       code_hash: await sha("code:" + user.id + ":" + code),
       code_expires: new Date(Date.now() + 15 * 60_000).toISOString(),
       tries: 0,
@@ -169,8 +173,14 @@ Deno.serve(async (req) => {
       .eq("email_hash", row.pending_hash).neq("user_id", user.id).maybeSingle();
     if (taken) return json({ error: "That email already confirmed a different account." }, 409);
 
+    /* the email becomes the account's own (it was <name>@rm.invalid): from here on they can
+       sign in with an emailed code. Their username and password keep working too. */
+    if (row.pending_email && String(user.email || "").toLowerCase().endsWith("@rm.invalid")) {
+      const sw = await admin.auth.admin.updateUserById(user.id, { email: row.pending_email, email_confirm: true });
+      if (sw.error) return json({ error: "That email already has its own account. Use a different one." }, 409);
+    }
     const a = await admin.from("porch_identity").update({
-      email_hash: row.pending_hash, pending_hash: null, code_hash: null, code_expires: null, tries: 0,
+      email_hash: row.pending_hash, pending_hash: null, pending_email: null, code_hash: null, code_expires: null, tries: 0,
     }).eq("user_id", user.id);
     const b = await admin.from("porch_members").upsert(
       { user_id: user.id, handle, verified_at: new Date().toISOString() }, { onConflict: "user_id" });
