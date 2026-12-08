@@ -947,8 +947,10 @@
     return settingsP;
   }
   function landURL() { return location.origin + "/account.html"; }
-  function googleStart() {
-    location.href = URL_BASE + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(landURL());
+  /* path: where Google sends them back to. Only this site's own pages (the Skivvies page uses it). */
+  function googleStart(path) {
+    var to = (typeof path === "string" && path.charAt(0) === "/" && path.indexOf("//") !== 0) ? location.origin + path : landURL();
+    location.href = URL_BASE + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(to);
   }
   async function googleLink() {
     var t = await token();

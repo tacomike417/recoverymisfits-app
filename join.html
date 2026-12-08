@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Members only — Recovery Misfits</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0e0d">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<!-- THE JOIN SCREEN (v3.02, 8 Dec 2026). Mike okayed the mockup the same morning; phone wins.
+     Where somebody with no account lands when they open a members-only page (the Porch, the
+     games, the audiobook). See assets/gate.js for what is open and what is not.
+     ?for=porch | games | audio picks the top two lines. The page they were headed for is kept in
+     sessionStorage (rm_gate_back) so signing in drops them right there.
+     WAYS OUT: "Back to Today" at the bottom, the X up top, and the phone's back button (the gate
+     used location.replace, so back goes to wherever they were before). -->
+<style>
+  html,body{margin:0;background:#0e0e0d;color:#eee6d5;font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  main{max-width:420px;margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));text-align:center}
+  .out{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#b9b0a0;font-size:20px;text-decoration:none}
+  .logo{width:84px;height:84px;border-radius:20px;display:block;margin:18px auto 14px}
+  .k{margin:0;font-size:12px;font-weight:800;letter-spacing:2px;color:#d7b253}
+  h1{margin:12px 0 10px;font-size:26px;line-height:1.2;font-weight:800;color:#fff}
+  .s{margin:0 0 22px;font-size:15px;line-height:1.55;color:#cfc6b4}
+  .gsi{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:13px 16px;border-radius:18px;background:#fff;border:1px solid #747775;color:#1f1f1f;font-family:Roboto,Arial,sans-serif;font-weight:500;font-size:17px;text-decoration:none}
+  .gsi svg{width:22px;height:22px;flex:none}
+  .go{display:block;width:100%;box-sizing:border-box;padding:15px 16px;border-radius:999px;background:#d7b253;color:#12100b;font-weight:800;font-size:15px;text-decoration:none}
+  .ln{display:inline-block;margin:16px 0 0;padding:8px;color:#d7b253;font-weight:800;font-size:14px;text-decoration:underline}
+  .free{margin:24px 0 0;padding:16px 0 0;border-top:1px solid rgba(215,178,83,.25);font-size:13.5px;line-height:1.6;color:#b9b0a0}
+  .free a{display:inline-block;margin-top:6px;padding:8px;color:#d7b253;font-weight:800;text-decoration:none}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<a class="out" href="/index.html?today=1" aria-label="Back to Today">&#x2715;</a>
+<main>
+  <img class="logo" src="/icon-192.png" alt="">
+  <p class="k" id="k">THE PORCH</p>
+  <h1 id="h">Good people between meetings.</h1>
+  <p class="s" id="s">The Porch is for members. It takes about a minute, and it keeps the outside world out.</p>
+  <a class="gsi" id="g" href="/account.html?go=google" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</a>
+  <a class="go" id="e" href="/account.html">Sign in with my email</a>
+  <a class="ln" id="o" href="/account.html?old=1">Have an old username and password?</a>
+  <p class="free">No account needed for today&rsquo;s reading, the meme of the day and your sober counter.<br><a href="/index.html?today=1">Back to Today</a></p>
+</main>
+<script>
+(function () {
+  var WORDS = {
+    porch: ["THE PORCH", "Good people between meetings.", "The Porch is for members. It takes about a minute, and it keeps the outside world out."],
+    games: ["THE GAMES", "The games are for members.", "Joining is free and takes about a minute. Then come right back and play."],
+    audio: ["THE AUDIOBOOK", "The audiobook is for members.", "Joining is free and takes about a minute. Then come right back and listen."]
+  };
+  var NEXT = { porch: "feed", games: "fun", audio: "audio" };
+  var f = new URLSearchParams(location.search).get("for"); if (!WORDS[f]) f = "porch";
+  var back = ""; try { back = sessionStorage.getItem("rm_gate_back") || ""; } catch (e) {}
+  /* already signed in on this phone (signed in on another tab, or came back here): straight through */
+  try {
+    var s = JSON.parse(localStorage.getItem("rm_account_v1") || "null");
+    if (s && s.name) { location.replace(back && back.charAt(0) === "/" && back.indexOf("//") !== 0 ? back : "/feed/porch.html"); return; }
+  } catch (e) {}
+  var w = WORDS[f];
+  document.getElementById("k").textContent = w[0]; document.getElementById("h").textContent = w[1]; document.getElementById("s").textContent = w[2];
+  var n = "next=" + NEXT[f];
+  document.getElementById("g").href = "/account.html?go=google&" + n;
+  document.getElementById("e").href = "/account.html?" + n;
+  document.getElementById("o").href = "/account.html?old=1&" + n;
+  /* Google's button only shows while Google sign-in is switched on, so it is never a dead button */
+  fetch("https://rlytvfehbglsjfvprtbp.supabase.co/auth/v1/settings", { headers: { apikey: "sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P" } })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (j && j.external && j.external.google) document.getElementById("g").hidden = false; })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>

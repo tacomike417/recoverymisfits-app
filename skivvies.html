@@ -68,6 +68,12 @@ h1{text-align:center;margin:6px 0 4px;font:400 30px/1.05 "RM Head",Impact,sans-s
 .acct b{display:block;font-size:16px}.acct small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .acct .arr{margin-left:auto;color:var(--muted);font-size:22px}
 .btn{display:block;width:100%;border:0;border-radius:14px;background:var(--gold);color:#11110f;padding:16px;font-weight:900;font-size:16.5px;cursor:pointer;margin-top:12px;text-align:center}
+.gsi{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:12px;padding:13px 16px;border-radius:18px;background:#fff;border:1px solid #747775;color:#1f1f1f;font-family:Roboto,Arial,sans-serif;font-weight:500;font-size:17px;cursor:pointer}
+.gsi svg{width:22px;height:22px;flex:none}
+.or{text-align:center;margin:14px 0 0;font-size:13px;font-weight:800;color:var(--muted)}
+.already{margin:0 0 16px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--gold);text-align:left}
+.already b{display:block;font-size:16.5px;margin:0 0 4px}.already p{margin:0 0 10px;font-size:14px;line-height:1.45}
+.already button{display:block;width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--gold);background:none;color:var(--gold);font-weight:800;font-size:14.5px;cursor:pointer}
 .btn.line{background:none;border:1px solid var(--line);color:var(--text)}
 .btn:disabled{opacity:.45}
 .link{display:block;margin:12px auto 0;background:none;border:0;color:var(--gold);font-weight:800;font-size:15px;padding:8px;cursor:pointer;text-align:center;text-decoration:none}
@@ -101,8 +107,8 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
       <h1>I want to help</h1>
       <p class="sub">Skivvies uses free accounts from <b>recoverymisfits.org</b>, a recovery community site. Sign in or make one, and you can write notes for somebody&rsquo;s first day.</p>
       <button type="button" class="acct" id="meRow" hidden><span class="av" id="meAv"></span><span><b id="meName"></b><small>Signed in on this phone</small></span><span class="arr">&rsaquo;</span></button>
-      <button type="button" class="btn" id="pickHave">I have a Recovery Misfits account</button>
-      <button type="button" class="btn line" id="pickNew">Create a free account</button>
+      <button type="button" class="btn" id="pickHave">Sign in or join free</button>
+      <button type="button" class="btn line" id="pickNew" hidden>Create a free account</button>
       <p class="msg" id="pickSay" role="status" aria-live="polite"></p>
       <p class="fine" id="pickFine">recoverymisfits.org will add you to its Skivvies group, where the notes go. That&rsquo;s all it does.</p>
     </section>
@@ -110,7 +116,7 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
     <!-- ===== 2a. SIGN IN ===== -->
     <section id="s-in" hidden>
       <h1>Sign in</h1>
-      <p class="sub">with your Recovery Misfits account</p>
+      <p class="sub">with your Recovery Misfits username and password</p>
       <form id="fIn" novalidate>
         <label for="inNm">Username</label>
         <input id="inNm" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -119,29 +125,47 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
         <button type="submit" class="btn" id="inGo">Next</button>
         <p class="msg" id="inSay" role="status" aria-live="polite"></p>
       </form>
-      <button type="button" class="link" id="toNew">No account? Create one</button>
-      <a class="link" href="/account.html?signin=1">Forgot your password?</a>
+      <button type="button" class="link" id="toNew">Sign in another way</button>
+      <a class="link" href="/account.html?old=1">Forgot your password?</a>
     </section>
 
-    <!-- ===== 2b. SIGN UP ===== -->
+    <!-- ===== 2b. THE DOOR (v3.02, 8 Dec 2026, Mike: "bring it along for the ride"). The same way in as
+         recoverymisfits.org/account.html: Google, or an email and a 6-number code. New people and people
+         coming back use the same screen. No password to make up. ===== -->
     <section id="s-new" hidden>
-      <h1>Create your account</h1>
+      <h1>Sign in or join</h1>
       <p class="sub">Free. Takes about a minute.</p>
-      <form id="fNew" novalidate>
-        <label for="nm">Username</label>
-        <input id="nm" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
-        <p class="hint">Not your real name unless you want it to be.</p>
-        <label for="pw">Password</label>
-        <div class="pw"><input id="pw" type="text" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" data-peek="pw">Hide</button></div>
-        <p class="hint">At least 8 characters.</p>
-        <label for="em">Email</label>
-        <input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
-        <p class="hint">We send one 6-digit code to keep spam out. Nobody on the site sees your email.</p>
-        <label class="check"><input type="checkbox" id="ok"><span>I&rsquo;m 18 or older, and I agree to the <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a> and the house rules: be kind, keep it clean, no selling.</span></label>
-        <button type="submit" class="btn" id="newGo">Create account</button>
-        <p class="msg" id="newSay" role="status" aria-live="polite"></p>
-      </form>
-      <button type="button" class="link" id="toIn">Already have an account? Sign in</button>
+      <button type="button" class="gsi" id="skG" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+      <p class="or" id="skOr" hidden>or</p>
+      <label for="em">Your email</label>
+      <input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@email.com">
+      <button type="button" class="btn" id="skSend">Send my code</button>
+      <p class="msg" id="newSay" role="status" aria-live="polite"></p>
+      <button type="button" class="link" id="toIn">Have an old username and password?</button>
+    </section>
+
+    <!-- the 6 numbers from the email -->
+    <section id="s-ncode" hidden>
+      <h1>Type the code</h1>
+      <p class="sub" id="nSent">We sent 6 numbers to your email.</p>
+      <input id="ncd" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="The 6-number code">
+      <button type="button" class="btn" id="nGo">Sign me in</button>
+      <button type="button" class="link" id="nAgain">Send a new code</button>
+      <p class="msg" id="nSay" role="status" aria-live="polite"></p>
+      <p class="fine">Not there? Look in spam. The code works for 10 minutes.</p>
+    </section>
+
+    <!-- brand-new people only, once -->
+    <section id="s-name" hidden>
+      <div class="already"><b>Already a Misfit?</b><p>Don&rsquo;t make a new account. Sign in with your username first.</p><button type="button" id="nmQuit">Sign in with my username</button></div>
+      <h1>New here? Pick your name</h1>
+      <p class="sub">This is what people see on recoverymisfits.org. Not your real name unless you want it to be.</p>
+      <label for="nm">Username</label>
+      <input id="nm" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <p class="hint">Letters, numbers, dots, dashes, underscores.</p>
+      <label class="check"><input type="checkbox" id="ok"><span>I&rsquo;m 18 or older, and I agree to the <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a> and the house rules: be kind, keep it clean, no selling.</span></label>
+      <button type="button" class="btn" id="nmGo">I&rsquo;m in</button>
+      <p class="msg" id="nmSay" role="status" aria-live="polite"></p>
     </section>
 
     <!-- ===== 3. THE CODE ===== -->
@@ -180,7 +204,7 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
   var FN = "https://rlytvfehbglsjfvprtbp.supabase.co/functions/v1/porch-confirm";
   var DB = "https://rlytvfehbglsjfvprtbp.supabase.co";
   var KEY = "sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P";
-  var STEPS = ["s-pick", "s-in", "s-new", "s-code", "s-done"];
+  var STEPS = ["s-pick", "s-in", "s-new", "s-ncode", "s-name", "s-code", "s-done"];
   var isNew = false, busy = false;
   /* came from skivvies.org "Write a note" (?to=note): after sign-in, go BACK to skivvies.org to write it there
      (Mike, 3 Nov 2026). The sign-in token rides in the #hash, which never reaches a server; skivvies.org keeps it
@@ -225,7 +249,7 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
   function step(s, replace) {
     paintStep(s);
     try { history[replace ? "replaceState" : "pushState"]({ step: s }, ""); } catch (e) {}
-    var f = { "s-in": "inNm", "s-new": "nm" }[s];
+    var f = { "s-in": "inNm", "s-new": "em", "s-ncode": "ncd", "s-name": "nm" }[s];
     if (f) setTimeout(function () { try { $(f).focus(); } catch (e) {} }, 60);
   }
   window.addEventListener("popstate", function (e) {
@@ -256,10 +280,9 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
     $("pickHave").textContent = "Use a different account";
   }
   $("meRow").addEventListener("click", function () { isNew = false; say("pickSay", "One sec…"); joinCrew(); });
-  $("pickHave").addEventListener("click", function () { say("pickSay", ""); step("s-in"); });
-  $("pickNew").addEventListener("click", function () { say("pickSay", ""); step("s-new"); });
+  $("pickHave").addEventListener("click", function () { say("pickSay", ""); step("s-new"); });
   $("toNew").addEventListener("click", function () { step("s-new", true); });
-  $("toIn").addEventListener("click", function () { step("s-in", true); });
+  $("toIn").addEventListener("click", function () { step("s-in"); });
   [].forEach.call(document.querySelectorAll("[data-peek]"), function (b) {
     b.addEventListener("click", function () {
       var i = $(b.dataset.peek), hid = i.type === "password"; i.type = hid ? "text" : "password"; b.textContent = hid ? "Hide" : "Show";
@@ -278,30 +301,64 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
     isNew = false; joinCrew();
   });
 
-  /* ---- 2b. sign up ---- */
-  $("fNew").addEventListener("submit", async function (e) {
-    e.preventDefault(); if (busy) return;
-    var name = $("nm").value.trim(), pw = $("pw").value, em = $("em").value.trim();
-    if (!name || !pw) return say("newSay", "Pick a username and a password.");
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return say("newSay", "Add your email. We only use it for the one code.");
-    if (!$("ok").checked) return say("newSay", "Tick the box first: 18 or older, and the house rules.");
-    busy = true; $("newGo").disabled = true; $("newGo").textContent = "Creating it…"; say("newSay", "");
-    var res = await A.signUp(name, pw);
-    busy = false; $("newGo").disabled = false; $("newGo").textContent = "Create account";
-    if (!res.ok) return say("newSay", res.error);
-    isNew = true;
-    /* everything the Porch would otherwise stop them for, already answered */
-    var uid = A.uid ? A.uid() : "";
-    set("rm_age_ok", "1"); set("rm_level_pick", "2");
-    if (uid) { set("rm_porch_rules_" + uid, "1"); set("rm_invite_asked_" + uid, "1"); }
-    set("rm_porch_tour_off", "1"); set("rm_welcome_seen", String(Date.now()));
-    set("rm_porch_setup_done", "1"); set("rm_porch_setup_done_" + A.name(), "1");
-    $("em").value = "";
-    step("s-code", true); codeRow("code");     /* the account exists now: back from the code goes to the start, not the form */
-    say("cdSay", "Sending your code…");
-    var s = await call(FN, { action: "send", email: em }, true);
-    if (s.ok) { say("cdSay", ""); try { $("cd").focus(); } catch (e2) {} }
-    else { codeRow("mail"); say("cdSay", s.error); }
+  /* ---- 2b. the door: Google, or an email and a code (v3.02) ---- */
+  var skMail = "", skLast = 0, skBusy = false;
+  A.authSettings().then(function (set) { $("skG").hidden = !set.google; $("skOr").hidden = !set.google; });
+  $("skG").addEventListener("click", function () { this.disabled = true; A.googleStart(location.pathname + location.search); });
+  async function skSend() {
+    skMail = $("em").value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(skMail)) return say("newSay", "That email doesn\u2019t look right.");
+    var b = $("skSend"); b.disabled = true; b.textContent = "Sending\u2026"; say("newSay", "");
+    var r = await A.codeSend(skMail);
+    b.disabled = false; b.textContent = "Send my code";
+    if (!r.ok) return say("newSay", r.error);
+    skLast = Date.now(); $("nSent").textContent = "We sent 6 numbers to " + skMail; $("ncd").value = ""; say("nSay", "");
+    step("s-ncode");
+  }
+  $("skSend").addEventListener("click", skSend);
+  $("em").addEventListener("keydown", function (e) { if (e.key === "Enter") skSend(); });
+  async function skCheck() {
+    var n = $("ncd").value.replace(/\D/g, "");
+    if (n.length !== 6) return say("nSay", "The code is 6 numbers.");
+    if (skBusy) return; skBusy = true;
+    var b = $("nGo"); b.disabled = true; b.textContent = "Checking\u2026"; say("nSay", "");
+    var r = await A.codeVerify(skMail, n);
+    b.disabled = false; b.textContent = "Sign me in"; skBusy = false;
+    if (!r.ok) { $("ncd").value = ""; return say("nSay", r.error); }
+    arrived(r);
+  }
+  $("ncd").addEventListener("input", function () { var n = this.value.replace(/\D/g, "").slice(0, 6); if (this.value !== n) this.value = n; if (n.length === 6) skCheck(); });
+  $("nGo").addEventListener("click", skCheck);
+  $("nAgain").addEventListener("click", async function () {
+    var wait = 60 - Math.round((Date.now() - skLast) / 1000);
+    if (wait > 0) return say("nSay", "You can ask for a new one in " + wait + " seconds.");
+    var r = await A.codeSend(skMail); if (!r.ok) return say("nSay", r.error);
+    skLast = Date.now(); say("nSay", "A new code is on its way.");
+  });
+  /* signed in through the door: a brand-new account picks its name first */
+  function arrived(r) {
+    if (r.needName) { hop(false); say("nmSay", ""); return step("s-name", true); }
+    isNew = false; joinCrew();
+  }
+  $("nmQuit").addEventListener("click", async function () { this.disabled = true; await A.dropPending(); this.disabled = false; step("s-in", true); });
+  $("nmGo").addEventListener("click", async function () {
+    var b = this, name = $("nm").value.trim();
+    var bad = A.nameProblem(name); if (bad) return say("nmSay", bad);
+    if (!$("ok").checked) return say("nmSay", "Tick the box first: 18 or older, and the house rules.");
+    b.disabled = true; b.textContent = "One moment\u2026"; say("nmSay", "");
+    var res = await A.setName(name);
+    b.disabled = false; b.textContent = "I\u2019m in";
+    if (!res.ok) return say("nmSay", res.error);
+    isNew = !!res.isNew;
+    if (isNew) {
+      /* everything the Porch would otherwise stop them for, already answered */
+      var uid = A.uid ? A.uid() : "";
+      set("rm_age_ok", "1"); set("rm_level_pick", "2");
+      if (uid) { set("rm_porch_rules_" + uid, "1"); set("rm_invite_asked_" + uid, "1"); }
+      set("rm_porch_tour_off", "1"); set("rm_welcome_seen", String(Date.now()));
+      set("rm_porch_setup_done", "1"); set("rm_porch_setup_done_" + A.name(), "1");
+    }
+    joinCrew();
   });
 
   /* ---- 3. the code ---- */
@@ -348,13 +405,22 @@ input:focus{outline:2px solid var(--gold);outline-offset:1px}
     setTimeout(function () { location.replace(GROUP_URL); }, 700);
   }
 
-  /* already in the crew on this phone: straight to the group */
-  if (TO_NOTE && A.signedIn() && !SWITCH) { hop(true); isNew = false; joinCrew(); return; }   /* joins the group if they aren't in it yet, then straight back */
-  if (TO_GROUP && A.signedIn() && !SWITCH) { hop(true); isNew = false; joinCrew(); return; }   /* joins if they aren't in yet, then into the group */
-  if (TO_SHARE && A.signedIn() && !SWITCH) { hop(true); isNew = false; joinCrew(); return; }   /* joins if they aren't in yet, then the card goes to the Porch composer */
-  hop(false);
-  try { if (A.signedIn() && !TO_NOTE && localStorage.getItem("rm_lane") === "skivvies") { hop(true); location.replace(GROUP_URL); return; } } catch (e) {}
-  step("s-pick", true);
+  (async function boot() {
+    /* back from Google (v3.02), or closed the page before picking a name */
+    var land = null; try { land = await A.oauthLand(); } catch (e) {}
+    if (land) {
+      if (!land.ok) { hop(false); step("s-new", true); return say("newSay", land.error); }
+      return arrived(land);
+    }
+    if (A.hasPending()) { hop(false); return step("s-name", true); }
+    /* already in the crew on this phone: straight to the group */
+    if (TO_NOTE && A.signedIn() && !SWITCH) { hop(true); isNew = false; joinCrew(); return; }   /* joins the group if they aren't in it yet, then straight back */
+    if (TO_GROUP && A.signedIn() && !SWITCH) { hop(true); isNew = false; joinCrew(); return; }   /* joins if they aren't in yet, then into the group */
+    if (TO_SHARE && A.signedIn() && !SWITCH) { hop(true); isNew = false; joinCrew(); return; }   /* joins if they aren't in yet, then the card goes to the Porch composer */
+    hop(false);
+    try { if (A.signedIn() && !TO_NOTE && localStorage.getItem("rm_lane") === "skivvies") { hop(true); location.replace(GROUP_URL); return; } } catch (e) {}
+    step("s-pick", true);
+  })();
 })();
 </script>
 </body>

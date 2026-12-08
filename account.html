@@ -885,7 +885,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
       $("dsPick").hidden = true;
       var setup = wantsPorch() && !profDone();
       $("dsHome").href = setup ? "/feed/porch.html?setup=1" : RETURN_TO;
-      $("dsHome").textContent = setup ? "Next: Set Up My Profile" : next === "readings" ? "Back to Readings" : next === "feed" ? "Back to the Porch" : "Take Me Home";
+      $("dsHome").textContent = setup ? "Next: Set Up My Profile" : next === "readings" ? "Back to Readings" : next === "feed" ? "Back to the Porch" : next === "fun" ? "Back to the Games" : next === "audio" ? "Back to the Audiobook" : "Take Me Home";
       /* SIGNING UP ENDS ON THE PORCH (3 Oct 2026, Mike: "write this stuff down, pick your sober date
          or not, and then go explore the porch."). Then, the same morning: "Now we take them into the
          setup of their profile." So: date, then the profile, then invite a friend, then the Porch. */
@@ -1209,13 +1209,23 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
   /* Where they were headed before this screen got in the way. SET on the
      sober bar sends people here when they have no date and no account. */
   var next = new URLSearchParams(location.search).get("next");
+  /* v3.02: "next" has to survive the trip out to Google and back, so it is kept for this tab */
+  try { if (next) sessionStorage.setItem("rm_next", next); else next = sessionStorage.getItem("rm_next") || null; } catch (e) {}
 
   /* AND BACK WHERE THEY CAME FROM. Somebody sent here by the EDIT pill on
      Readings wants to arrange their stack, not land on the home page and
      have to find their way back to what they were already doing. Only
      pages this app knows by name -- never a URL handed to it. */
-  var BACKS = { readings: "/readings.html", set: "/index.html", feed: "/feed/porch.html" };
+  var BACKS = { readings: "/readings.html", set: "/index.html", feed: "/feed/porch.html", fun: "/fun.html", audio: "/audio.html" };
   var RETURN_TO = BACKS[next] || "/index.html";
+  /* sent here by the members-only gate (assets/gate.js): the exact page they were headed for */
+  var GATE_BACK = ""; try { GATE_BACK = sessionStorage.getItem("rm_gate_back") || ""; } catch (e) {}
+  if (GATE_BACK.charAt(0) !== "/" || GATE_BACK.indexOf("//") === 0) GATE_BACK = "";
+  function goNext() {              /* a member who just signed in: straight to where they were going. true = leaving */
+    if (!next || !BACKS[next] || next === "set" || next === "readings") return false;
+    try { sessionStorage.removeItem("rm_next"); sessionStorage.removeItem("rm_gate_back"); } catch (e) {}
+    location.replace(GATE_BACK || RETURN_TO); return true;
+  }
   /* the way out goes back where they came from (it said "Back to Tools" to somebody who came from the Porch) */
   if (next === "feed" && $("backOut")) { $("backOut").href = "/feed/porch.html"; $("backOutTxt").textContent = "Back to the Porch"; }
 
@@ -1323,6 +1333,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
     }
 
     await settle(false);
+    if (goNext()) return;
     showDateStep(); paintSecure(); A.me().then(paintSecure);
   });
 
@@ -1617,7 +1628,7 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
   function entered(r, byLock) {
     cameByLock = !!byLock;
     if (r.needName) return showName();
-    offerLock(async function () { await settle(false); checkProfile(); showDateStep(); });
+    offerLock(async function () { await settle(false); if (goNext()) return; checkProfile(); showDateStep(); });
   }
   function showName() {
     $("nmNew").value = ""; $("nmAge").checked = false; say($("nmSay"), "");
@@ -1710,6 +1721,9 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
       return entered(land, false);
     }
     if (A.hasPending()) return showName();                 /* closed the page before picking a name */
+    /* from the join screen (join.html): straight out to Google, or straight to the old username form */
+    if (!A.signedIn() && Q.get("go") === "google") { var gs = await A.authSettings(); if (gs.google) return A.googleStart(); }
+    if (!A.signedIn() && Q.get("old") === "1") { showDoor(); goForm("", "old"); try { history.pushState({ acct: "old" }, ""); } catch (e) {} return; }
     if (Q.get("add") === "1") {
       /* ADD AN ACCOUNT, from the switcher. They stay signed in on this phone too; signing in here adds one. */
       return showDoor();
