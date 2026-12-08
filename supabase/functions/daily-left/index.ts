@@ -3,7 +3,9 @@
 //
 // One short email at 5 AM New York time. Runs here on the server, not on Mike's computer.
 //
-//   Recovery Misfits memes  = days of meme-of-the-day still lined up on the site (data/meme-days.json)
+//   Recovery Misfits memes  = memes in the rotation that have never run yet ("left" in the site's
+//                             data/meme-days.json, written by scripts/build_pages.py). At 0 the
+//                             meme of the day starts repeating the oldest ones.
 //   Recovery Misfits reels  = none loaded (the 6:30 video slots wait for the new reels)
 //   Infinite Pulls reels    = the shop's Loops not yet sent out (asked from its own poster, pulls-post?check=1)
 //   Infinite Pulls memes    = none set up on the server
@@ -36,9 +38,9 @@ async function rmMemes(today: string) {
   try {
     const r = await fetch(SITE + "/data/meme-days.json", { headers: { "Cache-Control": "no-cache", "User-Agent": "daily-left" } });
     if (!r.ok) return null;
-    const days = (await r.json()).days || {};
-    const left = Object.keys(days).filter((d) => d > today && /\.(jpg|jpeg|png|webp)$/i.test(String(days[d]))).sort();
-    return { left: left.length, last: left[left.length - 1] || null, today: !!days[today] };
+    const j = await r.json();
+    if (typeof j.left !== "number") return null;
+    return { left: j.left as number, rotation: Number(j.rotation) || 0, today: !!(j.days || {})[today] };
   } catch { return null; }
 }
 async function ipReels() {
@@ -69,8 +71,8 @@ Deno.serve(async (req) => {
 
   const [memes, reels] = await Promise.all([rmMemes(day), ipReels()]);
 
-  const rmMemeLine = memes === null ? "couldn't count today" : memes.left === 0 ? "0 left. MAKE MORE."
-    : `${plural(memes.left, "day")} left (through ${niceDay(memes.last)})`;
+  const rmMemeLine = memes === null ? "couldn't count today" : memes.left === 0 ? "0 new ones left. It's repeating old ones. MAKE MORE."
+    : `${memes.left} new ones left (one a day, then it starts repeating old ones)`;
   const ipReelLine = reels === null ? "couldn't count today" : reels.left === 0 ? "0 left. MAKE MORE."
     : `${reels.left} left (about ${plural(Math.ceil(reels.left / IP_PER_DAY), "day")} at ${IP_PER_DAY} a day)`;
 
