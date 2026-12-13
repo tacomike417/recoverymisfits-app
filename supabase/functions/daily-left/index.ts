@@ -11,6 +11,11 @@
 //   Infinite Pulls memes    = none set up on the server
 //   Ohio Peer Supporter     = none set up (Mike, 8 Dec: "Say 'none set up' for now")
 //
+// THE HOUSE POSTING SCHEDULE (12 Dec 2026, Mike: "add this posting schedule to the email you send me
+// daily"). The house accounts' scheduled Porch posts (porch_house_queue, run by porch-queue): what goes
+// up today and at what time, and how many each account has left. The Ohio Peer Supporter ones go up on
+// Facebook and Instagram at the same time.
+//
 // The cron job calls this every hour; it only sends in the 5 AM New York hour, once a day
 // (daily_left_log). That way daylight saving never moves it.
 //
@@ -57,6 +62,29 @@ function niceDay(d: string | null) {
   return new Date(Date.UTC(y, m - 1, dd, 12)).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 }
 
+const HOUSE_NAMES: Record<string, string> = { ohiopeersupporter: "Ohio Peer Supporter", skivvies: "Skivvies", burnpad: "Burn Pad" };
+const houseName = (h: string) => HOUSE_NAMES[h] || h;
+async function houseSchedule(sb: any, today: string) {
+  try {
+    const { data, error } = await sb.from("porch_house_queue").select("handle, post_at, body, photo_paths, status").in("status", ["waiting", "missed"]).order("post_at", { ascending: true }).limit(1000);
+    if (error) return null;
+    const nyDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+    const nyTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "");
+    const rows = (data || []) as any[];
+    const waiting = rows.filter((r) => r.status === "waiting");
+    const todays = waiting.filter((r) => nyDay(r.post_at) === today).map((r) => {
+      const first = String(r.body || "").split("\n").map((x) => x.trim()).find(Boolean) || ((r.photo_paths || []).length ? "(picture)" : "");
+      return `  ${nyTime(r.post_at)}  ${houseName(r.handle)}${r.handle === "ohiopeersupporter" ? " (+ Facebook/Instagram)" : ""}: ${first.length > 60 ? first.slice(0, 57) + "..." : first}`;
+    });
+    const by: Record<string, { n: number; last: string }> = {};
+    waiting.forEach((r) => { const b = by[r.handle] || (by[r.handle] = { n: 0, last: "" }); b.n++; b.last = nyDay(r.post_at); });
+    const left = Object.keys(by).sort().map((h) => `  ${houseName(h)}: ${by[h].n} left (last one ${niceDay(by[h].last)})`);
+    const missed = rows.filter((r) => r.status === "missed").map((r) => `${houseName(r.handle)} ${niceDay(nyDay(r.post_at))}`);
+    const low = Object.keys(by).filter((h) => by[h].n <= 3).map(houseName);
+    return { todays, left, missed, low, total: waiting.length };
+  } catch { return null; }
+}
+
 Deno.serve(async (req) => {
   const u = new URL(req.url);
   const check = u.searchParams.has("check"), test = u.searchParams.has("test");
@@ -69,7 +97,7 @@ Deno.serve(async (req) => {
     if (done) return say({ ok: true, skipped: "today's email already went out" });
   }
 
-  const [memes, reels] = await Promise.all([rmMemes(day), ipReels()]);
+  const [memes, reels, house] = await Promise.all([rmMemes(day), ipReels(), houseSchedule(sb, day)]);
 
   const rmMemeLine = memes === null ? "couldn't count today" : memes.left === 0 ? "0 new ones left. It's repeating old ones. MAKE MORE."
     : `${memes.left} new ones left (one a day, then it starts repeating old ones)`;
@@ -80,6 +108,12 @@ Deno.serve(async (req) => {
   const low: string[] = [];
   if (memes && memes.left < 7) low.push("Recovery Misfits memes");
   if (reels && reels.left < 7 * IP_PER_DAY) low.push("Infinite Pulls reels");
+  if (house) house.low.forEach((h) => low.push(h + " scheduled posts"));
+  const houseText = house === null ? `HOUSE POSTING SCHEDULE\n  couldn't read it today\n` :
+    `HOUSE POSTING SCHEDULE (the Porch)\n` +
+    `  Today:\n` + (house.todays.length ? house.todays.map((x) => "  " + x).join("\n") : "    nothing scheduled today") + "\n" +
+    `  Left:\n` + (house.left.length ? house.left.map((x) => "  " + x).join("\n") : "    none left. LOAD MORE.") + "\n" +
+    (house.missed.length ? `  Missed (skipped, too late): ${house.missed.join(", ")}\n` : "");
 
   const text =
     (low.length ? `RUNNING LOW: ${low.join(", ")}\n\n` : "") +
@@ -91,7 +125,8 @@ Deno.serve(async (req) => {
     `  Reels: ${ipReelLine}\n\n` +
     `OHIO PEER SUPPORTER\n` +
     `  Memes: none set up\n` +
-    `  Reels: none set up\n`;
+    `  Reels: none set up\n\n` +
+    houseText;
   const subject = `What's left: ${memes ? memes.left : "?"} RM memes, ${reels ? reels.left : "?"} IP reels` + (low.length ? " (running low)" : "");
 
   if (check) return say({ ok: true, mode: "check", day, subject, text, to: Deno.env.get("REPORT_TO") ? "set" : "NOT SET" });
