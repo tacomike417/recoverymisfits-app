@@ -223,21 +223,29 @@ function ytId(u: URL): string {
    (facebook.com/reel/<number>), so follow the short link, read the number, and keep the long link on the card.
    Not a reel or video, or Facebook didn't answer: null, and the link gets the ordinary card. */
 const isFb = (u: URL) => /(^|\.)facebook\.com$|^fb\.watch$/i.test(u.hostname);
+/* Facebook's titles come with &#x2019; style codes and a "12K views · 198 reactions |" front; clean both off */
+const fbText = (x: string) => unent(x.replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(Number(d))));
+const FB_UAS = ["Mozilla/5.0 (compatible; RecoveryMisfitsBot/1.0; +https://recoverymisfits.org)",
+  "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"];
 async function fbReel(u: URL) {
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(u.href, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36", Accept: "text/html" } });
-    clearTimeout(t);
-    const html = r.ok && (r.headers.get("content-type") || "").includes("text/html") ? (await r.text()).slice(0, 600_000) : "";
-    const ogUrl = unent(meta(html, ["og:url"]));
-    const idIn = (x: string) => x.match(/\/reel\/(\d{6,})/)?.[1] || x.match(/\/videos\/(?:[^/?#]+\/)?(\d{6,})/)?.[1] || x.match(/[?&]v=(\d{6,})/)?.[1] || "";
-    const id = idIn(r.url || "") || idIn(u.href) || idIn(ogUrl);
-    if (!id) return null;
-    const title = unent(meta(html, ["og:title", "twitter:title"])).slice(0, 140) || "Facebook reel";
-    let image = unent(meta(html, ["og:image", "twitter:image"]));
-    if (!/^https:\/\//.test(image) || !(await imageOk(image))) image = "";
-    return { url: "https://www.facebook.com/reel/" + id, title, desc: "", site: "Facebook", image: image || null };
-  } catch { return null; }
+  const idIn = (x: string) => x.match(/\/reel\/(\d{6,})/)?.[1] || x.match(/\/videos\/(?:[^/?#"]+\/)?(\d{6,})/)?.[1] || x.match(/[?&]v=(\d{6,})/)?.[1] || "";
+  for (const ua of FB_UAS) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(u.href, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": ua, Accept: "text/html" } });
+      const html = r.ok ? (await r.text()).slice(0, 700_000) : "";
+      clearTimeout(t);
+      const id = idIn(r.url || "") || idIn(u.href) || idIn(meta(html, ["og:url"])) || html.match(/"video_id":"(\d{6,})"/)?.[1] || "";
+      if (!id) { console.log("fbReel: no id", r.status, r.url, html.length); continue; }
+      const said = fbText(meta(html, ["og:description", "twitter:description"]));
+      const head = fbText(meta(html, ["og:title", "twitter:title"])).replace(/^[\d.,]+[KM]?\s+views\s*·\s*[\d.,]+[KM]?\s+reactions\s*\|\s*/i, "");
+      const title = (said || head || "Facebook reel").slice(0, 140);
+      let image = meta(html, ["og:image", "twitter:image"]).replace(/&amp;/g, "&");
+      if (!/^https:\/\//.test(image) || !(await imageOk(image))) image = "";
+      return { url: "https://www.facebook.com/reel/" + id, title, desc: "", site: "Facebook", image: image || null };
+    } catch (e) { console.log("fbReel: failed", String(e)); }
+  }
+  return null;
 }
 async function previewFor(text: string) {
   const u = linksIn(text)[0];
