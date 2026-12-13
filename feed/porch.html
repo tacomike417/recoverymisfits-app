@@ -1817,7 +1817,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.02</span>
+  <span class="ver" id="ver">v3.03</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2670,7 +2670,14 @@ html.kb .ch-bar{padding-bottom:8px}
   function firstUrl(t) { var m = String(t || "").match(/https?:\/\/[^\s<>"']+/); return m ? m[0].replace(/[.,!?)\]]+$/, "") : ""; }
   /* named linkCardHTML since v183: a second function called previewHTML (the profile preview, further down) was
      quietly replacing this one, so link cards on shares were coming out as a profile card. */
+  /* A FACEBOOK REEL PLAYS RIGHT HERE TOO (v3.03, 13 Dec 2026, Mike). The server turns Facebook's short share
+     link into facebook.com/reel/<number>; that number is all Facebook's own player needs. */
+  function fbOf(url) { var m = String(url || "").match(/^https:\/\/www\.facebook\.com\/reel\/(\d{6,})\/?$/); return m ? m[1] : ""; }
   function linkCardHTML(l) {
+    var fbid = fbOf(l.url);
+    if (fbid) return '<div class="lp yt tall fb"><button type="button" class="yt-play" data-fb="' + fbid + '" aria-label="Play this Facebook reel">' +
+      (l.image ? '<img src="' + esc(l.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "<i></i></button>" +
+      '<a href="' + esc(l.url) + '" target="_blank" rel="noopener nofollow ugc"><span><small>Facebook reel</small><b>' + esc(l.title || "Facebook reel") + "</b></span></a></div>";
     var y = ytOf(l.url);
     if (y) return '<div class="lp yt' + (y.tall ? " tall" : "") + '"><button type="button" class="yt-play" data-yt="' + y.id + '" aria-label="Play this video">' +
       (l.image ? '<img src="' + esc(l.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") + "<i></i></button>" +
@@ -6408,6 +6415,14 @@ html.kb .ch-bar{padding-bottom:8px}
 
   /* a YouTube card's play button: first in line, so nothing else on the post takes the tap */
   document.addEventListener("click", function (e) {
+    var fbb = e.target.closest && e.target.closest("[data-fb]");
+    if (fbb) {      /* a Facebook reel card: Facebook's own player, in the post */
+      e.preventDefault(); e.stopPropagation();
+      var ff = document.createElement("iframe");
+      ff.src = "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent("https://www.facebook.com/reel/" + fbb.dataset.fb) + "&show_text=false&autoplay=true&allowfullscreen=true";
+      ff.allow = "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"; ff.allowFullscreen = true; ff.title = "Facebook reel"; ff.scrolling = "no";
+      fbb.replaceWith(ff); return;
+    }
     var ytb = e.target.closest && e.target.closest("[data-yt]"); if (!ytb) return;
     e.preventDefault(); e.stopPropagation();
     var fr = document.createElement("iframe");

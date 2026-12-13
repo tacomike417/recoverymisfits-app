@@ -218,9 +218,31 @@ function ytId(u: URL): string {
   }
   return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
 }
+/* A FACEBOOK REEL PLAYS IN THE POST (13 Dec 2026, Mike: share a Facebook reel to the Porch and have it play there).
+   Facebook's Share button gives a short link (facebook.com/share/r/...). Facebook's player only takes the long one
+   (facebook.com/reel/<number>), so follow the short link, read the number, and keep the long link on the card.
+   Not a reel or video, or Facebook didn't answer: null, and the link gets the ordinary card. */
+const isFb = (u: URL) => /(^|\.)facebook\.com$|^fb\.watch$/i.test(u.hostname);
+async function fbReel(u: URL) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch(u.href, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36", Accept: "text/html" } });
+    clearTimeout(t);
+    const html = r.ok && (r.headers.get("content-type") || "").includes("text/html") ? (await r.text()).slice(0, 600_000) : "";
+    const ogUrl = unent(meta(html, ["og:url"]));
+    const idIn = (x: string) => x.match(/\/reel\/(\d{6,})/)?.[1] || x.match(/\/videos\/(?:[^/?#]+\/)?(\d{6,})/)?.[1] || x.match(/[?&]v=(\d{6,})/)?.[1] || "";
+    const id = idIn(r.url || "") || idIn(u.href) || idIn(ogUrl);
+    if (!id) return null;
+    const title = unent(meta(html, ["og:title", "twitter:title"])).slice(0, 140) || "Facebook reel";
+    let image = unent(meta(html, ["og:image", "twitter:image"]));
+    if (!/^https:\/\//.test(image) || !(await imageOk(image))) image = "";
+    return { url: "https://www.facebook.com/reel/" + id, title, desc: "", site: "Facebook", image: image || null };
+  } catch { return null; }
+}
 async function previewFor(text: string) {
   const u = linksIn(text)[0];
   if (!u) return null;
+  if (isFb(u)) { const fb = await fbReel(u); if (fb) return fb; }
   /* YouTube (v183): ask YouTube itself for the title, so the card is right every time and the page can play
      the video in place. The thumbnail gets the same picture check as any other preview. */
   const yid = ytId(u);
