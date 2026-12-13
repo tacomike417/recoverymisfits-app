@@ -1501,6 +1501,9 @@ html.kb .ctools{display:none}
 .lp img{display:block;width:100%;aspect-ratio:1.91/1;object-fit:cover;background:#0d0c0a}
 .lp span{display:block;padding:10px 12px}
 .lp.yt a{display:block;color:inherit;text-decoration:none}
+/* the Facebook pill by the name on a reel post (v3.04) */
+.fbpill{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 6px;border-radius:999px;background:var(--btn);border:1px solid var(--line);color:var(--cream);font:600 13px "RM Inter",Inter,system-ui,sans-serif;text-decoration:none}
+.fbpill i{width:28px;height:28px;border-radius:50%;background:#1877f2;color:#fff;display:grid;place-items:center;font:800 18px/1 Arial,sans-serif;font-style:normal}
 .lp.yt .yt-play{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;background:#0d0c0a;cursor:pointer;overflow:hidden}
 .lp.yt.tall .yt-play{aspect-ratio:9/16;max-height:70vh;margin:0 auto}
 .lp.yt .yt-play img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
@@ -1817,7 +1820,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.03</span>
+  <span class="ver" id="ver">v3.04</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2623,6 +2626,11 @@ html.kb .ch-bar{padding-bottom:8px}
   }
   function postHTML(p) {
     var media = "", text = p.body || "", photos = p.photo_paths || [];
+    /* A FACEBOOK REEL POST (v3.04, 13 Dec 2026, Mike: "put that link out of the way... a little pill with a round
+       circle with an F", option C). The raw Facebook link comes out of the words; a pill by the name opens the reel
+       on Facebook instead. */
+    var fbUrl = !photos.length && p.link_preview && fbOf(p.link_preview.url) ? p.link_preview.url : "";
+    if (fbUrl) text = text.replace(/https?:\/\/(?:[a-z0-9-]+\.)?(?:facebook\.com|fb\.watch)\/[^\s<>"']*/gi, "").replace(/[ \t]+\n/g, "\n").trim();
     if (photos.length === 1 && /^\/assets\/(coins|survival-pile)\//.test(photos[0])) {
       /* a coin or a Survival Pile card someone shared: shown whole, on a spotlight */
       media = '<div class="shared"><img src="' + photos[0] + '" alt="" loading="lazy" data-view="0"></div>';
@@ -2646,6 +2654,7 @@ html.kb .ch-bar{padding-bottom:8px}
       '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + avatar(people[p.user_id]) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + esc(name(p.user_id)) + "</button>" +
         (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
         (NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
+        (fbUrl ? '<a class="fbpill" href="' + esc(fbUrl) + '" target="_blank" rel="noopener nofollow ugc" aria-label="Open this reel on Facebook"><i aria-hidden="true">f</i>Reel</a>' : "") +
         (isSpin ? "" : '<button type="button" class="more" data-more aria-label="Options">⋯</button>') + "</div>" +
       (text ? '<div class="body' + (long ? " clamp" : "") + '">' + linkify(text) + "</div>" +
         (long ? '<button type="button" class="chair" data-read>' + ico("read") + "Pull up a chair · " + mins + " min read</button>" : "") : "") + media +
