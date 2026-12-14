@@ -10,7 +10,7 @@
  *   * Make one from SPINS on the rail, the + tile, or the + in the player.
  *     The maker makes the video right on the phone; it uploads straight to
  *     Bunny; a pill says how it's going and when it's live.
- *   * A Spin lasts 30 days. Pin up to 3 to keep them on your profile.
+ *   * A Spin stays until its maker deletes it (v3.18, 14 Dec 2026: no more 30 days, no more pins).
  *
  * Every Spin has a Porch share behind it (post_id), so comments, Proud of you,
  * reports and alerts are the Porch's own. Talks to porch.html through
@@ -314,22 +314,39 @@
   /* RESPINS RIDE THE ROW TOO (1 Oct 2026, Mike: the viral list). When somebody
      respins a Spin it comes back to the front of the row with their name on it,
      so their friends see it. Each Spin shows once, at its newest moment. */
-  async function latest(n) {
+  /* THE SHUFFLE (v3.18, 14 Dec 2026, Mike: "I don't want the spins to have any expiration date anymore. Let's just
+     let somebody go through all of them... randomize them all with the newest ones as a priority").
+     Every Spin, shuffled: the last 7 days (new Spins and new Respins) shuffled up front, everything older shuffled
+     behind. The order is picked once per visit, so the row and the player line up; it reshuffles after 10 minutes. */
+  const WEEK = 7 * 24 * 3600 * 1000;
+  let order = null, orderAt = 0;
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  async function allSpins() {
+    if (order && Date.now() - orderAt < 600000) return order;
     const [r, rr] = await Promise.all([
-      P().rest('porch_spins?status=eq.ready&select=' + COLS + '&order=created_at.desc&limit=' + (n * 2)),
-      P().rest('porch_respins?select=user_id,spin_id,created_at&order=created_at.desc&limit=' + n).catch(() => [])
+      P().rest('porch_spins?status=eq.ready&select=' + COLS + '&order=created_at.desc&limit=1000'),
+      P().rest('porch_respins?select=user_id,spin_id,created_at&order=created_at.desc&limit=200').catch(() => [])
     ]);
-    const now = Date.now();
     const muted = (u) => !!(P().isMuted && P().isMuted(u));
-    const live = (l) => l.status === 'ready' && (l.pinned || new Date(l.expires_at).getTime() > now) && !muted(l.user_id);
     const by = {}; r.forEach((l) => (by[l.id] = l));
-    const missing = [...new Set(rr.map((x) => x.spin_id).filter((id) => !by[id]))];
-    if (missing.length) { try { (await P().rest('porch_spins?id=in.(' + missing.join(',') + ')&select=' + COLS)).forEach((l) => (by[l.id] = l)); } catch (_) {} }
-    const all = r.filter(live).map((l) => ({ l, t: l.created_at }));
-    rr.forEach((x) => { const l = by[x.spin_id]; if (l && live(l) && x.user_id !== l.user_id && !muted(x.user_id)) all.push({ l: Object.assign({}, l, { respunBy: x.user_id, respunAt: x.created_at }), t: x.created_at }); });
-    all.sort((a, b) => (a.t < b.t ? 1 : -1));
-    const seen = new Set(), out = [];
-    for (const a of all) { if (seen.has(a.l.id)) continue; seen.add(a.l.id); out.push(a.l); if (out.length >= n) break; }
+    const cut = Date.now() - WEEK;
+    const fresh = [], old = [], seen = new Set();
+    /* a new Respin brings a Spin into the front group with the respinner's name on it */
+    rr.forEach((x) => {
+      const l = by[x.spin_id];
+      if (!l || seen.has(l.id) || muted(l.user_id) || x.user_id === l.user_id || muted(x.user_id) || new Date(x.created_at).getTime() < cut) return;
+      seen.add(l.id); fresh.push(Object.assign({}, l, { respunBy: x.user_id, respunAt: x.created_at }));
+    });
+    r.forEach((l) => {
+      if (seen.has(l.id) || muted(l.user_id)) return;
+      seen.add(l.id); (new Date(l.created_at).getTime() >= cut ? fresh : old).push(l);
+    });
+    order = shuffle(fresh).concat(shuffle(old)); orderAt = Date.now();
+    return order;
+  }
+  async function latest(n) {
+    const all = await allSpins();
+    const out = n ? all.slice(0, n) : all.slice();
     healFb(out);
     return out;
   }
@@ -339,15 +356,13 @@
     const me = meId(); if (!me) return;
     list.filter((l) => l.fb_id && !l.thumb_url && l.user_id === me && !fbAsked.has(l.id)).slice(0, 3).forEach((l) => {
       fbAsked.add(l.id);
-      callSpins({ action: 'fbthumb', id: l.id }).then((r) => { if (r && r.thumb_url) { l.thumb_url = r.thumb_url; refreshRows(); } });
+      callSpins({ action: 'fbthumb', id: l.id }).then((r) => { if (r && r.thumb_url) { l.thumb_url = r.thumb_url; refreshRows(true); } });
     });
   }
   function tileHTML(l, set, i, mine) {
     let badge = '', dim = false;
     if (l.status === 'uploading') { badge = 'Processing…'; dim = true; }
     else if (l.status === 'failed') { badge = 'Failed'; dim = true; }
-    else if (l.pinned) badge = '📌 Pinned';
-    else if (mine) { const d = daysLeft(l); badge = d <= 0 ? 'Gone soon, pin it' : d <= 7 ? `${d}d left` : ''; if (d <= 0) dim = true; }
     return `<button type="button" class="sp-tile${dim ? ' sp-dim' : ''}" data-sp-open="${esc(set)}" data-sp-i="${i}" aria-label="Spin by ${esc(at(l.user_id))}">
       ${l.status === 'ready' ? `<img class="sp-th" src="${esc(thumbFor(l))}" alt="" loading="lazy">` : ''}
       ${badge ? `<span class="sp-badge">${esc(badge)}</span>` : ''}
@@ -411,7 +426,7 @@
     host.innerHTML = await railHTML();
   }
 
-  /* THE SPINS TAB ON A PROFILE: their own Spins (pinned first) and the Spins
+  /* THE SPINS TAB ON A PROFILE: their own Spins and the Spins
      they RESPUN, newest first, three across. Yours shows ones still processing. */
   async function profileGrid(grid, uid) {
     if (!grid) return;
@@ -419,9 +434,7 @@
     grid.innerHTML = '<div class="skel" style="height:160px"></div>';
     let own = [], re = [];
     try {
-      own = await P().rest('porch_spins?user_id=eq.' + uid + '&select=' + COLS + '&order=pinned.desc,created_at.desc&limit=60' + (mine ? '' : '&status=eq.ready'));
-      const now = Date.now();
-      own = own.filter((l) => mine || l.pinned || new Date(l.expires_at).getTime() > now);
+      own = await P().rest('porch_spins?user_id=eq.' + uid + '&select=' + COLS + '&order=created_at.desc&limit=200' + (mine ? '' : '&status=eq.ready'));
       const rr = await P().rest('porch_respins?user_id=eq.' + uid + '&select=spin_id,created_at&order=created_at.desc&limit=60');
       if (rr.length) {
         const got = await P().rest('porch_spins?id=in.(' + rr.map((r) => r.spin_id).join(',') + ')&status=eq.ready&select=' + COLS);
@@ -440,15 +453,13 @@
         let badge = '', dim = false;
         if (l.status === 'uploading') { badge = 'Processing…'; dim = true; }
         else if (l.status === 'failed') { badge = 'Failed'; dim = true; }
-        else if (l.pinned && !l.respunBy) badge = '📌';
-        else if (mine && !l.respunBy) { const d = daysLeft(l); badge = d <= 0 ? 'Gone soon' : d <= 7 ? `${d}d left` : ''; dim = d <= 0; }
         return `<button type="button" class="sp-gt${dim ? ' sp-dim' : ''}" data-sp-open="${esc(key)}" data-sp-i="${i}" aria-label="Play Spin">
           ${l.status === 'ready' ? `<img src="${esc(thumbFor(l))}" alt="" loading="lazy">` : ''}
           ${badge ? `<span class="sp-badge">${esc(badge)}</span>` : ''}
           ${Number(l.views) >= 2 ? `<span class="sp-len">${EYE}${fmtN(l.views)}</span>` : l.length_s ? `<span class="sp-len">▶ ${Math.round(l.length_s)}s</span>` : ''}
           ${l.respunBy ? `<span class="sp-re">↻ ${esc(at(l.user_id))}</span>` : ''}</button>`;
       }).join('')}</div>
-      ${mine ? '<p class="sp-note">Spins last 30 days. Pin up to 3 from a Spin\'s ⋯ to keep them. Spins you Respin show here too.</p>' : ''}`;
+      ${mine ? '<p class="sp-note">Your Spins stay until you delete them. Spins you Respin show here too.</p>' : ''}`;
   }
 
   /* ======================================================================
@@ -457,7 +468,8 @@
   let soundOn = false;
   try { soundOn = localStorage.getItem('rm-spin-sound') === 'on'; } catch (_) {}
   const saveSound = () => { try { localStorage.setItem('rm-spin-sound', soundOn ? 'on' : 'off'); } catch (_) {} };
-  let sp = null, spList = [], io = null;
+  let sp = null, spList = [], io = null, spMore = [];
+  const BATCH = 40;
   const proud = new Set(), respun = new Set(), talkN = new Map(), reN = new Map(), loveN = new Map();
   /* the Respin button shows how many people respun it (1 Oct 2026, Mike) */
   /* hearts show how many people loved it, same as Respins (1 Oct 2026, Mike) */
@@ -517,7 +529,7 @@
         <div class="sp-views">${viewsLabel(l) ? EYE + viewsLabel(l) : ''}</div>
         ${l.tag_group_id && P().gtagHTML ? P().gtagHTML(l.tag_group_id) : ''}
         ${l.music && l.music.name ? `<button type="button" class="sp-music" data-sp-sound aria-label="Use this sound"><i>♫</i><span>${esc(l.music.name)}</span><b>Use this sound</b></button>` : ''}
-        ${mine ? `<div class="sp-meta">${l.pinned ? '📌 Pinned, stays on your profile' : d > 0 ? `Gone in ${d} day${d === 1 ? '' : 's'} · pin it to keep it` : 'Gone soon · pin it to keep it'}</div>` : ''}
+        
       </div>
       <div class="sp-side">
         ${meId() ? camBtn('sp-sidecam', 'Make') : ''}
@@ -547,7 +559,7 @@
         <a class="sp-fbfrom" href="${esc(fbLink(l))}" target="_blank" rel="noopener nofollow ugc">From Facebook</a>
         <div class="sp-views">${viewsLabel(l) ? EYE + viewsLabel(l) : ''}</div>
         ${l.tag_group_id && P().gtagHTML ? P().gtagHTML(l.tag_group_id) : ''}
-        ${mine ? `<div class="sp-meta">${l.pinned ? '📌 Pinned, stays on your profile' : d > 0 ? `Gone in ${d} day${d === 1 ? '' : 's'} · pin it to keep it` : 'Gone soon · pin it to keep it'}</div>` : ''}
+        
       </div>
       <div class="sp-side">
         ${meId() ? camBtn('sp-sidecam', 'Make') : ''}
@@ -674,8 +686,22 @@
     if (r) { r.classList.toggle('on', respun.has(l.id)); r.querySelector('span').textContent = reLabel(l); }
   }
   function current() { if (!sp) return -1; const list = sp.querySelector('.sp-list'); return Math.round(list.scrollTop / Math.max(1, list.clientHeight)); }
+  async function addMore() {
+    if (!sp || !spMore.length || addMore.busy) return;
+    addMore.busy = true;
+    try {
+      const next = spMore.splice(0, BATCH), from = spList.length;
+      await Promise.all([P().loadPeople(next.map((l) => l.user_id).concat(next.map((l) => l.respunBy).filter(Boolean))), loadMarks(next)]);
+      if (!sp) return;
+      spList.push(...next);
+      const listEl = sp.querySelector('.sp-list');
+      listEl.insertAdjacentHTML('beforeend', next.map((l, k) => itemHTML(l, from + k)).join(''));
+      for (let k = from; k < spList.length; k++) { const el = listEl.querySelector('[data-sp-item="' + k + '"]'); if (el && io) io.observe(el); }
+    } finally { addMore.busy = false; }
+  }
   function wake(i) {
     if (!sp) return;
+    if (i >= spList.length - 6) addMore();
     sp.querySelectorAll('[data-sp-item]').forEach((el) => {
       const k = Number(el.getAttribute('data-sp-item')), v = el.querySelector('video');
       if (!v) { if (k !== i) fbStop(el); return; }      /* a Facebook reel: no video of ours; it stops when you swipe away */
@@ -703,7 +729,13 @@
   async function openPlayer(list, start, then) {
     if (!list || !list.length) return;
     closePlayer();
-    spList = list.filter((l) => l.status === 'ready');
+    /* GO THROUGH ALL OF THEM (v3.18): the first 40 go in now; the next 40 join as you get near the end */
+    const ready = list.filter((l) => l.status === 'ready');
+    start = Math.max(0, ready.indexOf(list[start]));
+    const cutAt = Math.max(BATCH, start + 10);
+    spList = ready.slice(0, cutAt); spMore = ready.slice(cutAt);
+    start = Math.min(start, spList.length - 1);
+    list = spList;
     if (!spList.length) { say('That Spin is still processing.'); return; }
     start = Math.max(0, Math.min(spList.length - 1, spList.indexOf(list[start]) >= 0 ? spList.indexOf(list[start]) : 0));
     await Promise.all([P().loadPeople(spList.map((l) => l.user_id).concat(spList.map((l) => l.respunBy).filter(Boolean))), loadMarks(spList)]);
@@ -896,8 +928,7 @@
     const l = spList[i]; if (!l) return;
     const mine = !!meId() && l.user_id === meId();
     const rows = mine
-      ? `${l.pinned ? '<button type="button" data-m="unpin">Unpin</button>' : '<button type="button" data-m="pin">📌 Pin to my profile (keeps it)</button>'}
-         <button type="button" data-m="caption">✏️ Edit caption</button>
+      ? `<button type="button" data-m="caption">✏️ Edit caption</button>
          <button type="button" data-m="copy">🔗 Copy link</button>
          <button type="button" class="bad" data-m="delete">🗑 Delete this Spin</button>`
       : `<button type="button" data-m="copy">🔗 Copy link</button>
@@ -909,11 +940,6 @@
       const b = e.target.closest('[data-m],[data-why]'); if (!b) return;
       const m = b.getAttribute('data-m');
       if (m === 'copy') { try { await navigator.clipboard.writeText(linkFor(l)); say('Link copied.'); } catch (_) {} return closeSheet(); }
-      if (m === 'pin' || m === 'unpin') {
-        const r = await callSpins({ action: 'pin', id: l.id, on: m === 'pin' });
-        if (r.error) return say(r.error);
-        l.pinned = m === 'pin'; say(l.pinned ? 'Pinned. It stays on your profile.' : 'Unpinned.'); return closeSheet();
-      }
       if (m === 'caption') { await closeSheet(); return editCaption(i); }
       if (m === 'delete') {
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete it for good'; return; }
@@ -1110,7 +1136,7 @@
         <label class="spn-ok"><input type="checkbox" name="facesok"><span>Other people are in this Spin, and they all said OK</span></label>
         <button type="submit" class="spn-go">Post Spin</button>
         <button type="button" class="spn-alt" data-spn-maker>Back to the maker</button>
-        <p class="spn-fine">Lasts 30 days. Pin up to 3 to keep them. Only post video you have the right to share.</p>
+        <p class="spn-fine">Stays until you delete it. Only post video you have the right to share.</p>
       </form></div>`;
     const form = newEl.querySelector('form');
     /* the @ and # pickers, and TAG A GROUP (4 Oct 2026): the open groups this person is in */
@@ -1249,7 +1275,8 @@
     }, tries < 5 ? 2000 : 4000);
   }
 
-  async function refreshRows() {
+  async function refreshRows(keep) {
+    if (keep !== true) order = null;      /* something was added or taken away: shuffle again */
     paintRail();
     document.querySelectorAll('[data-sp-grid]').forEach((el) => profileGrid(el, el.dataset.spGrid));
   }
@@ -1273,7 +1300,7 @@
   /* ---- the SPINS button on the rail: newest Spins, or the maker if there are none ---- */
   async function openLatest() {
     let list = [];
-    try { list = await latest(30); } catch (_) {}
+    try { list = await latest(0); } catch (_) {}
     if (!list.length) { say('No Spins yet. Give it a spin!'); return start(); }
     openPlayer(list, 0);
   }
@@ -1283,7 +1310,7 @@
      behind it. Same for a Spin opened from a link or a message. */
   async function andMore(first) {
     let rest = [];
-    try { rest = await latest(30); } catch (_) {}
+    try { rest = await latest(0); } catch (_) {}
     return [first].concat(rest.filter((l) => l.id !== first.id));
   }
   async function openById(id, commentId) {

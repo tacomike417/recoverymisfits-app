@@ -12,14 +12,15 @@
  *   done    { id }      is it ready? When it is: a safety check on its picture,
  *                       then the Porch share behind it is made and it goes live
  *   delete  { id }      the owner (or a moderator) removes a Spin, video and all
- *   pin     { id, on }  keep it past 30 days (3 at most)
+ *   pin     { id, on }  (retired 14 Dec 2026: Spins don't expire any more, so nothing to keep)
  *   caption { id, caption }   same word checks as a share
  *   fb      { url, caption? } a Facebook reel as a Spin: Facebook's own player plays it (13 Dec 2026)
  *   music_search { q }  free tracks nobody owns (Freesound, CC0 only)
  *   music_file   { id } the track itself, so the phone can mix it in
  *
- * Every start also sweeps a little: Spins 3 days past their 30 (unpinned) and
- * uploads that never finished are deleted from Bunny and the table.
+ * Every start also sweeps a little: uploads that never finished are deleted from Bunny and the table.
+ * (v3.18, 14 Dec 2026, Mike: "I don't want the spins to have any expiration date anymore" -- the sweep of
+ * Spins past their 30 days is gone. expires_at stays only so older code reading it keeps working: 9999.)
  *
  * Deploy: npx supabase functions deploy spins --project-ref rlytvfehbglsjfvprtbp
  */
@@ -228,13 +229,9 @@ Deno.serve(async (req) => {
     const signature = await sha256Hex(`${LIB}${KEY}${expire}${guid}`);
 
     const sweep = (async () => {
-      const cut = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
       const stale = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const [old, stuck] = await Promise.all([
-        admin.from("porch_spins").select("id, video_guid, post_id").eq("pinned", false).lt("expires_at", cut).limit(20),
-        admin.from("porch_spins").select("id, video_guid, post_id").neq("status", "ready").lt("created_at", stale).limit(20),
-      ]);
-      for (const g of [...(old.data || []), ...(stuck.data || [])]) {
+      const stuck = await admin.from("porch_spins").select("id, video_guid, post_id").neq("status", "ready").lt("created_at", stale).limit(20);
+      for (const g of (stuck.data || [])) {
         await dropVideo(g.video_guid);
         if (String(g.video_guid).startsWith("fb-")) await dropThumb(g.id);
         await admin.from("porch_spins").delete().eq("id", g.id);
@@ -321,7 +318,7 @@ Deno.serve(async (req) => {
         status: "ready", post_id: post.id,
         length_s: len || null, width: Number(v.width) || null, height: Number(v.height) || null,
         resolutions: String(v.availableResolutions || "") || null,
-        created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+        created_at: new Date().toISOString(), expires_at: "9999-12-31T00:00:00Z",
       }).eq("id", id);
       return json({ status: "ready", post_id: post.id });
     }
