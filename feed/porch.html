@@ -1825,7 +1825,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.12</span>
+  <span class="ver" id="ver">v3.13</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3032,6 +3032,9 @@ html.kb .ch-bar{padding-bottom:8px}
     push: function (tag, close) {
       var f = { _tag: tag, _close: close, classList: { add: function () {}, remove: function () {}, contains: function (c) { return c !== "full"; } }, style: {} };
       stack.push(f); document.documentElement.classList.add("locked"); syncRail();
+      /* v3.13 (Mike: Send in Messages from a Spin "shows up behind the layer"): the Spins player never told the pile
+         how high it sits, so the next screen opened at the same height and landed underneath it. Now it says. */
+      f.style.zIndex = String(20000 + stack.length);
       try { history.pushState({ porch: stack.length }, ""); } catch (e) {}
       return 20000 + stack.length;
     },
@@ -4064,7 +4067,9 @@ html.kb .ch-bar{padding-bottom:8px}
     }
     if (how === "dm") return gate(function () {
       var p = posts[id] || {}, ph = (p.photo_paths || [])[0], tx = String(p.body || "").replace(/\s+/g, " ").trim();
-      openPick(url, { title: name(p.user_id), text: tx.length > 110 ? tx.slice(0, 107) + "…" : tx, thumb: ph ? pic(ph) : "" });
+      /* a Spin sent from the feed shows its picture on the card (v3.13) */
+      var dsv = spinOf[id], dth = ph ? pic(ph) : !dsv ? "" : dsv.fb_id ? (dsv.thumb_url || "") : "https://vz-e533a6c3-9fe.b-cdn.net/" + dsv.video_guid + "/thumbnail.jpg";
+      openPick(url, { title: name(p.user_id), text: tx.length > 110 ? tx.slice(0, 107) + "…" : (tx || (dsv ? "Sober Spin" : "")), thumb: dth });
     });
     if (how === "link") {
       if (navigator.share) return navigator.share({ title: "The Porch · Recovery Misfits", text: words, url: url }).catch(function () {});
@@ -6088,6 +6093,9 @@ html.kb .ch-bar{padding-bottom:8px}
         '<span style="min-width:0"><b>' + esc(c.title || "A share from the Porch") + "</b>" + (c.text ? "<small>" + esc(c.text) + "</small>" : "") + "</span></div>";
     }
     $("pkq").value = ""; paintPick(""); open("pickdm");
+    /* v3.13 (Mike: the list was all "misfit" with question marks): opened from a Spin or a share, your friends' names
+       and pictures hadn't been fetched yet. Fetch them, then paint the list again. */
+    loadPeople(Object.keys(friends)).then(function () { if ($("pickdm").classList.contains("open")) paintPick($("pkq").value.trim().toLowerCase()); }, function () {});
     pkRankLoad();
   }
   /* WHO YOU MESSAGE THE MOST COMES FIRST (3 Oct 2026, Mike: "it should order that list by who
