@@ -138,7 +138,7 @@ window.RM_HELP = {
       k: "forward text link copy" },
     { g: "share", q: "How do I share something to Facebook?",
       s: ["Tap \"Facebook\" under the share.", "Facebook opens with the link ready.", "Add your words there and post it."],
-      n: "People who tap the link land at Recovery Misfits. The Porch is for members, so they join to see it.", k: "facebook fb post outside" },
+      n: "It only works when the person who wrote it has a Public profile. If their profile is Members only, the Facebook button is grayed out and nothing of theirs leaves Recovery Misfits. Comments never go to Facebook.", k: "facebook fb post outside private public grayed" },
     { g: "share", q: "How do I share a Facebook reel here?",
       s: ["On an Android phone with Recovery Misfits installed: open the reel in Facebook.", "Tap \"Share\", then \"More\", then \"Recovery Misfits\".", "Add a caption if you want.", "Tap \"As a post\" or \"As a Spin\"."],
       n: "The reel plays in Facebook's own player. You can also paste a Facebook reel link into a share.", k: "facebook reel video embed spin share in" },
