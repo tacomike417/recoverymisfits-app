@@ -121,6 +121,8 @@
     shown.forEach(function (id) { if (openedNow.indexOf(id) !== -1) done++; else if (!next) next = id; });
     var all = total > 0 && done === total;
     var f = foldGet(); var folded = f === null ? all : f;
+    /* v3.24 (14 Dec 2026): on a computer the stack lives in the left column and is always open */
+    try { if (window.matchMedia("(min-width:1024px)").matches) folded = false; } catch (e) {}
     var nextIt = next ? D.byId(next) : null;
     var count = all ? "✓ All " + total + " read today" : done ? done + " of " + total + " read" : total + (total === 1 ? " reading" : " readings") + " today";
 

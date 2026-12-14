@@ -1781,6 +1781,115 @@ html.kb .ch-bar{padding-bottom:8px}
 .skv-sheet .go:disabled{background:#c1c9c3}
 .skv-sheet .no{width:100%;margin-top:6px;background:none;border:0;padding:12px;font:800 15px Arial,sans-serif;color:#52635c;cursor:pointer}
 .skv-sheet .say{min-height:20px;margin:8px 0 0;font:800 14px Arial,sans-serif;color:#c03a22}
+/* ===================================================================================================
+   THE PORCH ON A COMPUTER (v3.24, 14 Dec 2026, Mike: "we would have a phone version and a desktop
+   version"; mockup approved: "I love all that. That's a good look. Let's go ahead and build that.")
+   ONE site. Under 1024 wide nothing below applies and the phone look is exactly what it was.
+   1024 and wider: the top bar runs the full width; a left column (your name, the sobriety counter,
+   the menu, Share something, the Daily Stack); the feed in the middle; a right column (new folks,
+   Meme of the Day, High Five Bob, your groups, On the Porch lately). Every size comes off the width
+   of the window, so a laptop gets a tighter version of what a 32-inch monitor gets. The page itself
+   scrolls (mouse wheel anywhere); the side columns ride along and only scroll if they're taller than
+   the window. The pieces that move (Daily Stack, new folks, Bob, the counter) are the SAME pieces the
+   phone uses, lifted into the columns by deskPlace() in the script, and put back if the window narrows.
+   =================================================================================================== */
+#dleft,#dright{display:none}
+@media (min-width:1024px){
+  :root{--fw:clamp(480px,43.75vw,900px);--sw:clamp(230px,19vw,480px);--gut:clamp(12px,1.25vw,28px);--dtop:64px}
+  body{padding-bottom:40px!important}
+  #rm-bottom-nav{display:none!important}
+  /* ---- the top bar ---- */
+  #chrome,#chrome.away{transform:none;height:var(--dtop);background:#171510 url("/assets/porch/wood.jpg") center/cover;border-bottom:1px solid rgba(214,179,106,.28);box-shadow:0 2px 12px rgba(0,0,0,.5)}
+  #chrome #rm-topbar{position:absolute;left:var(--gut);top:0;height:var(--dtop);min-height:0;display:flex;align-items:center;background:none;border:0;box-shadow:none}
+  #chrome .rm-topbar-inner{padding:0;max-width:none;margin:0}
+  #chrome .rm-logo{width:auto;height:clamp(40px,3.4vw,54px)}
+  #chrome .rm-ver{display:none}
+  #chrome .railbg,#chrome .ftabs{background:none;border:0;max-width:none;margin:0;padding:0;position:static}
+  .ft-top{padding:0;position:static}
+  .ft-me{display:none!important}
+  .ft-search{position:absolute;left:50%;top:calc((var(--dtop) - 42px) / 2);transform:translateX(-50%);width:clamp(300px,27vw,700px);height:42px;flex:none;background:#141311;border-color:#3d3831;font-size:15px}
+  .ft-top .ticons{position:absolute;right:calc(var(--gut) + 74px);top:calc((var(--dtop) - 44px) / 2);gap:10px;margin:0}
+  .ver{top:calc((var(--dtop) - 23px) / 2);right:var(--gut)}
+  .ft-sub{position:absolute;left:50%;top:var(--dtop);transform:translateX(-50%);width:var(--fw);border:0;border-bottom:1px solid #3a342a;background:#121110 url("/assets/porch/grain.jpg") repeat}
+  .ft-sub [data-tab],.ft-sub .tspin{padding:14px 0 12px;font-size:14px}
+  /* ---- the three columns ---- */
+  #desk{display:grid;grid-template-columns:var(--sw) var(--fw) var(--sw);justify-content:space-between;align-items:start;padding:calc(var(--dtop) + 58px) var(--gut) 0}
+  #main.wrap{max-width:none;width:100%;min-width:0;margin:0;padding-top:0!important}
+  #dleft,#dright{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(var(--dtop) + 14px);max-height:calc(100vh - var(--dtop) - 24px);margin-top:-44px;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:none;padding-bottom:10px;min-width:0}
+  #dleft::-webkit-scrollbar,#dright::-webkit-scrollbar{display:none}
+  .dbox{padding:14px 16px;border-radius:16px;background:rgba(20,19,17,.85);border:1px solid #3a342a}
+  .dbox[hidden]{display:none}
+  .dbox h3{margin:0 0 12px;font:800 clamp(15px,1.05vw,19px)/1.1 "RM Barlow","Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e6b13c}
+  /* ---- left: you, the counter, the menu, Share, the Daily Stack ---- */
+  .dl-me{display:flex;align-items:center;gap:12px;padding:6px 12px;border:0;background:none;color:#f4f0e5;font:800 clamp(15px,1.1vw,19px) "RM Inter",Inter,system-ui,sans-serif;cursor:pointer;text-align:left;border-radius:12px;text-decoration:none}
+  .dl-me .av{width:34px;height:34px;font-size:14px;box-shadow:0 0 0 2px #e6b13c;flex:none}
+  .dl-me span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dl-me:hover,.dl-nav>*:hover{background:rgba(230,177,60,.08)}
+  #dl-count:empty{display:none}
+  #dl-count .rm-rail-fit{margin:0}
+  .dl-nav{display:flex;flex-direction:column;gap:2px}
+  .dl-nav>*{display:flex;align-items:center;gap:14px;width:100%;padding:clamp(8px,.62vw,12px) 14px;border:0;border-radius:12px;background:none;color:#f4f0e5;font:600 clamp(15px,1.02vw,19px) "RM Inter",Inter,system-ui,sans-serif;text-decoration:none;text-align:left;cursor:pointer}
+  .dl-nav svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .dl-nav .gtab-n{position:static;margin-left:auto}
+  html:not(.on-groups) .dl-nav [data-dl="porch"],html.on-groups .dl-nav [data-dl="groups"]{background:rgba(230,177,60,.13);color:#e6b13c;font-weight:800}
+  .dl-share{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin-top:4px;border:0;border-radius:25px;background:#e6b13c;color:#15120c;font:800 clamp(15px,1.05vw,19px) "RM Inter",Inter,system-ui,sans-serif;cursor:pointer;flex:none}
+  .dl-share svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+  .dl-share:hover{filter:brightness(1.07)}
+  .dl-foot{padding:0 14px;color:#8c8578;font:500 12px "RM Inter",Inter,system-ui,sans-serif}
+  .dl-foot a{color:inherit}
+  /* the Daily Stack, standing up: one reading per row */
+  html.on-groups #dleft #dstack:not([hidden]){display:block!important}
+  #dleft #dstack{margin:0}
+  #dleft #dstack .dsbox{padding:0;border:1.5px solid #4c6b3a;border-radius:16px;overflow:hidden;background:rgba(20,19,17,.85)}
+  #dleft .dsbar{margin:0;border-top:0;min-height:44px}
+  #dleft .dsbar h2{font-size:clamp(18px,1.3vw,24px)}
+  #dleft .dsbar .dsbooks{width:28px;height:28px}
+  #dleft #dstack .dswrap>.dsl,#dleft #dstack .dswrap>.dsr,#dleft .dsmeta .dsdots,#dleft .dsmeta .dsct,#dleft .dsmeta .dsfold{display:none!important}
+  #dleft #dstack .dscards{flex-direction:column;gap:6px;overflow:visible;padding:8px;scroll-snap-type:none;cursor:default}
+  #dleft #dstack .dscard{flex:none;max-width:none;width:100%;min-height:0;padding:7px 38px 7px 8px;gap:10px;border-width:1.5px;border-radius:12px}
+  #dleft #dstack .dsart{flex:0 0 clamp(40px,3.2vw,60px)}
+  #dleft #dstack .dsart svg,#dleft #dstack .dsart .dsico{max-width:100%}
+  #dleft #dstack .dscp b{margin:0;font-size:clamp(16px,1.15vw,21px);line-height:1}
+  #dleft #dstack .dscp>span:not(.dsgo){display:none}
+  #dleft #dstack .dsgo{margin:0 0 4px;padding:3px 8px 2px;font-size:10.5px}
+  #dleft #dstack .dstick{top:50%;margin-top:-13px;right:8px;width:26px;height:26px}
+  #dleft #dstack .dstalk{margin-top:5px;min-height:24px;padding:2px 8px;font-size:11px}
+  #dleft .dsmeta{min-height:36px;padding:0 8px 4px}
+  #dleft #dstack .dsoffer,#dleft #dstack .dsstrip{margin:0}
+  /* ---- the feed, wider ---- */
+  .joinbar,#lookbar{margin-left:0!important;margin-right:0!important}
+  #spinrail .sp-frame{width:clamp(88px,7.2vw,190px);height:clamp(156px,12.8vw,336px)}
+  #spinrail .sp-film .sp-mk{width:clamp(80px,7vw,160px)}
+  #spinrail .sp-film .sp-mk .sp-ring{width:clamp(64px,5vw,120px);height:clamp(64px,5vw,120px)}
+  .fsp{width:min(100%,min(78vh,760px));margin-left:auto;margin-right:auto}
+  .pics.n1 img{aspect-ratio:auto;height:auto;max-height:min(80vh,820px);object-fit:contain;background:#0d0c0a}
+  .pics.n2,.pics.n3,.pics.n4{max-height:min(80vh,820px)}
+  html.t-classic article.post .body{font-size:clamp(15.5px,.95vw,18px)}
+  /* ---- right: new folks, Meme of the Day, Bob, your groups, who's been on ---- */
+  html.on-groups #dright #newrail:not([hidden]){display:block!important}
+  html.on-groups #dright #bob,html.on-friends #dright #bob{display:block!important}
+  #dright .newrail{padding:14px 12px;border:1px solid #3a342a;border-radius:16px;background:rgba(20,19,17,.85)}
+  #dright .newrail h4{margin:0 4px 12px;font:800 clamp(15px,1.05vw,19px)/1.1 "RM Barlow","Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;color:#e6b13c}
+  #dright .newrail .nr-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 4px;padding:0;overflow:visible}
+  #dright .newrail .nr{flex:none;width:auto;max-width:none;font-size:12.5px}
+  #dright .newrail .nr:nth-child(n+7){display:none}
+  #dright .newrail .nr .av{width:clamp(50px,3.6vw,64px);height:clamp(50px,3.6vw,64px)}
+  #dright #bob{margin:0}
+  #dr-meme [data-openpost]{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}
+  #dr-meme img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#0d0c0a}
+  .dm-acts{display:flex;gap:8px;margin-top:12px}
+  .dm-acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:20px;border:1.5px solid #3a342a;background:none;color:#f4f0e5;font:600 14px "RM Inter",Inter,system-ui,sans-serif;cursor:pointer}
+  .dm-acts svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .dm-acts [data-react]{border-color:#e6b13c;color:#e6b13c;font-weight:700}
+  .dm-acts [data-react].on svg{fill:#e6b13c}
+  .dr-row{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;border-top:1px solid #3a342a;background:none;color:#f4f0e5;font:600 14.5px "RM Inter",Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+  .dr-row .av{width:34px;height:34px;font-size:13px;flex:none}
+  .dr-row>span:not(.av){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dr-row small{flex:none;color:#bdb5a7;font:500 12px "RM Inter",Inter,system-ui,sans-serif}
+  .dr-row:hover>span:not(.av){color:#e6b13c}
+  .dr-none{margin:0 0 10px;color:#bdb5a7;font:500 14px "RM Inter",Inter,system-ui,sans-serif}
+  .dr-more{width:100%;height:38px;margin-top:8px;border-radius:19px;border:1.5px solid #3a342a;background:none;color:#e6b13c;font:700 13.5px "RM Inter",Inter,system-ui,sans-serif;cursor:pointer}
+}
 </style>
 <link rel="stylesheet" href="/assets/bob/bob.css?v=241">
 <script src="/assets/bob/bob.js?v=241"></script>
@@ -1837,10 +1946,31 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.23</span>
+  <span class="ver" id="ver">v3.24</span>
 </div>
 <script src="/topbar.js" defer></script>
 
+<!-- THE PORCH ON A COMPUTER (v3.24). #dleft and #dright only show at 1024 wide and up (the CSS block
+     "THE PORCH ON A COMPUTER"); on a phone they are display:none and nothing in them loads. -->
+<div id="desk">
+<aside id="dleft" aria-label="Menu">
+  <button type="button" class="dl-me" id="dl-me" data-myprofile hidden></button>
+  <a class="dl-me" id="dl-join" href="/account.html?next=feed" hidden><span class="av" style="background:#e6b13c;color:#15120c">+</span><span>Join free</span></a>
+  <div id="dl-count"></div>
+  <nav class="dl-nav" aria-label="Main">
+    <button type="button" data-dl="porch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Porch</button>
+    <a href="/index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M4.9 8.9l2.1 2.1M19.1 8.9l-2.1 2.1M3 20h18"/></svg>Today</a>
+    <button type="button" data-spins><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Sober Spins</button>
+    <button type="button" data-dl="groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/></svg>Groups</button>
+    <button type="button" data-msgs><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Messages</button>
+    <button type="button" data-bell><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-2 8-2 8h16s-2-1-2-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Alerts</button>
+    <button type="button" data-invite><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>Invite</button>
+    <button type="button" data-memenu id="dl-you" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Your menu</button>
+  </nav>
+  <button type="button" class="dl-share" id="dl-share" data-new><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Share something</button>
+  <div id="dl-stack"></div>
+  <small class="dl-foot">Good people between meetings · <a href="https://apps.thunkbox.com" target="_blank" rel="noopener">Apps by ThunkBox</a></small>
+</aside>
 <main class="wrap" id="main">
   <!-- NOT SIGNED IN YET (3 Oct 2026, Mike: "we need to put join free"). A stranger used to land
        on the feed with nothing inviting them in. One warm line and one obvious button. -->
@@ -1859,15 +1989,24 @@ html.kb .ch-bar{padding-bottom:8px}
     <span>What members share is for members who confirmed an email. One code, and nobody here sees your email.</span>
     <button type="button" class="btn" id="lookgo" style="margin-top:10px;width:100%">Add my email</button>
   </section>
-  <div id="dstack" hidden></div>   <!-- v264: your daily stack, only you see it (feed/daily-stack.js) -->
+  <span id="dstack-home" hidden></span><div id="dstack" hidden></div>   <!-- v264: your daily stack, only you see it (feed/daily-stack.js) -->
   <div id="spinrail"></div>
-  <section class="newrail" id="newrail" hidden></section>
+  <span id="newrail-home" hidden></span><section class="newrail" id="newrail" hidden></section>
   <!-- HIGH FIVE, BOB (v238, 14 Oct 2026, Mike: the approved art). Everyone tab only. One counted high
        five a day; tapping again just plays the slap. Drawn by /assets/bob/bob.js -->
-  <div id="bob"><div id="bobart"></div><p class="bob-under" id="bobline" aria-hidden="true"></p></div>
+  <span id="bob-home" hidden></span><div id="bob"><div id="bobart"></div><p class="bob-under" id="bobline" aria-hidden="true"></p></div>
   <div id="feed" style="padding-top:2px"><div class="skel"></div><div class="skel"></div></div>
   <div id="sentinel" style="height:1px"></div>
 </main>
+<aside id="dright" aria-label="More on the Porch">
+  <div id="dr-new"></div>
+  <section class="dbox" id="dr-meme" hidden></section>
+  <div id="dr-bob"></div>
+  <section class="dbox" id="dr-groups" hidden></section>
+  <section class="dbox" id="dr-lately" hidden></section>
+</aside>
+</div>
+
 
 <!-- THE + DIAL (Layout A, 1 Oct 2026): the four ways to put something on the Porch.
      Sits above the coin rail. Back button, ✕ or a tap anywhere closes it. -->
@@ -2498,6 +2637,7 @@ html.kb .ch-bar{padding-bottom:8px}
   function paintPin() {
     var tm = $("topme"); if (tm) { tm.hidden = !signedIn(); tm.innerHTML = avatar(me.member || { handle: signedIn() ? A.name() : "?" }); }
     var jb = $("joinbar"); if (jb) jb.hidden = signedIn();
+    if (typeof deskMe === "function") deskMe();
     var btn = $("rmAccountBtn"); if (!btn) return;
     if (!btn.classList.contains("pin")) {
       btn.classList.add("pin"); btn.setAttribute("aria-label", "Your menu");
@@ -6879,6 +7019,122 @@ html.kb .ch-bar{padding-bottom:8px}
   }
   setTimeout(invPrep, 4000);
 
+
+  /* ================================================================ THE PORCH ON A COMPUTER (v3.24, 14 Dec 2026)
+     Mike approved the mockup: left column (you, the sobriety counter, the menu, Share something, the Daily
+     Stack), the feed, right column (new folks, Meme of the Day, High Five Bob, your groups, On the Porch
+     lately). The look is the CSS block of the same name. This part only does two things:
+       1. deskPlace(): at 1024 wide and up it lifts the Daily Stack, the new folks, Bob and the brass counter
+          (the very same pieces the phone uses) into the columns, and puts them back when the window narrows.
+       2. fills the three boxes that only exist on a computer: Meme of the Day, Your groups, On the Porch lately.
+     Nothing here runs its loads on a phone. */
+  var deskMQ = window.matchMedia("(min-width:1024px)");
+  function deskOn() { return deskMQ.matches; }
+  var DESK_HOMES = [["dstack", "dl-stack"], ["newrail", "dr-new"], ["bob", "dr-bob"]];
+  function deskRail() {
+    /* the sobriety counter is nav.js's brass rail. It sizes itself to whatever box it is in, so on a computer
+       it simply moves into the left column. nav.js builds a fresh one now and then (the day count changes,
+       an account switch): the fresh one is taken and the old one dropped. */
+    var slot = $("dl-count"), nav = document.getElementById("rm-bottom-nav"); if (!slot || !nav) return;
+    var fresh = nav.querySelector(".rm-rail-fit"), had = slot.querySelector(".rm-rail-fit");
+    if (deskOn()) { if (fresh) slot.replaceChildren(fresh); }
+    else if (had) { var w = nav.querySelector(".rm-nav-wrap"); if (w && !fresh) w.insertBefore(had, w.firstChild); else had.remove(); }
+  }
+  function deskPlace() {
+    var on = deskOn();
+    DESK_HOMES.forEach(function (h) {
+      var el = $(h[0]), slot = $(h[1]), mark = $(h[0] + "-home"); if (!el || !slot || !mark) return;
+      if (on) { if (el.parentNode !== slot) slot.appendChild(el); }
+      else if (el.parentNode === slot) mark.parentNode.insertBefore(el, mark.nextSibling);
+    });
+    deskRail();
+    if (on) deskData();
+  }
+  function deskMe() {
+    var b = $("dl-me"), j = $("dl-join"), y = $("dl-you"); if (!b) return;
+    var inn = signedIn();
+    b.hidden = !inn; j.hidden = inn; y.hidden = !inn;
+    if (inn) b.innerHTML = avatar(me.member || { handle: A.name() }) + "<span>" + esc((me.member && me.member.handle) || A.name() || "You") + "</span>";
+  }
+  /* MEME OF THE DAY: the house account's own "Meme of the Day" share, the newest one. Love it and Share are
+     the same heart and the same reshare sheet that share has in the feed. */
+  var deskMemeDay = "";
+  async function deskMeme() {
+    var box = $("dr-meme"), today = new Date().toDateString(); if (!box || deskMemeDay === today) return;
+    deskMemeDay = today;
+    try {
+      var r = await rest("porch_posts?select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of&body=eq." + encodeURIComponent("Meme of the Day") + "&group_id=is.null&order=created_at.desc&limit=1");
+      var p = r && r[0];
+      if (!p || !(p.photo_paths || []).length) { box.hidden = true; deskMemeDay = ""; return; }
+      if (!posts[p.id]) {
+        posts[p.id] = p; comments[p.id] = comments[p.id] || []; mine[p.id] = {};
+        if (me.uid) (await rest("porch_reactions?user_id=eq." + me.uid + "&post_id=eq." + p.id + "&select=kind")).forEach(function (x) { mine[p.id][x.kind] = true; });
+        await loadPeople([p.user_id]);
+      }
+      box.setAttribute("data-post", p.id);
+      box.innerHTML = "<h3>Meme of the day</h3>" +
+        '<button type="button" data-openpost="' + p.id + '" aria-label="Open the meme of the day"><img src="' + esc(pic(p.photo_paths[0])) + '" alt="Meme of the day" loading="lazy"></button>' +
+        '<div class="dm-acts"><button type="button" data-react="proud"' + ((mine[p.id] || {}).proud ? ' class="on"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Love it</button>' +
+        (p.user_id === me.uid ? "" : '<button type="button" data-reshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></svg>Share</button>') + "</div>";
+      box.hidden = false;
+    } catch (e) { box.hidden = true; deskMemeDay = ""; }
+  }
+  /* YOUR GROUPS: the open groups you're in, with the same red "new" number the Groups tab shows. */
+  var deskGroupsBusy = false;
+  async function deskGroups(load) {
+    var box = $("dr-groups"); if (!box) return;
+    if (!signedIn() || !me.uid) { box.hidden = true; return; }
+    if (load) {
+      if (deskGroupsBusy || tab === "groups") return;          /* the Groups tab loads them itself */
+      deskGroupsBusy = true;
+      try { await loadGroups(); await checkGNew(); } catch (e) { deskGroupsBusy = false; return; }
+      deskGroupsBusy = false;
+    }
+    if (!load && !Object.keys(groups).length) return;         /* nothing loaded yet (or mid-load): leave the box as it is */
+    var mineOpen = Object.keys(groups).map(function (k) { return groups[k]; }).filter(function (g) { return g.status === "open" && myGroups[g.id]; }).slice(0, 6);
+    box.innerHTML = "<h3>Your groups</h3>" +
+      (mineOpen.length ? mineOpen.map(function (g) { return '<button type="button" class="dr-row" data-g="' + g.id + '"><span>' + esc(g.name) + '</span><i class="g-new" data-gnew="' + g.id + '" hidden></i></button>'; }).join("")
+        : '<p class="dr-none">You\'re not in a group yet.</p>') +
+      '<button type="button" class="dr-more" data-dl="groups">' + (mineOpen.length ? "See all groups" : "Find a group") + "</button>";
+    box.hidden = false; paintGNew();
+  }
+  /* ON THE PORCH LATELY: the last few people who shared something (not you), newest first. It is built
+     from the shares already loaded for the feed, so it costs nothing and is never made up. */
+  function deskLately() {
+    var box = $("dr-lately"); if (!box || !deskOn()) return;
+    var seen = {}, rows = [];
+    Object.keys(posts).map(function (k) { return posts[k]; })
+      .filter(function (p) { return p && p.created_at && !isSample(p.id) && people[p.user_id] && p.user_id !== me.uid && !muted[p.user_id]; })
+      .sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; })
+      .forEach(function (p) { if (seen[p.user_id] || rows.length >= 5) return; seen[p.user_id] = 1; rows.push(p); });
+    if (!rows.length) { box.hidden = true; return; }
+    box.innerHTML = "<h3>On the Porch lately</h3>" + rows.map(function (p) {
+      return '<button type="button" class="dr-row" data-u="' + p.user_id + '">' + avatar(people[p.user_id]) + "<span>" + esc(name(p.user_id)) + "</span><small>" + ago(p.created_at) + "</small></button>";
+    }).join("");
+    box.hidden = false;
+  }
+  var deskReady = false;
+  function deskData() { if (!deskReady || !deskOn()) return; deskMe(); deskMeme(); deskGroups(true); deskLately(); }
+  /* the left menu's Porch and Groups: the same two tabs as the row over the feed */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-dl]"); if (!b) return;
+    e.preventDefault();
+    var want = b.getAttribute("data-dl") === "groups" ? "groups" : "all";
+    Promise.resolve(stack.length ? closeAll() : null).then(function () {
+      var tb = document.querySelector('#ftabs [data-tab="' + want + '"]');
+      if (tb && tab !== want) tb.click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  try { deskMQ.addEventListener("change", deskPlace); } catch (e) { try { deskMQ.addListener(deskPlace); } catch (e2) {} }
+  deskPlace();
+  (function deskWatch(n) {                                   /* nav.js loads a moment after this page */
+    var nav = document.getElementById("rm-bottom-nav");
+    if (nav && nav.firstChild) { deskRail(); try { new MutationObserver(deskRail).observe(nav, { childList: true, subtree: true }); } catch (e) {} }
+    else if (n < 100) setTimeout(function () { deskWatch(n + 1); }, 100);
+  })(0);
+  try { var deskLT = 0; new MutationObserver(function () { clearTimeout(deskLT); deskLT = setTimeout(function () { deskLately(); if (deskOn()) deskGroups(false); }, 400); }).observe($("feed"), { childList: true }); } catch (e) {}
+
   /* ================================================================ HEADER SCROLL-AWAY
      Scroll down: header + rail slide up out of the way. Scroll up: they come back.
      The bottom menu never moves. Same as Facebook. */
@@ -6898,9 +7154,11 @@ html.kb .ch-bar{padding-bottom:8px}
   function showDial() {
     if (dialOpen()) return;
     var d = $("dial"), plus = document.querySelector("#rm-bottom-nav [data-rm-new] .plus") || document.querySelector("#rm-bottom-nav [data-rm-new]");
+    var desk = deskOn() && !stack.length && $("dl-share");   /* v3.24: on a computer the coins spring out of "Share something" */
+    if (desk) plus = desk;
     var r = plus ? plus.getBoundingClientRect() : null;
     /* the middle of the bar's +. No bar yet (it loads a moment after the page)? Bottom middle. */
-    var cx = r && r.width ? r.left + r.width / 2 : window.innerWidth / 2;
+    var cx = r && r.width ? Math.max(176, r.left + r.width / 2) : window.innerWidth / 2;
     var cy = r && r.width ? r.top + r.height / 2 : window.innerHeight - 56;
     d.style.setProperty("--cx", cx + "px"); d.style.setProperty("--cy", cy + "px");
     $("dfab").classList.add("x"); $("dfab").setAttribute("aria-label", "Close"); barPlus(true);
@@ -8001,6 +8259,7 @@ html.kb .ch-bar{padding-bottom:8px}
     loadMore();
     loadNewFolks();
     loadBob();
+    deskReady = true; deskPlace();                           /* v3.24: the computer layout's own boxes */
     if (window.PorchSpins) window.PorchSpins.paintRail(); else window.addEventListener("load", function () { if (window.PorchSpins) window.PorchSpins.paintRail(); });
     checkNotes(); checkDms(); checkGNew(); checkNew(); modCheck(); healPush();
     setTimeout(function () { if (unread) askPush(); }, 6000);
@@ -8106,6 +8365,6 @@ html.kb .ch-bar{padding-bottom:8px}
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
 <script src="/assets/stack-data.js?v=274" defer></script>
-<script src="/feed/daily-stack.js?v=270" defer></script>
+<script src="/feed/daily-stack.js?v=271" defer></script>
 </body>
 </html>
