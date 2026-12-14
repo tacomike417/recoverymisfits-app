@@ -34,11 +34,45 @@ async function card(id) {
   } catch (_) { return null; }
 }
 
+/* HOW BIG IS THE PICTURE? (13 Dec 2026: the first share to Facebook showed the name but no picture.) Facebook
+   often leaves the picture off the first time a link is shared unless the page says the picture's size up front
+   (og:image:width / og:image:height). So read the first part of the file and pull the size out of it.
+   JPEG, PNG and WebP. Can't tell = null, and the page just goes without the two size lines. */
+async function picSize(url) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch(url, { headers: { Range: 'bytes=0-131071' }, signal: ctl.signal });
+    const b = new Uint8Array(await r.arrayBuffer()); clearTimeout(t);
+    if (!r.ok || b.length < 30) return null;
+    const be16 = (i) => (b[i] << 8) | b[i + 1], le16 = (i) => b[i] | (b[i + 1] << 8), le24 = (i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+    if (b[0] === 0x89 && b[1] === 0x50) return { w: (be16(16) << 16) | be16(18), h: (be16(20) << 16) | be16(22) };                    /* PNG */
+    if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) {                                                           /* WebP */
+      const k = String.fromCharCode(b[12], b[13], b[14], b[15]);
+      if (k === 'VP8X') return { w: le24(24) + 1, h: le24(27) + 1 };
+      if (k === 'VP8 ') return { w: le16(26) & 0x3fff, h: le16(28) & 0x3fff };
+      if (k === 'VP8L') { const n = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24); return { w: (n & 0x3fff) + 1, h: ((n >> 14) & 0x3fff) + 1 }; }
+      return null;
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {                                                                                             /* JPEG */
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: be16(i + 7), h: be16(i + 5) };
+        if (m === 0xff || m === 0x01 || (m >= 0xd0 && m <= 0xd9)) { i += 2; continue; }
+        i += 2 + be16(i + 2);
+      }
+    }
+    return null;
+  } catch (_) { return null; }
+}
+
 export async function onRequestGet({ params, request }) {
   const id = String(params.id || '').toLowerCase();
   const url = new URL(request.url);
   const c = /^[0-9a-f-]{36}$/.test(id) ? await card(id) : null;
-  const html = c && !c.locked ? page(c, id, url.origin) : closed(id, url.origin, !!c);
+  const dim = c && !c.locked && /^https:\/\//.test(String(c.image || '')) ? await picSize(String(c.image)) : null;
+  const html = c && !c.locked ? page(c, id, url.origin, dim) : closed(id, url.origin, !!c);
   return new Response(html, {
     status: c ? 200 : 404,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': c ? 'public, max-age=60' : 'no-store' },
@@ -73,7 +107,7 @@ try { var a = JSON.parse(localStorage.getItem('rm_account_v1') || 'null');
   if (a && a.name) { var g = document.getElementById('go'); g.href = ${JSON.stringify(porch)}; g.textContent = ${JSON.stringify(label)}; var x = document.getElementById('alt'); if (x) x.hidden = true; } } catch (e) {}
 </script>`;
 
-function page(s, id, origin) {
+function page(s, id, origin, dim) {
   const handle = String(s.handle || 'misfit');
   const title = `@${handle} on Recovery Misfits`;
   const words = String(s.body || '').trim();
@@ -98,6 +132,8 @@ function page(s, id, origin) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(link)}">
 <meta property="og:image" content="${esc(thumb)}">
+<meta property="og:image:secure_url" content="${esc(thumb)}">
+${image && dim && dim.w > 0 && dim.h > 0 ? `<meta property="og:image:width" content="${dim.w}"><meta property="og:image:height" content="${dim.h}">` : !image ? '<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">' : ''}
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
