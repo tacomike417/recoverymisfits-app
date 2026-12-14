@@ -179,6 +179,9 @@
 .sp-fbplay i{width:88px;height:88px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;display:grid;place-items:center}
 .sp-fbplay svg{width:42px;height:42px;fill:#fff;margin-left:6px}
 .sp-fbv{position:absolute;left:50%;top:calc(60px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#000;line-height:0}
+.sp-item.fbfull .sp-fbv{top:50%;transform:translate(-50%,-50%)}
+.sp-fbcover{position:absolute;inset:0}
+.sp-item.fbon.fbfull .sp-shade{display:block}
 .sp-fbx>iframe{position:absolute;left:0;top:calc(60px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#000}
 .sp-item.fbon .sp-fbplay,.sp-item.fbon .sp-fbx>img,.sp-item.fbon .sp-shade{display:none}
 .sp-fbfrom{display:inline-block;margin:2px 0 4px;padding:4px 10px;border-radius:999px;background:#1877f2;color:#fff;font:700 12px -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-decoration:none;text-shadow:none}
@@ -525,6 +528,7 @@
       <div class="sp-fbx"><img src="${esc(thumbFor(l))}" alt="">
         <button type="button" class="sp-fbplay" data-sp-fbplay aria-label="Play this Facebook reel"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></i><span>Tap to play</span></button></div>
       <div class="sp-shade"></div>
+      <span class="sp-paused" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
       <span class="sp-flash" aria-hidden="true">${HEART}</span>
       <div class="sp-foot">
         ${l.respunBy ? `<span class="sp-respun">↻ Respun by <b data-sp-person="${esc(l.respunBy)}" style="cursor:pointer">${esc(at(l.respunBy))}</b></span><br>` : ''}
@@ -582,27 +586,33 @@
     countView(l, item);
     let F; try { F = await loadFbSdk(); } catch (_) { return fbPlain(item, l); }
     if (!item.classList.contains('fbon')) return;                    /* swiped away while it loaded */
-    /* as wide as fits with the whole reel showing between the top bar and the caption */
-    const bandH = Math.max(260, item.clientHeight - 240), w = Math.max(220, Math.min(item.clientWidth, Math.floor(bandH * 9 / 16)));
+    /* FULL SIZE, LIKE OUR OWN SPINS (v3.09, 13 Dec 2026, Mike: "the reel size is a little bit smaller than our
+       reels"). The reel is as wide as the screen, centered, with the caption and buttons on top of it. A finger
+       can't swipe on Facebook's player, so once the player is ours to run a clear cover goes over it: a swipe
+       anywhere moves to the next Spin, a tap pauses or plays, a double tap is a Love. */
+    const w = Math.max(220, item.clientWidth);
     const id = 'spfb' + (++fbN);
     const wrap = document.createElement('div'); wrap.className = 'sp-fbv'; wrap.style.width = w + 'px';
     wrap.innerHTML = `<div class="fb-video" id="${id}" data-href="${esc(fbLink(l))}" data-width="${w}" data-allowfullscreen="true" data-autoplay="true" data-show-text="false"></div>`;
     box.appendChild(wrap);
-    const t = setTimeout(() => { fbWait.delete(id); if (!wrap.querySelector('iframe')) { wrap.remove(); fbPlain(item, l); } }, 8000);
+    item.classList.add('fbfull');
+    /* never handed the player back: the plain, smaller player goes in, which can be swiped past from above or below */
+    const t = setTimeout(() => { fbWait.delete(id); if (!fbPlayers.get(item)) { wrap.remove(); item.classList.remove('fbfull'); if (item.classList.contains('fbon')) fbPlain(item, l); } }, 8000);
     fbWait.set(id, (inst) => {
       clearTimeout(t); fbWait.delete(id);
       if (!item.classList.contains('fbon')) return;
       fbPlayers.set(item, inst);
+      if (!box.querySelector('.sp-fbcover')) { const cv = document.createElement('div'); cv.className = 'sp-fbcover'; box.appendChild(cv); }
       fbSound(inst);
       try { inst.play(); } catch (_) {}
       try { inst.subscribe('finishedPlaying', () => { try { inst.seek(0); inst.play(); countView(l, item); } catch (_) {} }); } catch (_) {}
     });
-    try { F.XFBML.parse(wrap); } catch (_) { clearTimeout(t); fbWait.delete(id); wrap.remove(); fbPlain(item, l); }
+    try { F.XFBML.parse(wrap); } catch (_) { clearTimeout(t); fbWait.delete(id); wrap.remove(); item.classList.remove('fbfull'); fbPlain(item, l); }
   }
   function fbStop(item) {
     const p = fbPlayers.get(item); if (p) { try { p.pause(); } catch (_) {} fbPlayers.delete(item); }
-    item.querySelectorAll('.sp-fbx iframe, .sp-fbv').forEach((x) => x.remove());
-    item.classList.remove('fbon');
+    item.querySelectorAll('.sp-fbx iframe, .sp-fbv, .sp-fbcover').forEach((x) => x.remove());
+    item.classList.remove('fbon', 'fbfull', 'paused');
   }
 
   async function loadMarks(list) {
@@ -734,7 +744,10 @@
     if (e.target.closest('[data-sp-share]')) { share(l); return; }
     if (e.target.closest('[data-sp-more]')) { openMenu(i); return; }
     if (e.target.closest('.sp-side, .sp-foot')) return;
-    if (l.fb_id) { if (e.target.closest('[data-sp-fbplay]')) fbPlay(item, l); return; }
+    if (l.fb_id) {
+      if (e.target.closest('[data-sp-fbplay]')) { fbPlay(item, l); return; }
+      if (!item || !fbPlayers.get(item)) return;      /* not playing yet, or Facebook's plain player: its own taps */
+    }
     const now = Date.now();
     if (now - lastTap < 300) {
       clearTimeout(tapTimer); lastTap = 0; flash(item);
@@ -743,6 +756,11 @@
     }
     lastTap = now;
     tapTimer = setTimeout(() => {
+      const fp = fbPlayers.get(item);
+      if (fp) {      /* a Facebook reel: pause and play through Facebook's player */
+        try { if (item.classList.contains('paused')) { item.classList.remove('paused'); fp.play(); } else { fp.pause(); item.classList.add('paused'); } } catch (_) {}
+        return;
+      }
       const v = item.querySelector('video');
       if (v.paused) { item.classList.remove('paused'); v.muted = !soundOn || !!l.muted; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
       else { v.pause(); item.classList.add('paused'); }
