@@ -1282,6 +1282,21 @@
     } catch (_) { say("That Spin didn't load."); }
   }
 
+  /* RESPIN FROM THE FEED (v3.12, 13 Dec 2026): the Respin pill under a Spin on the Porch. Same as the Respin
+     button in the player. Answers true (respun), false (taken off), or null (didn't go through). */
+  async function respin(id) {
+    if (!meId() || !/^[0-9a-f-]{36}$/.test(String(id))) return null;
+    try {
+      const have = await P().rest('porch_respins?user_id=eq.' + meId() + '&spin_id=eq.' + id + '&select=spin_id');
+      if (have.length) { await P().rest('porch_respins?user_id=eq.' + meId() + '&spin_id=eq.' + id, { method: 'DELETE' }); respun.delete(id); say('Taken off your Sober Spins.'); refreshRows(); return false; }
+      await P().rest('porch_respins', { method: 'POST', body: { user_id: meId(), spin_id: id } });
+      respun.add(id); say("Respun! It's on your Sober Spins now."); refreshRows(); return true;
+    } catch (err) {
+      say(err && (err.status === 403 || err.status === 401) ? 'Confirm your email first, then you can Respin.' : "That didn't go through.");
+      return null;
+    }
+  }
+
   /* a Facebook reel shared in from the phone's Share menu, as a Spin (the Porch asks Post or Spin first) */
   async function shareFb(url, caption) {
     say('Adding it to Sober Spins…');
@@ -1293,5 +1308,5 @@
     refreshRows();
   }
 
-  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb };
+  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin };
 })();

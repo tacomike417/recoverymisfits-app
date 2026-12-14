@@ -227,6 +227,34 @@ const isFb = (u: URL) => /(^|\.)facebook\.com$|^fb\.watch$/i.test(u.hostname);
 const fbText = (x: string) => unent(x.replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(Number(d))));
 const FB_UAS = ["Mozilla/5.0 (compatible; RecoveryMisfitsBot/1.0; +https://recoverymisfits.org)",
   "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"];
+/* THE REEL'S PICTURE ON THE CARD (fixed 13 Dec 2026: Facebook reel posts came out as a black box). Google's checker
+   can't open Facebook's picture links itself, so the picture was dropped. Now it is downloaded here, the bytes go
+   through SafeSearch, and a copy is kept in our storage (Facebook's own picture links stop working after a while).
+   Returns the saved picture's address, or "" for none. */
+async function fbPic(reelId: string, imageUrl: string): Promise<string> {
+  if (!/^https:\/\//.test(imageUrl)) return "";
+  try {
+    const pr = await fetch(imageUrl, { headers: { "User-Agent": FB_UAS[1], Accept: "image/*" } });
+    if (!pr.ok) { console.log("fbPic: fetch", pr.status); return ""; }
+    const bytes = new Uint8Array(await pr.arrayBuffer());
+    if (bytes.length < 500 || bytes.length > 4 * 1024 * 1024) return "";
+    if (VISION) {
+      try {
+        let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(VISION), {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ requests: [{ image: { content: btoa(bin) }, features: [{ type: "SAFE_SEARCH_DETECTION" }] }] }),
+        });
+        const sa = (await r.json())?.responses?.[0]?.safeSearchAnnotation;
+        if (sa && !((LEVEL[sa.adult] || 0) < LEVEL.LIKELY && (LEVEL[sa.racy] || 0) < LEVEL.VERY_LIKELY && (LEVEL[sa.violence] || 0) < LEVEL.VERY_LIKELY)) return "";
+      } catch (e) { console.log("fbPic: vision", String(e)); }
+    }
+    const path = `fbthumb/${reelId}.jpg`;
+    const up = await admin.storage.from("porch").upload(path, bytes, { contentType: (pr.headers.get("content-type") || "image/jpeg").split(";")[0], upsert: true, cacheControl: "31536000" });
+    if (up.error) { console.log("fbPic: upload", up.error.message); return ""; }
+    return `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/porch/${path}`;
+  } catch (e) { console.log("fbPic: failed", String(e)); return ""; }
+}
 async function fbReel(u: URL) {
   const idIn = (x: string) => x.match(/\/reel\/(\d{6,})/)?.[1] || x.match(/\/videos\/(?:[^/?#"]+\/)?(\d{6,})/)?.[1] || x.match(/[?&]v=(\d{6,})/)?.[1] || "";
   for (const ua of FB_UAS) {
@@ -240,8 +268,7 @@ async function fbReel(u: URL) {
       const said = fbText(meta(html, ["og:description", "twitter:description"]));
       const head = fbText(meta(html, ["og:title", "twitter:title"])).replace(/^[\d.,]+[KM]?\s+views\s*·\s*[\d.,]+[KM]?\s+reactions\s*\|\s*/i, "");
       const title = (said || head || "Facebook reel").slice(0, 140);
-      let image = meta(html, ["og:image", "twitter:image"]).replace(/&amp;/g, "&");
-      if (!/^https:\/\//.test(image) || !(await imageOk(image))) image = "";
+      const image = await fbPic(id, meta(html, ["og:image", "twitter:image"]).replace(/&amp;/g, "&"));
       return { url: "https://www.facebook.com/reel/" + id, title, desc: "", site: "Facebook", image: image || null };
     } catch (e) { console.log("fbReel: failed", String(e)); }
   }
@@ -948,6 +975,20 @@ Deno.serve(async (req) => {
      where the faces are (as fractions of the picture, for the boxes), plus whether it
      would be stopped for nudity or gore. Nothing is kept. { action: "scan", photo, where } */
   /* the preview card while they are still writing (v183): the same safety check and the same card a post gets */
+  /* a Facebook reel post of mine that has no picture on its card yet (the first ones didn't get one): get it now */
+  if (b.action === "fb_pic") {
+    const pid = String(b.id || "");
+    if (!/^[0-9a-f-]{36}$/.test(pid)) return json({ ok: false });
+    const { data: fp } = await admin.from("porch_posts").select("id, user_id, link_preview").eq("id", pid).maybeSingle();
+    const lp = fp?.link_preview as Record<string, unknown> | null;
+    const rid = String(lp?.url || "").match(/^https:\/\/www\.facebook\.com\/reel\/(\d{6,})\/?$/)?.[1];
+    if (!fp || fp.user_id !== user.id || !lp || !rid) return json({ ok: false });
+    if (lp.image) return json({ ok: true, image: lp.image });
+    const again = await fbReel(new URL("https://www.facebook.com/reel/" + rid));
+    if (!again?.image) return json({ ok: false });
+    await admin.from("porch_posts").update({ link_preview: { ...lp, image: again.image } }).eq("id", pid);
+    return json({ ok: true, image: again.image });
+  }
   if (b.action === "link_preview") {
     const bad = await checkLinks(text);
     if (bad) return json({ ok: true, preview: null, blocked: bad, why: linkWhy || undefined });
