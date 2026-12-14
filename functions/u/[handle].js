@@ -73,7 +73,7 @@ const HEAD = (title, desc, img, origin, url, robots = 'noindex, nofollow') => `<
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(img)}">
+<meta property="og:image" content="${esc(img && img[0] === '/' ? origin + img : img)}">
 <meta name="twitter:card" content="summary">
 <style>
 @font-face{font-family:"RM Head";src:url("/assets/fonts/anton-400.woff2") format("woff2");font-display:swap}
