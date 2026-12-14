@@ -598,6 +598,12 @@
     fbSdk.catch(() => { fbSdk = null; });
     return fbSdk;
   }
+  /* A MOUSE, NOT A FINGER (v3.33, 14 Dec 2026, Mike on his computer: "no sound and doesn't play"). In a browser on a
+     computer, Facebook's player will not start from our side: the browser only lets a video with sound start from a
+     click made INSIDE that player, and our clear cover was catching every click. So with a mouse there is no cover
+     and no "Tap to play" step: the player is simply there, and the one click on Facebook's own play button starts it,
+     with sound. Phones keep the cover and the swipe, where starting it from our side works. */
+  const DESK = !!(window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches);
   const fbSound = (inst) => { try { if (soundOn) { inst.unmute(); inst.setVolume(1); } else inst.mute(); } catch (_) {} };
   function fbPlain(item, l) {
     const box = item.querySelector('.sp-fbx'); if (!box || !item.classList.contains('fbon') || box.querySelector('iframe')) return;
@@ -609,7 +615,7 @@
   async function fbPlay(item, l) {
     const box = item.querySelector('.sp-fbx'); if (!box || item.classList.contains('fbon')) return;
     item.classList.add('fbon');
-    countView(l, item);
+    if (!DESK) countView(l, item);
     let F; try { F = await loadFbSdk(); } catch (_) { return fbPlain(item, l); }
     if (!item.classList.contains('fbon')) return;                    /* swiped away while it loaded */
     /* FULL SIZE, LIKE OUR OWN SPINS (v3.09, 13 Dec 2026, Mike: "the reel size is a little bit smaller than our
@@ -628,9 +634,14 @@
       clearTimeout(t); fbWait.delete(id);
       if (!item.classList.contains('fbon')) return;
       fbPlayers.set(item, inst);
-      if (!box.querySelector('.sp-fbcover')) { const cv = document.createElement('div'); cv.className = 'sp-fbcover'; box.appendChild(cv); }
-      fbSound(inst);
-      try { inst.play(); } catch (_) {}
+      if (DESK) {      /* v3.33: no cover; their click on Facebook's play button starts it, and that is when it counts as a view */
+        let seen = false;
+        try { inst.subscribe('startedPlaying', () => { fbSound(inst); if (!seen) { seen = true; countView(l, item); } }); } catch (_) {}
+      } else {
+        if (!box.querySelector('.sp-fbcover')) { const cv = document.createElement('div'); cv.className = 'sp-fbcover'; box.appendChild(cv); }
+        fbSound(inst);
+        try { inst.play(); } catch (_) {}
+      }
       try { inst.subscribe('finishedPlaying', () => { try { inst.seek(0); inst.play(); countView(l, item); } catch (_) {} }); } catch (_) {}
     });
     try { F.XFBML.parse(wrap); } catch (_) { clearTimeout(t); fbWait.delete(id); wrap.remove(); item.classList.remove('fbfull'); fbPlain(item, l); }
@@ -708,7 +719,7 @@
     if (i >= spList.length - 6) addMore();
     sp.querySelectorAll('[data-sp-item]').forEach((el) => {
       const k = Number(el.getAttribute('data-sp-item')), v = el.querySelector('video');
-      if (!v) { if (k !== i) fbStop(el); return; }      /* a Facebook reel: no video of ours; it stops when you swipe away */
+      if (!v) { if (k !== i) fbStop(el); else if (DESK && spList[k] && spList[k].fb_id) fbPlay(el, spList[k]); return; }      /* a Facebook reel: no video of ours; it stops when you swipe away */
       if (Math.abs(k - i) <= 1 && !v.getAttribute('src')) { v.src = v.getAttribute('data-src'); v.preload = 'auto'; }
       if (k === i) {
         const l = spList[k];

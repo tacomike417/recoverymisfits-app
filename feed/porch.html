@@ -2003,7 +2003,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.32</span>
+  <span class="ver" id="ver">v3.33</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -6698,6 +6698,14 @@ html.kb .ch-bar{padding-bottom:8px}
   }
 
   var fbNow = null;      /* stops the Facebook reel that is playing in a post, so only one plays at a time */
+  /* v3.33: a mouse and no touch = a computer. There the reel's player is put in as the mouse comes to rest on the
+     picture, so the first click is already on Facebook's own play button (see the note where the player goes in). */
+  var FB_MOUSE = !!(window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches), fbHover = null;
+  if (FB_MOUSE) document.addEventListener("mouseover", function (e) {
+    var h = e.target.closest && e.target.closest(".lp.fb [data-fb]");
+    clearTimeout(fbHover); if (!h) return;
+    fbHover = setTimeout(function () { if (h.isConnected && h.matches(":hover")) h.click(); }, 260);
+  });
   /* v3.32: opening the Spins player stops a reel that is playing in a post. On a phone the post scrolls out of
      sight and stops itself; on a computer it stayed on screen behind the player and both had sound. */
   try { new MutationObserver(function (ms) {
@@ -6732,13 +6740,23 @@ html.kb .ch-bar{padding-bottom:8px}
         if (!box.isConnected) { try { r.inst.pause(); } catch (_) {} return; }
         var inst = r.inst, on = true;
         box.style.minHeight = "";
-        if (fbNow && fbNow !== stop) fbNow();
-        function stop() { on = false; box.classList.add("paused"); try { inst.pause(); } catch (_) {} }
+        if (!FB_MOUSE && fbNow && fbNow !== stop) fbNow();      /* with a mouse the player only loads here; it stops the last one when it really starts */
+        function stop() { on = false; if (!FB_MOUSE) box.classList.add("paused"); try { inst.pause(); } catch (_) {} }
         function go() { on = true; box.classList.remove("paused"); if (fbNow && fbNow !== stop) fbNow(); fbNow = stop; try { inst.unmute(); inst.setVolume(1); inst.play(); } catch (_) {} }
+        if (FB_MOUSE) {
+          /* v3.33 (14 Dec 2026, Mike on his computer: "no sound and doesn't play"): with a mouse there is no cover and
+             we do not try to start it. A browser on a computer only lets a video with sound start from a click made
+             inside Facebook's own player, and the cover was catching that click. Their click on Facebook's play
+             button starts it, with sound; we still stop the last one so only one plays at a time. */
+          on = false;
+          try { inst.subscribe("startedPlaying", function () { on = true; box.classList.remove("paused"); if (fbNow && fbNow !== stop) fbNow(); fbNow = stop; try { inst.unmute(); inst.setVolume(1); } catch (_) {} }); } catch (_) {}
+          try { inst.subscribe("paused", function () { on = false; }); } catch (_) {}
+        } else {
         var cov = document.createElement("button"); cov.type = "button"; cov.className = "fbcov"; cov.setAttribute("aria-label", "Pause or play this reel");
         cov.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); if (on) stop(); else go(); });
         box.appendChild(cov);
         go();
+        }
         try { inst.subscribe("finishedPlaying", function () { if (on) { try { inst.seek(0); inst.play(); } catch (_) {} } }); } catch (_) {}
         if (window.IntersectionObserver) new IntersectionObserver(function (en, io) {
           if (!box.isConnected) { io.disconnect(); return; }
@@ -8566,7 +8584,7 @@ html.kb .ch-bar{padding-bottom:8px}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=91" defer></script>
+<script src="/feed/spins/spins.js?v=92" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
