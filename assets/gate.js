@@ -4,8 +4,9 @@
    Open to everybody, no account: the daily readings, the meme of the day, the sober counter and
    coins, the journal tools, and a member's Public profile or Spin link.
    Members only: the Porch, the games and the audiobook. Those pages load this file first thing.
-   Nobody signed in on this phone -> the join screen (/join.html): the sign-up card over the blurred
-   Porch. v3.25 (14 Dec 2026): the front door (/) sends them here too, so Today is no longer the way in.
+   Nobody signed in on this phone -> the join screen (/join.html), which has a way back to Today.
+   v3.26 (14 Dec 2026): ON A COMPUTER the front door (/) sends them there too, and the join screen is
+   the sign-up card over the blurred Porch with no way back to Today. Phones are unchanged.
 
    Anybody who already has an account (the old username + password ones included: they are
    grandfathered) goes straight through. This reads one localStorage key and nothing else, so it

@@ -14,10 +14,11 @@
     if (/[?&]today=/.test(location.search)) return;
     var acct = null; try { acct = JSON.parse(localStorage.getItem("rm_account_v1") || "null"); } catch (e2) {}
     if (!acct || !acct.name) {
-      /* v3.25 (14 Dec 2026, Mike: "you have to sign up. I mean, that's just how it is"): somebody with no
-         account does not get Today at the front door any more. They go to the Porch, and its gate shows
+      /* v3.25 (14 Dec 2026, Mike: "you have to sign up. I mean, that's just how it is"): ON A COMPUTER
+         somebody with no account does not get Today at the front door any more. They go to the Porch, and its gate shows
          the sign-up card over the blurred Porch (/join.html). Every time, not just the first page of a
          visit. Search engines are left alone so the home page keeps its place in Google. */
+      if (!window.matchMedia || !window.matchMedia("(min-width:1024px)").matches) return;   /* v3.26: computers only. A phone stays on Today, same as before. */
       if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|preview/i.test(navigator.userAgent || "")) return;
       sessionStorage.setItem("rm_ref0", document.referrer || "");
       location.replace("/feed/porch.html" + location.search + location.hash);
