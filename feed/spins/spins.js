@@ -56,7 +56,7 @@
   /* A FACEBOOK REEL AS A SPIN (v3.06, 13 Dec 2026, Mike: share a Facebook reel straight into Sober Spins).
      These Spins have fb_id (the reel's number) and no video of ours: Facebook's own player plays them, after a
      tap. Their picture is a copy kept in our storage (thumb_url), or a plain dark tile if Facebook gave none. */
-  const FB_BLANK = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="#23211c"/><circle cx="45" cy="80" r="17" fill="none" stroke="#fff" stroke-width="2"/><path d="M40 71v18l14-9z" fill="#fff"/></svg>');
+  const FB_BLANK = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="#23211c"/></svg>');
   const thumbFor = (l) => (l.fb_id ? (l.thumb_url || FB_BLANK) : `${CDN}/${l.video_guid}/thumbnail.jpg`);
   const fbLink = (l) => 'https://www.facebook.com/reel/' + encodeURIComponent(l.fb_id);
   const daysLeft = (l) => Math.ceil((new Date(l.expires_at).getTime() - Date.now()) / 86400000);
@@ -330,7 +330,17 @@
     all.sort((a, b) => (a.t < b.t ? 1 : -1));
     const seen = new Set(), out = [];
     for (const a of all) { if (seen.has(a.l.id)) continue; seen.add(a.l.id); out.push(a.l); if (out.length >= n) break; }
+    healFb(out);
     return out;
+  }
+  /* a Facebook reel Spin of mine that has no picture yet (the first ones didn't get one): ask for it once */
+  const fbAsked = new Set();
+  function healFb(list) {
+    const me = meId(); if (!me) return;
+    list.filter((l) => l.fb_id && !l.thumb_url && l.user_id === me && !fbAsked.has(l.id)).slice(0, 3).forEach((l) => {
+      fbAsked.add(l.id);
+      callSpins({ action: 'fbthumb', id: l.id }).then((r) => { if (r && r.thumb_url) { l.thumb_url = r.thumb_url; refreshRows(); } });
+    });
   }
   function tileHTML(l, set, i, mine) {
     let badge = '', dim = false;

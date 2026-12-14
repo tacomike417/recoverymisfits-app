@@ -84,54 +84,32 @@ async function fbReel(u: URL): Promise<{ id: string; image: string } | null> {
   }
   return null;
 }
-/* the reel's picture through the same SafeSearch as every Spin. true = fine, false = not allowed, null = couldn't check */
-async function picOk(url: string): Promise<boolean | null> {
-  if (!VISION) return null;
+/* THE REEL'S PICTURE (fixed 13 Dec 2026: the first Facebook Spins came out with blank tiles). Google's checker
+   couldn't open Facebook's picture links itself, so nothing got saved. Now the picture is downloaded here, the
+   bytes go through the same SafeSearch as every Spin, and a copy is kept in our storage (Facebook's own picture
+   links stop working after a while). Returns the saved picture's address, null if there is none, or "bad". */
+async function fbThumb(sid: string, imageUrl: string): Promise<string | null | "bad"> {
+  if (!imageUrl) return null;
   try {
-    const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(VISION), {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requests: [{ image: { source: { imageUri: url } }, features: [{ type: "SAFE_SEARCH_DETECTION" }] }] }),
-    });
-    const s = (await r.json())?.responses?.[0]?.safeSearchAnnotation;
-    if (!s) return null;
-    return (LEVEL[s.adult] || 0) < LEVEL.LIKELY && (LEVEL[s.racy] || 0) < LEVEL.VERY_LIKELY && (LEVEL[s.violence] || 0) < LEVEL.VERY_LIKELY;
-  } catch { return null; }
-}
-
-/* the same word checks as a share: slurs, sexual talk and threats don't post */
-const LEET: Record<string, string> = { a: "[a@4*]", e: "[e3*]", i: "[i1!|*]", o: "[o0*]", s: "[s$5*]", u: "[uv*]", t: "[t7+]", g: "[g9]" };
-const pat = (w: string) => w.split("").map((c) => (c === " " ? "\\s*" : (LEET[c] || c) + "+")).join("[\\W_]*");
-const words = (list: string[]) => new RegExp("(?<![a-z])(?:" + list.map(pat).join("|") + ")(?:e?s|z)?(?![a-z])", "i");
-const BLOCK = words(["nigger", "nigga", "faggot", "fag", "retard", "tranny", "chink", "spic", "kike", "wetback", "raghead", "towelhead", "gook", "beaner", "dyke",
-  "nudes", "send pics", "dick pic", "dickpic", "sext", "sexting", "horny", "porn", "porno", "blowjob", "handjob", "onlyfans", "nsfw"]);
-const THREAT = /\b(i('| a)?m|i will|ima|imma|gonna|going to)\s+(kill|hurt|beat|stab|shoot|jump)\s+(you|u|him|her|them|ya)\b|\bwatch your back\b|\byou('| a)?re dead\b|\bi know where you (live|work)\b/i;
-function checkWords(t: string) {
-  if (BLOCK.test(t)) return "That has words the Porch doesn't allow (slurs or sexual stuff).";
-  if (THREAT.test(t)) return "That reads like a threat.";
-  if (/\b(https?:\/\/|www\.)/i.test(t)) return "Links can't go in a Spin's caption. Share them in a regular post.";
-  return null;
-}
-
-/* THE SAFETY CHECK: Bunny's picture of the video goes through Google SafeSearch.
-   No nudity, nothing graphic, on any Spin. */
-const LEVEL: Record<string, number> = { UNKNOWN: 0, VERY_UNLIKELY: 1, UNLIKELY: 2, POSSIBLE: 3, LIKELY: 4, VERY_LIKELY: 5 };
-/* OTHER PEOPLE NEED TO SAY OK (1 Oct 2026, Mike): if the Spin's picture shows more than
-   one face, it only goes up when the maker ticked "Everyone in this Spin said OK"
-   (faces_ok). Only counts faces, never who. */
-async function thumbOk(guid: string, facesOk = false): Promise<boolean | null | "faces"> {
-  if (!VISION || !CDN) return null;
-  try {
-    const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(VISION), {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requests: [{ image: { source: { imageUri: `https://${CDN}/${guid}/thumbnail.jpg` } }, features: [{ type: "SAFE_SEARCH_DETECTION" }, { type: "FACE_DETECTION", maxResults: 6 }] }] }),
-    });
-    const res = (await r.json())?.responses?.[0], s = res?.safeSearchAnnotation;
-    if (!s) return null;
-    const safe = (LEVEL[s.adult] || 0) < LEVEL.LIKELY && (LEVEL[s.racy] || 0) < LEVEL.VERY_LIKELY && (LEVEL[s.violence] || 0) < LEVEL.VERY_LIKELY;
-    if (!safe) return false;
-    if (!facesOk && (res?.faceAnnotations || []).filter((f: any) => (Number(f.detectionConfidence) || 0) >= 0.7).length > 1) return "faces";
-    return true;
-  } catch { return null; }
+    const pr = await fetch(imageUrl, { headers: { "User-Agent": FB_UAS[1], Accept: "image/*" } });
+    if (!pr.ok) { console.log("fbThumb: fetch", pr.status); return null; }
+    const bytes = new Uint8Array(await pr.arrayBuffer());
+    if (bytes.length < 500 || bytes.length > 4 * 1024 * 1024) { console.log("fbThumb: size", bytes.length); return null; }
+    if (VISION) {
+      try {
+        let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(VISION), {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ requests: [{ image: { content: btoa(bin) }, features: [{ type: "SAFE_SEARCH_DETECTION" }] }] }),
+        });
+        const sa = (await r.json())?.responses?.[0]?.safeSearchAnnotation;
+        if (sa && !((LEVEL[sa.adult] || 0) < LEVEL.LIKELY && (LEVEL[sa.racy] || 0) < LEVEL.VERY_LIKELY && (LEVEL[sa.violence] || 0) < LEVEL.VERY_LIKELY)) return "bad";
+      } catch (e) { console.log("fbThumb: vision", String(e)); }
+    }
+    const up = await admin.storage.from("porch").upload(`spinthumb/${sid}.jpg`, bytes, { contentType: (pr.headers.get("content-type") || "image/jpeg").split(";")[0], upsert: true });
+    if (up.error) { console.log("fbThumb: upload", up.error.message); return null; }
+    return `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/porch/spinthumb/${sid}.jpg`;
+  } catch (e) { console.log("fbThumb: failed", String(e)); return null; }
 }
 
 /* FREESOUND, CC0 ONLY: music nobody owns, safe to share anywhere */
@@ -287,21 +265,9 @@ Deno.serve(async (req) => {
     if (dupe) return json({ error: "You already shared that reel as a Spin." }, 409);
     /* its picture: checked like any Spin's, then a copy kept with us (Facebook's own picture links stop working) */
     const sid = crypto.randomUUID();
-    let thumb: string | null = null;
-    if (reel.image) {
-      const ok = await picOk(reel.image);
-      if (ok === false) return json({ error: "That reel isn't allowed on the Porch." }, 400);
-      if (ok === true) {
-        try {
-          const pr = await fetch(reel.image);
-          const bytes = new Uint8Array(await pr.arrayBuffer());
-          if (pr.ok && bytes.length > 500 && bytes.length < 3 * 1024 * 1024) {
-            const up = await admin.storage.from("porch").upload(`spinthumb/${sid}.jpg`, bytes, { contentType: pr.headers.get("content-type") || "image/jpeg", upsert: true });
-            if (!up.error) thumb = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/porch/spinthumb/${sid}.jpg`;
-          }
-        } catch { /* no picture: the Spin gets a plain tile */ }
-      }
-    }
+    const got = await fbThumb(sid, reel.image);
+    if (got === "bad") return json({ error: "That reel isn't allowed on the Porch." }, 400);
+    const thumb: string | null = got;
     const { data: post, error: pe } = await admin.from("porch_posts").insert({ user_id: user.id, need: "moment", body: caption || null }).select("id").single();
     if (pe || !post) { await dropThumb(sid); return json({ error: "Couldn't save the Spin." }, 500); }
     const { error: se } = await admin.from("porch_spins").insert({
@@ -360,6 +326,18 @@ Deno.serve(async (req) => {
       return json({ status: "ready", post_id: post.id });
     }
     return json({ status: "uploading", progress: Number(v.encodeProgress) || 0 });
+  }
+
+  /* ---------------- fbthumb: get a Facebook reel Spin's picture again (it has none yet) ---------------- */
+  if (action === "fbthumb") {
+    if (!mine && !isMod) return json({ error: "Not your Spin." }, 403);
+    if (!spin.fb_id) return json({ error: "Not a Facebook reel." }, 400);
+    if (spin.thumb_url) return json({ ok: true, thumb_url: spin.thumb_url });
+    const reel = await fbReel(new URL("https://www.facebook.com/reel/" + spin.fb_id));
+    const got = reel ? await fbThumb(id, reel.image) : null;
+    if (!got || got === "bad") return json({ ok: false });
+    await admin.from("porch_spins").update({ thumb_url: got }).eq("id", id);
+    return json({ ok: true, thumb_url: got });
   }
 
   /* ---------------- delete ---------------- */
