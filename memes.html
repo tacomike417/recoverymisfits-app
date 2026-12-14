@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recent Memes &mdash; Recovery Misfits</title>
+<meta name="theme-color" content="#11110f">
+<meta name="robots" content="noindex, follow">
+
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recovery Misfits">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+<style>html{background:#11110f}body{background:#11110f;color:#f1e7cf;margin:0}</style>
+
+<style>
+/* ===========================================================================
+   RECENT MEMES (v3.29, 14 Dec 2026).
+
+   Mike: "there should be no more today page". The strip of recent memes lived
+   on Today, so it needed a page of its own. Opened from "Recent memes" in the
+   You menu.
+
+   BUILT FOR A PHONE, at 393: two memes across, the day under each one. Today's
+   is first. Tap one and it opens that meme's own page, which has Share on it.
+
+   Same file and the same rule the Today strip used: /data/meme-days.json, read
+   off this phone's clock. The pictures are the small thumbnails.
+
+   WAYS OUT: the back arrow in the top bar, the bottom bar, the phone's back.
+   ======================================================================== */
+@font-face{font-family:"RM Display";src:url("assets/fonts/oswald-600.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+:root{--bg:#11110f;--ivory:#f1e7cf;--gold:#d8b45b;--muted:#b7b0a2;--line:rgba(238,230,213,.16);
+  --display:"RM Display","Arial Narrow",Impact,sans-serif;--ui:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+body{font-family:var(--ui);-webkit-font-smoothing:antialiased}
+main{max-width:620px;margin:0 auto;padding:18px 16px 0}
+h1{margin:4px 0 2px;font:600 34px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;color:var(--ivory)}
+.sub{margin:0 0 16px;color:var(--muted);font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.grid a{display:block;color:var(--gold);text-decoration:none;text-align:center;font:800 12px var(--ui);letter-spacing:.08em;text-transform:uppercase}
+.grid img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:1px solid #4a4231;background:#1a1814;margin-bottom:6px}
+.none{margin:30px 0;color:var(--muted);text-align:center;font-size:15px}
+.tailroom{height:170px}
+</style>
+</head>
+
+<!-- Opened from the You menu, so You is the tab that stays lit. -->
+<body data-rm-nav="account.html">
+
+<div id="rm-topbar"></div>
+<script src="./topbar.js" defer></script>
+
+<main>
+  <h1>Recent Memes</h1>
+  <p class="sub">The last few weeks. Tap one to open it and share it.</p>
+  <div class="grid" id="grid"></div>
+  <p class="none" id="none" hidden>The memes did not load. Check your signal and try again.</p>
+  <div class="tailroom"></div>
+</main>
+
+<div id="rm-bottom-nav"></div>
+<script src="./nav.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  var DAYS = 30;
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  var grid = document.getElementById("grid"), none = document.getElementById("none");
+  var now = new Date();
+  fetch("/data/meme-days.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("meme-days.json " + r.status); return r.json(); })
+    .then(function (data) {
+      var days = (data && data.days) || {}, n = 0;
+      for (var i = 0; i <= DAYS; i++) {
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var f = days[d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())];
+        if (!f) continue;
+        var id = f.replace(/\.[a-z]+$/i, "");
+        var label = i === 0 ? "Today" : i === 1 ? "Yesterday" : MON[d.getMonth()] + " " + d.getDate();
+        var a = document.createElement("a");
+        a.href = "/meme/" + id + "/";
+        a.setAttribute("aria-label", "Meme for " + MON[d.getMonth()] + " " + d.getDate());
+        var img = new Image();
+        img.src = "/assets/memes/thumbs/" + id + ".webp";
+        img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 300; img.height = 300;
+        a.appendChild(img);
+        a.appendChild(document.createTextNode(label));
+        grid.appendChild(a);
+        n++;
+      }
+      if (!n) none.hidden = false;
+    })
+    .catch(function () { none.hidden = false; });
+})();
+</script>
+</body>
+</html>

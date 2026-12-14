@@ -13,21 +13,11 @@
     if (p !== "/" && p !== "/index.html") return;
     if (/[?&]today=/.test(location.search)) return;
     var acct = null; try { acct = JSON.parse(localStorage.getItem("rm_account_v1") || "null"); } catch (e2) {}
-    if (!acct || !acct.name) {
-      /* v3.25 (14 Dec 2026, Mike: "you have to sign up. I mean, that's just how it is"): ON A COMPUTER
-         somebody with no account does not get Today at the front door any more. They go to the Porch, and its gate shows
-         the sign-up card over the blurred Porch (/join.html). Every time, not just the first page of a
-         visit. Search engines are left alone so the home page keeps its place in Google. */
-      if (!window.matchMedia || !window.matchMedia("(min-width:1024px)").matches) return;   /* v3.26: computers only. A phone stays on Today, same as before. */
-      if (/bot|crawl|spider|slurp|lighthouse|facebookexternalhit|preview/i.test(navigator.userAgent || "")) return;
-      sessionStorage.setItem("rm_ref0", document.referrer || "");
-      location.replace("/feed/porch.html" + location.search + location.hash);
-      return;
-    }
-    /* v3.28 (14 Dec 2026, Mike: "the today basically goes away because it is the front porch now"): on a
-       computer the front door is ALWAYS the Porch, not just the first page of a visit. Phones are unchanged. */
-    var wide = false; try { wide = window.matchMedia("(min-width:1024px)").matches; } catch (e3) {}
-    if (sessionStorage.getItem("rm_in") && !wide) return;
+    /* v3.29 (14 Dec 2026, Mike: "there should be no more today page. It opens on the porch, on the phone
+       and the computer"). Everybody goes to the Porch, every time. Somebody with no account gets the
+       sign-up screen there (assets/gate.js -> /join.html). Search engines are left alone so the home page
+       keeps its place in Google, and ?today=1 above still shows this page if it is ever needed. */
+    if ((!acct || !acct.name) && /bot|crawl|spider|slurp|lighthouse|facebookexternalhit|preview/i.test(navigator.userAgent || "")) return;
     sessionStorage.setItem("rm_in", "1");
     sessionStorage.setItem("rm_ref0", document.referrer || "");
     location.replace("/feed/porch.html" + location.search + location.hash);

@@ -1051,6 +1051,7 @@
   const ICONS = {
     /* a porch: roof, two posts, a bench */
     porch: `<svg viewBox="0 0 24 24" class="rm-ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5 12 4l9.5 6.5"/><path d="M5 9.5V20M19 9.5V20M2.5 20h19"/><path d="M8.5 15h7M8.5 15v5M15.5 15v5"/></svg>`,
+    pile: `<svg viewBox="0 0 24 24" class="rm-ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="11" height="15" rx="2"/><path d="M8 21h9a2 2 0 0 0 2-2V7"/></svg>`,
     today: `<svg viewBox="0 0 24 24" class="rm-ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 5v3M5.6 8.6l2 2M18.4 8.6l-2 2M3.5 14h1.8M18.7 14h1.8"/><path d="M8 21h8"/></svg>`,
     home: `<svg viewBox="0 0 24 24" class="rm-ico" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 10.5V21h11V10.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     tools: `<svg viewBox="0 0 24 24" class="rm-ico" aria-hidden="true"><path d="M14 7a5 5 0 0 0-6.5 6.5L3 18l3 3 4.5-4.5A5 5 0 0 0 17 10l-3 3-2-2 2-4z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -1107,7 +1108,10 @@
        Memes are still on Today (Meme of the Day + the rail) and at /meme.html. */
     { href: "/feed/porch.html", label: "Porch", icon: ICONS.porch },
     /* v262 (22 Nov 2026, Mike): "Porch first, then Today". The Porch is the front door now. */
-    { href: "/index.html", label: "Today", icon: ICONS.today },
+    /* v3.29 (14 Dec 2026, Mike: "there should be no more today page ... get rid of that today page and
+       put the survival pile there"). The Today tab is the Survival Pile now. The word under it is
+       "Pile" because five words have to fit across a phone. */
+    { href: "/survival-pile.html", label: "Pile", icon: ICONS.pile },
     /* 6 Oct 2026 (Mike: "I keep hitting that share button to get to account ... that's just
        how social media has it"). The bar is five now: Today, Porch, +, Invite, You.
        LISTEN, FUN AND TOOLS MOVED TO THE TODAY PAGE ("More on the shelf", under the stack).
@@ -1503,7 +1507,9 @@
      page, so Today is the tab that belongs lit while you are in one of them. */
   const MOVED = { "audio.html": 1, "fun.html": 1, "tools.html": 1 };
   const cur0 = declared || file;
-  const cur = MOVED[cur0] ? "index.html" : cur0;
+  /* v3.29: Today is gone. Those pages, and every reading that said it belongs to Today
+     (data-rm-nav="index.html"), are opened from the Porch now, so the Porch is the tab that lights. */
+  const cur = (MOVED[cur0] || cur0 === "index.html") ? "feed/porch.html" : cur0;
 
   items.forEach((it) => {
     const a = document.createElement("a");

@@ -766,7 +766,8 @@
     ".rm-mm-menu{padding-top:10px}.rm-mm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
     ".rm-mm-menu button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:8px 10px;border:1px solid #d8ceb6;border-radius:12px;background:#fffdf8;color:#1b1a17;font:700 15px Arial,sans-serif;text-align:center;cursor:pointer}" +
     ".rm-mm-menu button:active{background:#efe6d0}.rm-mm-grid .wide{grid-column:1/-1}" +
-    ".rm-mm-menu .rm-mm-games svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".rm-mm-menu .rm-mm-games svg,.rm-mm-menu .rm-mm-go svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".rm-mm-lab{grid-column:1/-1;margin:8px 2px 0;font:800 12.5px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a6410}" +
     ".rm-mm-menu .rm-mm-join{flex-direction:column;gap:2px;margin-bottom:10px;min-height:58px;background:linear-gradient(135deg,#f3dfa0,#e0bd6a 55%,#c9973a);border-color:#c9973a;color:#1a1408;font-weight:800;font-size:17px}" +
     ".rm-mm-menu .rm-mm-join small{display:block;font:600 12.5px/1.3 Arial,sans-serif;color:#4a3a14}" +
     ".rm-mm-menu .rm-mm-board{background:#1b1a17;border-color:#1b1a17;color:#e0bd6a;font-weight:800}.rm-mm-menu .rm-mm-board svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
@@ -818,7 +819,12 @@
       '<div class="rm-mm-menu">' +
       (onPorch ? "" : '<button type="button" class="rm-mm-join" data-mm="join=1">Join the Porch<small>Add an email and you can share, make Spins and message</small></button>') +
       '<div class="rm-mm-grid"><button type="button" data-mm="friends=1">Friends</button><button type="button" data-mm="saved=1">Saved shares</button>' +
-      '<button type="button" class="wide rm-mm-games" data-mm="games=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.8 6.4l-1 3.4a2.6 2.6 0 0 1-4.4 1.1L13.6 16h-3.2l-2.3 1.9a2.6 2.6 0 0 1-4.4-1.1l-1-3.4A5 5 0 0 1 7.5 7z"/><path d="M7.5 10.2v3.4M5.8 11.9h3.4"/></svg>Games</button><span id="rm-mm-x" style="display:contents">' + mmExtrasHTML(mmExtrasCached()) + '</span></div>' +
+      /* v3.29 (14 Dec 2026, Mike): Today is gone, so its doors live here: Your coins, Listen, Tools, Recent memes, Find us on. Same rows as the Porch menu. */
+      '<div class="rm-mm-lab">Your Corner</div><button type="button" class="wide rm-mm-go" data-mm-href="/coins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>Your coins</button>' +
+      '<div class="rm-mm-lab">More</div><button type="button" class="rm-mm-games" data-mm="games=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.8 6.4l-1 3.4a2.6 2.6 0 0 1-4.4 1.1L13.6 16h-3.2l-2.3 1.9a2.6 2.6 0 0 1-4.4-1.1l-1-3.4A5 5 0 0 1 7.5 7z"/><path d="M7.5 10.2v3.4M5.8 11.9h3.4"/></svg>Games</button>' +
+      '<button type="button" class="rm-mm-go" data-mm-href="/audio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>Listen</button><button type="button" class="rm-mm-go" data-mm-href="/tools.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"/><path d="M5 5l3 3"/></svg>Tools</button><button type="button" class="rm-mm-go" data-mm-href="/memes.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>Recent memes</button>' +
+      '<span id="rm-mm-x" style="display:contents">' + mmExtrasHTML(mmExtrasCached()) + '</span>' +
+      '<div class="rm-mm-lab">Find us on</div><button type="button" class="rm-mm-go" data-mm-out-href="https://www.facebook.com/recoverymisfits417"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>Facebook</button><button type="button" class="rm-mm-go" data-mm-out-href="https://www.instagram.com/recoverymisfits/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</button></div>' +
       '<button type="button" class="rm-mm-out" data-mm-out>Sign out</button></div></div>';
     document.body.appendChild(mmEl);
     /* the phone's back button closes it, a plain history step, same as the switcher */
@@ -827,6 +833,7 @@
       if (e.target === mmEl || e.target.closest("[data-mm-x]")) return mmClose();
       if (e.target.closest("[data-mm-help]")) { location.href = "/help.html"; return; }
       var hr = e.target.closest("[data-mm-href]"); if (hr) { location.href = hr.getAttribute("data-mm-href"); return; }
+      var ox = e.target.closest("[data-mm-out-href]"); if (ox) { window.open(ox.getAttribute("data-mm-out-href"), "_blank", "noopener"); return; }
       if (e.target.closest("[data-mm-out]")) {
         /* same as the Porch's Sign out: another account on this phone takes over, else the sign-in door */
         signOut(); mmShut();
