@@ -63,7 +63,7 @@ POSTS (from the last 2 days):
 ${JSON.stringify(list)}
 
 1. For EVERY post, decide:
-   - "hard": true if it touches relapse, a slip, using or drinking again, cravings someone is fighting right now, death, loss, grief, illness, crisis, abuse, legal trouble, a breakup, or anyone having a rough time. When unsure, true.
+   - "hard": true only if the words or link title show it touches relapse, a slip, using or drinking again, cravings someone is fighting right now, death, loss, grief, illness, crisis, abuse, legal trouble, a breakup, or someone having a rough time. When the words hint at any of that and you are unsure, true. A picture, reel, video or link with no words, or with words that are plainly upbeat, funny or everyday, is NOT hard.
    - "funny": true if it is clearly a joke or meme meant to be laughed at.
 2. For each item in WRITE, if its post is not hard, write ONE comment as that character on that post:
    - 1 to 8 words. An emoji is fine. Casual, warm, in the character's voice. Like a real person scrolling by.
