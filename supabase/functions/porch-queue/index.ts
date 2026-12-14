@@ -5,6 +5,10 @@
  * pile of old posts at once. Members never see the list, only the posts.
  * It takes nothing in, so it is safe that anybody can knock.
  *
+ * INTO A GROUP (v3.34, 14 Dec 2026, Mike: an Ohio Peer Supporters group on Recovery Misfits, filled with
+ * our news, CEUs and webinars). A queue row with group_id goes up inside that group
+ * (supabase/porch_103_queue_groups.sql), and the group's last_share_at moves so it never looks quiet.
+ *
  * Deploy:
  *   npx supabase functions deploy porch-queue --no-verify-jwt --project-ref rlytvfehbglsjfvprtbp
  */
@@ -43,9 +47,11 @@ async function houseQueue() {
     const { data: post, error: e2 } = await admin.from("porch_posts").insert({
       user_id: uid, need: "talk", body: body || null, photo_paths: photos,
       card_style: Number.isInteger(row.card_style) && !photos.length && body.length <= 200 ? row.card_style : null,
+      ...(row.group_id ? { group_id: row.group_id } : {}),
     }).select("id").single();
     if (e2 || !post) { await admin.from("porch_house_queue").update({ status: "waiting", posted_at: null }).eq("id", row.id); out.error = e2 ? e2.message : "no share"; break; }
     await admin.from("porch_house_queue").update({ post_id: post.id }).eq("id", row.id);
+    if (row.group_id) await admin.from("porch_groups").update({ last_share_at: new Date().toISOString(), warned_at: null }).eq("id", row.group_id);
     out.posted++; out.handles.push(row.handle);
   }
   return out;
