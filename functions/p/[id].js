@@ -13,11 +13,28 @@
  * Checked fresh on every visit (60 seconds of cache), so switching to Members only turns this page dark.
  * Spins have their own page: /s/<id>.
  *
- * WAYS OUT: the big button (into the Porch, or Join free), "Back to Today" under it, the phone's back button.
+ * WAYS OUT: the big button (into the Porch, or Join free), "What is Recovery Misfits?" under it, the phone's back button.
  * Phone first.
  */
 const DB = 'https://rlytvfehbglsjfvprtbp.supabase.co';
 const KEY = 'sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P';   // the public key the app already ships
+
+/* HOUSE POSTS ARE FOR GOOGLE (v3.35, 14 Dec 2026, Mike: "make all house accounts public and crawlable").
+   A share or Spin by one of the Porch's own (house) accounts can be read by search engines. Anybody
+   else's stays out of them, Public or not, exactly as before. The list comes from
+   porch_house_handles() (supabase/porch_104_public_seo.sql) and is kept for 10 minutes. */
+let houseList = null, houseAt = 0;
+async function isHouse(handle) {
+  if (!houseList || Date.now() - houseAt > 600000) {
+    try {
+      const r = await fetch(DB + '/rest/v1/rpc/porch_house_handles', {
+        method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}',
+      });
+      if (r.ok) { houseList = new Set((await r.json()) || []); houseAt = Date.now(); }
+    } catch (_) {}
+  }
+  return !!(houseList && houseList.has(String(handle || '').toLowerCase()));
+}
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
@@ -72,7 +89,8 @@ export async function onRequestGet({ params, request }) {
   const url = new URL(request.url);
   const c = /^[0-9a-f-]{36}$/.test(id) ? await card(id) : null;
   const dim = c && !c.locked && /^https:\/\//.test(String(c.image || '')) ? await picSize(String(c.image)) : null;
-  const html = c && !c.locked ? page(c, id, url.origin, dim) : closed(id, url.origin, !!c);
+  const open = c && !c.locked && (await isHouse(c.handle));
+  const html = c && !c.locked ? page(c, id, url.origin, dim, open) : closed(id, url.origin, !!c);
   return new Response(html, {
     status: c ? 200 : 404,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': c ? 'public, max-age=60' : 'no-store' },
@@ -107,11 +125,13 @@ try { var a = JSON.parse(localStorage.getItem('rm_account_v1') || 'null');
   if (a && a.name) { var g = document.getElementById('go'); g.href = ${JSON.stringify(porch)}; g.textContent = ${JSON.stringify(label)}; var x = document.getElementById('alt'); if (x) x.hidden = true; } } catch (e) {}
 </script>`;
 
-function page(s, id, origin, dim) {
+function page(s, id, origin, dim, open) {
   const handle = String(s.handle || 'misfit');
-  const title = `@${handle} on Recovery Misfits`;
   const words = String(s.body || '').trim();
   const flat = words.replace(/\s+/g, ' ');
+  /* a house post's title is its own first words, so each one is its own search result */
+  const lead = open && flat ? (flat.length > 60 ? flat.slice(0, 57).replace(/\s+\S*$/, '') + '…' : flat) : '';
+  const title = lead ? `${lead} — @${handle} on Recovery Misfits` : `@${handle} on Recovery Misfits`;
   const desc = flat ? (flat.length > 180 ? flat.slice(0, 177) + '…' : flat) : (s.link_title ? String(s.link_title) : 'Shared on the Porch at Recovery Misfits. Good people between meetings.');
   const image = /^https:\/\//.test(String(s.image || '')) ? String(s.image) : '';
   const thumb = image || origin + '/icon-512.png';
@@ -123,7 +143,7 @@ function page(s, id, origin, dim) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="robots" content="noindex, follow">
+<meta name="robots" content="${open ? 'index, follow, max-image-preview:large' : 'noindex, follow'}">${open ? `\n<link rel="canonical" href="${esc(link)}">` : ''}
 <meta name="theme-color" content="#11110f">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json">
 <meta property="og:site_name" content="Recovery Misfits">
@@ -140,7 +160,7 @@ ${image && dim && dim.w > 0 && dim.h > 0 ? `<meta property="og:image:width" cont
 <meta name="twitter:image" content="${esc(thumb)}">
 ${CSS}
 </head><body><main>
-  <a class="top" href="/index.html?today=1"><img src="/icon-192.png" alt="">Recovery Misfits</a>
+  <a class="top" href="/"><img src="/icon-192.png" alt="">Recovery Misfits</a>
   <article class="post">
     <div class="who">${av ? `<img src="${esc(av)}" alt="">` : `<i aria-hidden="true">${esc(handle.charAt(0).toUpperCase())}</i>`}<span>${esc(handle)}</span></div>
     ${words ? `<p class="words">${esc(words)}</p>` : ''}
@@ -150,7 +170,8 @@ ${CSS}
   <a class="go" id="go" href="/account.html?next=feed">Join free</a>
   <a class="alt" id="alt" href="/account.html?signin=1">I have an account</a>
   <p class="say">Recovery Misfits is good people between meetings. The Porch is for members.</p>
-  <a class="alt" href="/index.html?today=1">Back to Today</a>
+  <a class="alt" href="/">What is Recovery Misfits?</a>
+  ${open ? `<a class="alt" href="/${esc(handle)}">More from @${esc(handle)}</a>` : ''}
 </main>
 ${swap(porch, 'See it on the Porch')}
 </body></html>`;
@@ -178,7 +199,7 @@ ${CSS}
   <p>${isLocked ? 'This share is only for people signed in to Recovery Misfits.' : 'It may have been taken down.'}</p>
   <a class="go" id="go" href="/account.html?next=feed">Join free</a>
   <a class="alt" id="alt" href="/account.html?signin=1">I have an account</a>
-  <a class="alt" href="/index.html?today=1">Back to Today</a>
+  <a class="alt" href="/">What is Recovery Misfits?</a>
 </div></main>
 ${swap(isLocked ? porch : '/feed/porch.html', isLocked ? 'See it on the Porch' : 'Go to the Porch')}
 </body></html>`;

@@ -6,7 +6,7 @@ Generates static, crawlable pages for every reading in data/readings.json:
 
 Also regenerates:
     /another-day-sober/index.html   (a plain archive list of every reading)
-    /sitemap.xml                    (all reading URLs + homepage)
+    /sitemap-pages.xml              (all reading URLs, the homepage, the open pages)
 
 ...injects the reading calendar into another-day-sober.html, between the
 CALENDAR:START / CALENDAR:END markers that file carries, and bakes today's
@@ -523,89 +523,60 @@ def excerpt(body):
     return first
 
 
-def bake_homepage(out_root, readings):
-    """Put today's real reading on the front page's TODAY card.
+def bake_homepage(out_root, readings, meme=None):
+    """Put today's real reading and today's meme on the front page (v3.35, 14 Dec 2026).
 
-    The home page is the Readings screen, and the card at the top of it is
-    filled in by a fetch in the browser. A crawler does not wait for that, and
-    neither does a phone with no signal: both of them got the words "Opening
-    today's reading..." on the one page the whole site points at.
+    The front page is the public page for anybody not signed in, and for
+    Google (Mike: "SEO the whole thing ... our primary purpose is a recovery
+    social media network"). Its TODAY section has two cards that the build
+    fills in every morning, so the words and the picture are in the HTML
+    itself: a crawler does not run JavaScript.
 
-    So the build writes that day's heading, date and opening sentence straight
-    into the file, and stamps the section with data-for. The workflow runs once
-    a morning, so the baked copy is at most a few hours behind; the inline
-    guard in index.html throws it out the moment the reader's own date
-    disagrees, and the fetch puts the right one up as it always did. Nobody
-    sees the wrong day. A crawler sees a page with a reading on it.
-
-    THE FULL TEXT IS NOT BAKED IN HERE ON PURPOSE. This is a card that opens
-    the reading, not the reading. The words themselves live on
-    another-day-sober.html and on the 366 generated pages, each of which is
-    canonical to itself -- baking the whole reading onto the front page as
-    well would put the same text at two URLs every single day.
+    THE FULL READING IS NOT BAKED IN HERE ON PURPOSE. The card links to the
+    reading's own page, which is canonical to itself -- the whole text on the
+    front page as well would put the same words at two URLs every day.
+    The title and description of the front page are not touched: they say
+    what Recovery Misfits is, every day.
     """
     path = os.path.join(out_root, 'index.html')
     if not os.path.exists(path):
         print('  ! index.html not found; homepage not baked')
         return False
-
-    today = datetime.datetime.utcnow().strftime('%m-%d')
-    r = readings.get(today)
-    if r is None:                      # Feb 29 in a year without one
-        return False
-
-    raw = str(r.get('title', '')).strip()
-    body = str(r.get('body', ''))
-    title = headline(raw)
-    desc = meta_description(body)
-    first = excerpt(body)
-
-    mi, dd = int(today[:2]), int(today[3:])
-    datetext = '%s %d' % (MONTH_NAMES[mi - 1], dd)
-
     with open(path, encoding='utf-8') as f:
         page = f.read()
 
     def sub(pattern, repl, why):
-        # re.S because some of these span lines
+        nonlocal page
         new, n = re.subn(pattern, lambda m: repl, page, count=1, flags=re.S)
         if not n:
             print('  ! homepage: could not set %s' % why)
-        return new
+        page = new
 
-    page = sub(r'<title>.*?</title>',
-               '<title>%s &mdash; Another Day Sober | Recovery Misfits</title>'
-               % html.escape(title), 'title')
-    page = sub(r'<meta name="description" content="[^"]*">',
-               '<meta name="description" content="%s">' % html.escape(desc, quote=True),
-               'description')
-    page = sub(r'<meta property="og:title" content="[^"]*">',
-               '<meta property="og:title" content="%s &mdash; Another Day Sober">'
-               % html.escape(title, quote=True), 'og:title')
-    page = sub(r'<meta property="og:description" content="[^"]*">',
-               '<meta property="og:description" content="%s">'
-               % html.escape(desc, quote=True), 'og:description')
-
-    page = sub(r'<section class="today" data-for="[^"]*">',
-               '<section class="today" data-for="%s">' % today, 'today stamp')
-    page = sub(r'<h2 class="k" id="todayTitle">.*?</h2>',
-               '<h2 class="k" id="todayTitle">%s</h2>' % html.escape(title),
-               'today heading')
-    page = sub(r'<p class="date" id="todayDate">.*?</p>',
-               '<p class="date" id="todayDate">%s</p>' % html.escape(datetext),
-               'today date')
-    page = sub(r'<p class="quote" id="todayQuote">.*?</p>',
-               '<p class="quote" id="todayQuote">%s</p>' % html.escape(first),
-               'today excerpt')
-
-    """A CANONICAL THAT POINTS AT THE READING'S OWN PAGE WOULD BE WRONG.
-       The homepage is a different thing that happens to quote the same words
-       today -- tomorrow it quotes other words. It stays canonical to itself
-       and the reading page stays canonical to itself."""
+    today = local_today()
+    label = today.strftime('%m-%d')
+    r = readings.get(label)
+    if r is not None:
+        raw = str(r.get('title', '')).strip()
+        title = headline(raw)
+        url = '/another-day-sober/%s/%s/' % (label, slugify(raw))
+        datetext = '%s %d' % (MONTH_NAMES[today.month - 1], today.day)
+        sub(r'<a class="card" id="readCard" href="[^"]*">',
+            '<a class="card" id="readCard" href="%s">' % url, 'reading link')
+        sub(r'<div class="lab" id="readLab">.*?</div>',
+            '<div class="lab" id="readLab">TODAY\'S READING &middot; %s</div>' % html.escape(datetext.upper()), 'reading date')
+        sub(r'<h3 id="readTitle">.*?</h3>',
+            '<h3 id="readTitle">%s</h3>' % html.escape(title), 'reading title')
+        sub(r'<p id="readText">.*?</p>',
+            '<p id="readText">%s</p>' % html.escape(excerpt(str(r.get('body', '')))), 'reading excerpt')
+    if meme:
+        sub(r'<a class="card" id="memeCard" href="[^"]*">',
+            '<a class="card" id="memeCard" href="/meme/%s/">' % meme_id(meme), 'meme link')
+        sub(r'<img id="memeImg" src="[^"]*"',
+            '<img id="memeImg" src="/assets/memes/%s"' % meme, 'meme picture')
 
     with open(path, 'w', encoding='utf-8') as f:
         f.write(page)
-    print('Homepage TODAY card baked with %s (%s).' % (today, title))
+    print('Front page baked with %s and meme %s.' % (label, meme))
     return True
 
 
@@ -718,7 +689,7 @@ def build_memes(out_root, pages=True):
     src_page = os.path.join(out_root, 'meme.html')
     if not os.path.exists(MEMES_PATH):
         print('  ! data/memes.json missing; memes not built')
-        return 0
+        return 0, None
     with open(MEMES_PATH, encoding='utf-8') as f:
         data = json.load(f)
     files = [m['file'] for m in data.get('memes', []) if m.get('file') and not m.get('retired')]
@@ -745,11 +716,11 @@ def build_memes(out_root, pages=True):
                    'days': days}, f, separators=(',', ':'))
     print('meme-days.json written (%d days, %d memes in rotation).' % (len(days), len(files)))
     if not pages:
-        return 0
+        return 0, None
 
     if not os.path.exists(src_page):
         print('  ! meme.html missing; meme pages not built')
-        return 0
+        return 0, None
     with open(src_page, encoding='utf-8') as f:
         template = f.read()
 
@@ -802,9 +773,10 @@ def build_memes(out_root, pages=True):
     for name in files:
         mid = meme_id(name)
         url = '%s/meme/%s/' % (SITE_URL, mid)
+        # its own title, so no two meme pages share one (v3.35, 14 Dec 2026)
         page = bake(template, name, url,
-                    'Recovery Meme of the Day — Recovery Misfits',
-                    'A Recovery Misfits meme')
+                    'Recovery Meme #%s — Recovery Misfits, the sober social network' % mid,
+                    'Recovery meme #%s from Recovery Misfits' % mid)
         page = page.replace('data-meme-id=""', 'data-meme-id="%s"' % html.escape(name, quote=True), 1)
         d = os.path.join(out_root, 'meme', mid)
         os.makedirs(d, exist_ok=True)
@@ -823,7 +795,7 @@ def build_memes(out_root, pages=True):
             f.write(page)
 
     print('Generated %d meme pages under /meme/.' % count)
-    return count
+    return count, t
 
 
 def main():
@@ -876,7 +848,13 @@ def main():
     # painted in by JavaScript afterwards, so it is the only other one worth
     # a crawler's time -- and nothing on the site links to it, which is how
     # the readings ended up as orphans in the first place.
-    urls.append('%s/app/' % SITE_URL)
+    # (/app/, the old QR-code landing page, now goes to the front page: _redirects, v3.35)
+    # THE OPEN PAGES (v3.35, 14 Dec 2026): the tools and the sober date card are open to everybody and
+    # have their words in the HTML. The Porch side (house accounts, their posts and Spins, the house
+    # groups) is listed live by functions/sitemap-porch.xml.js; /sitemap.xml lists both files.
+    for page_name in ('tools.html', 'nightly-inventory.html', 'gratitude-journal.html', 'fear-compass.html',
+                      'burn-pad.html', 'untangler.html', 'sober-date.html', 'skivvies', 'privacy.html'):
+        urls.append('%s/%s' % (SITE_URL, page_name))
 
     # lastmod on every entry. The readings themselves are perpetual, but the
     # site is rebuilt each morning and a sitemap with no dates gives a crawler
@@ -887,7 +865,7 @@ def main():
     for u in urls:
         sitemap.append('  <url><loc>%s</loc><lastmod>%s</lastmod></url>' % (u, stamp))
     sitemap.append('</urlset>')
-    with open(os.path.join(OUT_ROOT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(OUT_ROOT, 'sitemap-pages.xml'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(sitemap))
 
     if os.path.abspath(OUT_ROOT) == os.path.abspath(ROOT):
@@ -905,11 +883,11 @@ def main():
         # of the same thing start drifting apart. The front page links to
         # /another-day-sober/ instead, which lists all 365 as real links, so a
         # crawler is still one hop from every reading.
-        bake_homepage(OUT_ROOT, readings)
         write_moved_js(OUT_ROOT)
-        build_memes(OUT_ROOT)
+        _, today_meme = build_memes(OUT_ROOT)
+        bake_homepage(OUT_ROOT, readings, today_meme)
 
-    print('Generated %d reading pages, an archive index, and sitemap.xml with %d URLs.'
+    print('Generated %d reading pages, an archive index, and sitemap-pages.xml with %d URLs.'
           % (len(readings), len(urls)))
 
 

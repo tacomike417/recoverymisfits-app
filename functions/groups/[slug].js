@@ -32,14 +32,17 @@ export async function onRequestGet({ params, request }) {
   if (slug === 'skivvies') return Response.redirect(origin + '/skivvies', 302);
   const ok = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug);
   const g = ok ? await card(slug) : null;
-  const title = g ? g.name + ' · a group on Recovery Misfits' : 'A group on Recovery Misfits';
+  /* v3.35 (14 Dec 2026): an open group a house account keeps can be found on Google. A member's own
+     group stays out of search engines, exactly as before. Nothing shared inside any group is ever shown. */
+  const open = !!(g && g.house && g.kind === 'open');
+  const title = g ? g.name + (open ? ' — a recovery group on Recovery Misfits' : ' · a group on Recovery Misfits') : 'A group on Recovery Misfits';
   const desc = g ? (g.about || 'A group on the Recovery Misfits Porch.') : 'On the Recovery Misfits Porch. Members only.';
   const inApp = '/feed/porch.html?' + (ok ? 'g=' + encodeURIComponent(slug) : 'groups=1');
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="${open ? 'index, follow' : 'noindex, nofollow'}">${open ? `\n<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${esc(origin + '/groups/' + slug)}">` : ''}
 <meta name="theme-color" content="#11110f">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json">
 <meta property="og:site_name" content="Recovery Misfits">
@@ -77,6 +80,7 @@ p{margin:0 0 6px;max-width:340px;font:600 16px/1.45 Arial,sans-serif;color:#ddd2
   <a class="go" href="/account.html?next=feed">Join free</a>
   <p class="fine">Free. Anonymous. Every path welcome.</p>
   <a class="alt" href="/account.html?signin=1">I have an account</a>
+  ${open ? '<a class="alt" href="/">What is Recovery Misfits?</a>' : ''}
 </main>
 </body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': g ? 'public, max-age=60' : 'no-store' } });

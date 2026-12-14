@@ -15,6 +15,23 @@ const DB = 'https://rlytvfehbglsjfvprtbp.supabase.co';
 const KEY = 'sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P';   // the public key the app already ships
 const CDN = 'https://vz-e533a6c3-9fe.b-cdn.net';
 
+/* HOUSE POSTS ARE FOR GOOGLE (v3.35, 14 Dec 2026, Mike: "make all house accounts public and crawlable").
+   A share or Spin by one of the Porch's own (house) accounts can be read by search engines. Anybody
+   else's stays out of them, Public or not, exactly as before. The list comes from
+   porch_house_handles() (supabase/porch_104_public_seo.sql) and is kept for 10 minutes. */
+let houseList = null, houseAt = 0;
+async function isHouse(handle) {
+  if (!houseList || Date.now() - houseAt > 600000) {
+    try {
+      const r = await fetch(DB + '/rest/v1/rpc/porch_house_handles', {
+        method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}',
+      });
+      if (r.ok) { houseList = new Set((await r.json()) || []); houseAt = Date.now(); }
+    } catch (_) {}
+  }
+  return !!(houseList && houseList.has(String(handle || '').toLowerCase()));
+}
+
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 function srcFor(s) {
   const have = String(s.resolutions || '').match(/\d+/g);
@@ -45,7 +62,9 @@ export async function onRequestGet({ params, request }) {
   /* a Facebook reel Spin (13 Dec 2026): no video of ours, so its own small page: the reel's picture, and Facebook's
      player after a tap. Only handed over when the maker's profile is Public (porch_spin_card decides). */
   const dim = c && c.fb && /^https:\/\//.test(String(c.thumb_url || '')) ? await picSize(String(c.thumb_url)) : null;
-  const html = c && c.locked ? locked(id, url.origin) : c && c.fb ? fbPage(c, id, url.origin, dim) : page(c, id, url.origin);
+  /* our own videos only: a shared Facebook reel belongs to somebody else, so it stays out of search engines */
+  const open = !!(c && !c.locked && !c.fb && (await isHouse(c.handle)));
+  const html = c && c.locked ? locked(id, url.origin) : c && c.fb ? fbPage(c, id, url.origin, dim) : page(c, id, url.origin, open);
   const s = c;
   return new Response(html, {
     status: s ? 200 : 404,
@@ -128,7 +147,7 @@ ${LOCK_CSS}
 .fbw .go{max-width:none}
 </style>
 </head><body><div class="fbw">
-  <a class="fbt" href="/index.html?today=1"><img src="/icon-192.png" alt="">Sober Spins</a>
+  <a class="fbt" href="/"><img src="/icon-192.png" alt="">Sober Spins</a>
   <div class="fbb" id="fbb">${image ? `<img src="${esc(image)}" alt="">` : ''}<button type="button" id="fbp" aria-label="Play this reel"></button></div>
   <p class="fbn">@${esc(handle)}</p>
   ${cap ? `<p class="fbc">${esc(cap)}</p>` : ''}
@@ -184,10 +203,11 @@ const LOCK_CSS = `<style>
 [hidden]{display:none!important}
 </style>`;
 
-function page(s, id, origin) {
+function page(s, id, origin, open) {
   const handle = s ? s.handle : '';
-  const title = s ? `@${handle} on Recovery Misfits` : 'Recovery Misfits';
   const cap = s && s.caption ? String(s.caption).replace(/\s+/g, ' ').trim() : '';
+  const lead = open && cap ? (cap.length > 60 ? cap.slice(0, 57).replace(/\s+\S*$/, '') + '…' : cap) : '';
+  const title = !s ? 'Recovery Misfits' : lead ? `${lead} — Sober Spin by @${handle}` : open ? `Sober Spin by @${handle} — Recovery Misfits` : `@${handle} on Recovery Misfits`;
   const desc = cap ? (cap.length > 150 ? cap.slice(0, 147) + '…' : cap) : 'A Sober Spin from the Recovery Misfits Porch. Good people between meetings.';
   const thumb = s ? `${CDN}/${s.video_guid}/thumbnail.jpg` : origin + '/icon-512.png';
   const link = origin + '/s/' + id;
@@ -202,7 +222,7 @@ function page(s, id, origin) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="theme-color" content="#11110f">
-<meta name="robots" content="noindex, follow">
+<meta name="robots" content="${open ? 'index, follow, max-image-preview:large' : 'noindex, follow'}">${open ? `\n<link rel="canonical" href="${esc(link)}">` : ''}
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">

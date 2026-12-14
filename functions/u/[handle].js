@@ -28,9 +28,31 @@ async function card(h) {
   } catch (_) { return null; }
 }
 
+/* HOUSE ACCOUNTS ARE FOR GOOGLE (v3.35, 14 Dec 2026, Mike: "make all house accounts public and crawlable").
+   The Porch's own accounts (house_accounts plus the older branded ones) get a full page search engines
+   can read: who they are, their recent posts in words, their Spins. Only house accounts ever come back
+   from porch_house_page() (supabase/porch_104_public_seo.sql); a real member's profile is untouched
+   below and stays out of search engines, Public or not. */
+async function house(h) {
+  try {
+    const r = await fetch(DB + '/rest/v1/rpc/porch_house_page', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_handle: h }),
+    });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+}
+
 export async function onRequestGet({ params, request }) {
   const h = String(params.handle || '').toLowerCase();
   const origin = new URL(request.url).origin;
+  const hc = /^[a-z0-9._-]{2,32}$/.test(h) ? await house(h) : null;
+  if (hc && hc.handle) {
+    return new Response(housePage(hc, origin), {
+      status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+    });
+  }
   const c = /^[a-z0-9._-]{2,32}$/.test(h) ? await card(h) : null;
   const pub = c && !c.locked && c.handle;
   return new Response(pub ? profile(c, origin) : members(h, origin), {
@@ -39,11 +61,11 @@ export async function onRequestGet({ params, request }) {
   });
 }
 
-const HEAD = (title, desc, img, origin, url) => `<!doctype html>
+const HEAD = (title, desc, img, origin, url, robots = 'noindex, nofollow') => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="${robots}">${robots.indexOf('noindex') < 0 ? `\n<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${esc(url)}">` : ''}
 <meta name="theme-color" content="#11110f">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json">
 <meta property="og:site_name" content="Recovery Misfits">
@@ -154,6 +176,53 @@ function profile(c, origin) {
   </div>
   ${spins.length ? `<div class="lab row"><span>LATEST SPINS</span><small>Tap one to watch</small></div><div class="grid">${spins.map((s) => `<a href="/s/${esc(s.id)}" style="background-image:url('${CDN}/${esc(s.video_guid)}/thumbnail.jpg')" aria-label="Watch a Spin">${PLAY}</a>`).join('')}<a class="more" href="/account.html?next=feed">${LOCK}<span>The rest is inside</span></a></div>` : ''}
   <p class="foot">${esc(name)} chose to make this page public.</p>
+</main>
+${MEMBER_JS('/feed/porch.html?u=' + encodeURIComponent(c.handle))}
+</body></html>`;
+}
+
+const when = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }); } catch (_) { return ''; } };
+
+function housePage(c, origin) {
+  const url = origin + '/' + c.handle;
+  const name = c.real_name || '@' + c.handle;
+  const img = c.avatar_path ? pic(c.avatar_path) : origin + '/icon-512.png';
+  const posts = (Array.isArray(c.posts) ? c.posts : []).filter((p) => p && p.id && (p.body || p.image || p.link_title));
+  const spins = (Array.isArray(c.spins) ? c.spins : []).slice(0, 9);
+  const first = posts.find((p) => p.body);
+  const desc = (c.bio ? c.bio + ' ' : (first ? first.body.slice(0, 120) + ' ' : '')) + '· On Recovery Misfits, the sober social network.';
+  const thumb = (s) => (s.fb_id ? (s.thumb_url || '') : `${CDN}/${s.video_guid}/thumbnail.jpg`);
+  return HEAD(`${name} (@${c.handle}) — Recovery Misfits`, desc, img, origin, url, 'index, follow, max-image-preview:large') + `
+<style>
+.hp{margin:22px 16px 0}
+.hp h2{margin:0 0 10px;font:500 13px "RM Rail",Oswald,sans-serif;letter-spacing:.16em;color:#e0bd6a}
+.hp article{display:block;margin:0 0 10px;padding:14px;border-radius:16px;background:#1b1913;border:1px solid #3a352b;color:#f1e7cf;text-decoration:none}
+.hp article p{margin:0;font:600 15px/1.5 Arial,sans-serif;white-space:pre-line;word-break:break-word}
+.hp article img{display:block;width:100%;height:auto;margin-top:10px;border-radius:12px}
+.hp article .lk{margin-top:8px;font:700 13px Arial,sans-serif;color:#e0bd6a}
+.hp article time{display:block;margin-top:8px;font:600 12px Arial,sans-serif;color:#b9ae96}
+.hp article a{color:inherit;text-decoration:none}
+.hp .grid{margin:0}
+.more2{display:block;margin:4px 0 0;text-align:center;color:#e0bd6a;font:700 14px Arial,sans-serif}
+</style>
+<main class="inv">
+  <div class="cover big"${c.cover_path ? ` style="background-image:url('${esc(pic(c.cover_path))}')"` : ''}>
+    <a class="wm" href="/">RECOVERY MISFITS</a>
+    <a class="si" id="alt" href="/account.html?signin=1">Sign in</a>
+  </div>
+  <div class="av mid">${c.avatar_path ? `<img src="${esc(pic(c.avatar_path))}" alt="${esc(name)}">` : `<span>${esc(c.handle.slice(0, 2).toUpperCase())}</span>`}</div>
+  <h1 class="nm">${esc(name)}</h1>
+  <p class="at">@${esc(c.handle)}</p>
+  ${c.bio ? `<p class="bio mid">${esc(c.bio)}</p>` : ''}
+  <div class="chair">
+    <p class="k">${esc(name.toUpperCase())} IS ON THE PORCH</p>
+    <p class="big">Pull up a chair.</p>
+    <p class="w">Recovery Misfits is a free social network for people in recovery. Good people between meetings. Use any name you want.</p>
+    <a class="in" id="go" href="/account.html?next=feed">I&rsquo;m In</a>
+  </div>
+  ${posts.length ? `<section class="hp"><h2>LATEST POSTS</h2>${posts.map((p) => `<article><a href="/p/${esc(p.id)}">${p.body ? `<p>${esc(p.body)}</p>` : ''}${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.link_title || 'A post by ' + name)}" loading="lazy">` : ''}${p.link_title ? `<p class="lk">${esc(p.link_title)}</p>` : ''}<time datetime="${esc(p.created_at)}">${esc(when(p.created_at))}</time></a></article>`).join('')}</section>` : ''}
+  ${spins.length ? `<section class="hp"><h2>SOBER SPINS</h2><div class="grid">${spins.map((s) => `<a href="/s/${esc(s.id)}" style="background-image:url('${esc(thumb(s))}')" aria-label="${esc(s.caption ? s.caption : 'Watch a Sober Spin by ' + name)}">${PLAY}</a>`).join('')}</div></section>` : ''}
+  <section class="hp"><a class="more2" href="/">What is Recovery Misfits?</a></section>
 </main>
 ${MEMBER_JS('/feed/porch.html?u=' + encodeURIComponent(c.handle))}
 </body></html>`;
