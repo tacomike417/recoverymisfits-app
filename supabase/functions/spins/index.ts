@@ -14,6 +14,7 @@
  *   delete  { id }      the owner (or a moderator) removes a Spin, video and all
  *   pin     { id, on }  keep it past 30 days (3 at most)
  *   caption { id, caption }   same word checks as a share
+ *   fb      { url, caption? } a Facebook reel as a Spin: Facebook's own player plays it (13 Dec 2026)
  *   music_search { q }  free tracks nobody owns (Freesound, CC0 only)
  *   music_file   { id } the track itself, so the phone can mix it in
  *
@@ -50,7 +51,52 @@ async function sha256Hex(s: string) {
 }
 const bunny = (path: string, init: RequestInit = {}) =>
   fetch(`${API}/library/${LIB}${path}`, { ...init, headers: { AccessKey: KEY, accept: "application/json", "content-type": "application/json", ...(init.headers || {}) } });
-const dropVideo = async (guid: string) => { try { await bunny(`/videos/${guid}`, { method: "DELETE" }); } catch { /* gone is fine */ } };
+/* a Facebook reel Spin has no video on Bunny (its guid starts "fb-"); its picture is a copy in our storage */
+const dropVideo = async (guid: string) => { if (String(guid).startsWith("fb-")) return; try { await bunny(`/videos/${guid}`, { method: "DELETE" }); } catch { /* gone is fine */ } };
+const dropThumb = async (id: string) => { try { await admin.storage.from("porch").remove([`spinthumb/${id}.jpg`]); } catch { /* none is fine */ } };
+
+/* A FACEBOOK REEL AS A SPIN (13 Dec 2026, Mike: share a Facebook reel straight into Sober Spins).
+   Facebook's Share button gives a short link; Facebook's player needs the reel's number. Follow the link, read the
+   number and the reel's picture. Same code as the Porch's link card (supabase/functions/porch). */
+function fbMeta(html: string, names: string[]) {
+  for (const n of names) {
+    const tag = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + n.replace(":", "\\:") + '["\'][^>]*>', "i"))?.[0];
+    const c = tag?.match(/content=["']([^"']*)["']/i)?.[1];
+    if (c) return c;
+  }
+  return "";
+}
+const FB_UAS = ["Mozilla/5.0 (compatible; RecoveryMisfitsBot/1.0; +https://recoverymisfits.org)",
+  "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"];
+async function fbReel(u: URL): Promise<{ id: string; image: string } | null> {
+  const idIn = (x: string) => x.match(/\/reel\/(\d{6,})/)?.[1] || x.match(/\/videos\/(?:[^/?#"]+\/)?(\d{6,})/)?.[1] || x.match(/[?&]v=(\d{6,})/)?.[1] || "";
+  for (const ua of FB_UAS) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch(u.href, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": ua, Accept: "text/html" } });
+      const html = r.ok ? (await r.text()).slice(0, 700_000) : "";
+      clearTimeout(t);
+      const id = idIn(r.url || "") || idIn(u.href) || idIn(fbMeta(html, ["og:url"])) || html.match(/"video_id":"(\d{6,})"/)?.[1] || "";
+      if (!id) { console.log("fbReel: no id", r.status, r.url, html.length); continue; }
+      const image = fbMeta(html, ["og:image", "twitter:image"]).replace(/&amp;/g, "&");
+      return { id, image: /^https:\/\//.test(image) ? image : "" };
+    } catch (e) { console.log("fbReel: failed", String(e)); }
+  }
+  return null;
+}
+/* the reel's picture through the same SafeSearch as every Spin. true = fine, false = not allowed, null = couldn't check */
+async function picOk(url: string): Promise<boolean | null> {
+  if (!VISION) return null;
+  try {
+    const r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(VISION), {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requests: [{ image: { source: { imageUri: url } }, features: [{ type: "SAFE_SEARCH_DETECTION" }] }] }),
+    });
+    const s = (await r.json())?.responses?.[0]?.safeSearchAnnotation;
+    if (!s) return null;
+    return (LEVEL[s.adult] || 0) < LEVEL.LIKELY && (LEVEL[s.racy] || 0) < LEVEL.VERY_LIKELY && (LEVEL[s.violence] || 0) < LEVEL.VERY_LIKELY;
+  } catch { return null; }
+}
 
 /* the same word checks as a share: slurs, sexual talk and threats don't post */
 const LEET: Record<string, string> = { a: "[a@4*]", e: "[e3*]", i: "[i1!|*]", o: "[o0*]", s: "[s$5*]", u: "[uv*]", t: "[t7+]", g: "[g9]" };
@@ -212,6 +258,7 @@ Deno.serve(async (req) => {
       ]);
       for (const g of [...(old.data || []), ...(stuck.data || [])]) {
         await dropVideo(g.video_guid);
+        if (String(g.video_guid).startsWith("fb-")) await dropThumb(g.id);
         await admin.from("porch_spins").delete().eq("id", g.id);
         if (g.post_id) await admin.from("porch_posts").delete().eq("id", g.post_id);
       }
@@ -220,6 +267,49 @@ Deno.serve(async (req) => {
     if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(sweep); else await sweep;
 
     return json({ id: row.id, guid, library: LIB, expire, signature });
+  }
+
+  /* ---------------- fb: a Facebook reel as a Spin ---------------- */
+  if (action === "fb") {
+    if (!me?.verified_at) return json({ error: "Confirm who you are to post.", need: "confirm" }, 403);
+    if (me.frozen_at) return json({ error: "Your account is paused while someone looks at a report. Hang tight." }, 403);
+    const caption = String(b.caption || "").trim().slice(0, 500);
+    const w = caption ? checkWords(caption) : null; if (w) return json({ error: w }, 400);
+    let u: URL;
+    try { u = new URL(String(b.url || "").trim()); } catch { return json({ error: "That isn't a Facebook reel link." }, 400); }
+    if (u.protocol !== "https:" || !/(^|\.)facebook\.com$|^fb\.watch$/i.test(u.hostname)) return json({ error: "That isn't a Facebook reel link." }, 400);
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count } = await admin.from("porch_spins").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
+    if ((count || 0) >= PER_DAY) return json({ error: `That's ${PER_DAY} Spins today. Try again tomorrow.` }, 429);
+    const reel = await fbReel(u);
+    if (!reel) return json({ error: "Facebook didn't hand that reel over. It may be private, or not a reel." }, 400);
+    const { data: dupe } = await admin.from("porch_spins").select("id").eq("user_id", user.id).eq("fb_id", reel.id).maybeSingle();
+    if (dupe) return json({ error: "You already shared that reel as a Spin." }, 409);
+    /* its picture: checked like any Spin's, then a copy kept with us (Facebook's own picture links stop working) */
+    const sid = crypto.randomUUID();
+    let thumb: string | null = null;
+    if (reel.image) {
+      const ok = await picOk(reel.image);
+      if (ok === false) return json({ error: "That reel isn't allowed on the Porch." }, 400);
+      if (ok === true) {
+        try {
+          const pr = await fetch(reel.image);
+          const bytes = new Uint8Array(await pr.arrayBuffer());
+          if (pr.ok && bytes.length > 500 && bytes.length < 3 * 1024 * 1024) {
+            const up = await admin.storage.from("porch").upload(`spinthumb/${sid}.jpg`, bytes, { contentType: pr.headers.get("content-type") || "image/jpeg", upsert: true });
+            if (!up.error) thumb = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/porch/spinthumb/${sid}.jpg`;
+          }
+        } catch { /* no picture: the Spin gets a plain tile */ }
+      }
+    }
+    const { data: post, error: pe } = await admin.from("porch_posts").insert({ user_id: user.id, need: "moment", body: caption || null }).select("id").single();
+    if (pe || !post) { await dropThumb(sid); return json({ error: "Couldn't save the Spin." }, 500); }
+    const { error: se } = await admin.from("porch_spins").insert({
+      id: sid, user_id: user.id, post_id: post.id, video_guid: "fb-" + sid, fb_id: reel.id, thumb_url: thumb,
+      caption: caption || null, muted: false, status: "ready", width: 1080, height: 1920,
+    });
+    if (se) { await admin.from("porch_posts").delete().eq("id", post.id); await dropThumb(sid); return json({ error: "Couldn't save the Spin." }, 500); }
+    return json({ id: sid, post_id: post.id, status: "ready" });
   }
 
   /* the rest act on one Spin */
@@ -276,6 +366,7 @@ Deno.serve(async (req) => {
   if (action === "delete") {
     if (!mine && !isMod) return json({ error: "Not your Spin." }, 403);
     await dropVideo(spin.video_guid);
+    if (spin.fb_id) await dropThumb(id);
     await admin.from("porch_spins").delete().eq("id", id);
     if (spin.post_id) await admin.from("porch_posts").delete().eq("id", spin.post_id);
     return json({ ok: true });

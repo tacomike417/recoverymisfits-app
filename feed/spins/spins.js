@@ -39,7 +39,7 @@
     return longInfo;
   }
   const RAIL_N = 14;
-  const COLS = 'id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views';
+  const COLS = 'id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views,fb_id,thumb_url';
 
   const P = () => window.Porch;
   const back = () => window.PorchBack;
@@ -53,7 +53,12 @@
     if (have && have.length) { const ok = have.map(Number).filter((n) => n <= 720).sort((a, b) => b - a); if (ok.length) r = ok[0]; }
     return `${CDN}/${l.video_guid}/play_${r}p.mp4`;
   }
-  const thumbFor = (l) => `${CDN}/${l.video_guid}/thumbnail.jpg`;
+  /* A FACEBOOK REEL AS A SPIN (v3.06, 13 Dec 2026, Mike: share a Facebook reel straight into Sober Spins).
+     These Spins have fb_id (the reel's number) and no video of ours: Facebook's own player plays them, after a
+     tap. Their picture is a copy kept in our storage (thumb_url), or a plain dark tile if Facebook gave none. */
+  const FB_BLANK = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="#23211c"/><circle cx="45" cy="80" r="17" fill="none" stroke="#fff" stroke-width="2"/><path d="M40 71v18l14-9z" fill="#fff"/></svg>');
+  const thumbFor = (l) => (l.fb_id ? (l.thumb_url || FB_BLANK) : `${CDN}/${l.video_guid}/thumbnail.jpg`);
+  const fbLink = (l) => 'https://www.facebook.com/reel/' + encodeURIComponent(l.fb_id);
   const daysLeft = (l) => Math.ceil((new Date(l.expires_at).getTime() - Date.now()) / 86400000);
   function captionHTML(t) {
     return esc(t || '').replace(/(^|[^A-Za-z0-9_])@([A-Za-z0-9._-]{3,32})/g, (m, pre, h) =>
@@ -168,6 +173,14 @@
 .sp-item.tall video{object-fit:cover;max-height:none}
 .sp-item.tall.byh video{width:auto;height:100%}
 .sp-item.fith video{width:auto;height:100%;max-width:100%}
+.sp-fbx{position:absolute;inset:0;display:grid;place-items:center}
+.sp-fbx>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sp-fbplay{position:relative;display:grid;justify-items:center;gap:10px;padding:10px;border:0;background:none;color:#fff;font:700 15px -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.8);cursor:pointer}
+.sp-fbplay i{width:88px;height:88px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;display:grid;place-items:center}
+.sp-fbplay svg{width:42px;height:42px;fill:#fff;margin-left:6px}
+.sp-fbx iframe{position:absolute;left:0;top:calc(60px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#000}
+.sp-item.fbon .sp-fbplay,.sp-item.fbon .sp-fbx>img,.sp-item.fbon .sp-shade{display:none}
+.sp-fbfrom{display:inline-block;margin:2px 0 4px;padding:4px 10px;border-radius:999px;background:#1877f2;color:#fff;font:700 12px -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-decoration:none;text-shadow:none}
 .sp-shade{position:absolute;inset:auto 0 0 0;height:48%;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
 .sp-foot{position:absolute;left:14px;right:86px;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:600 14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .sp-by{display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:0;border:0;background:none;color:#fff;font:900 15px/1.2 Arial,sans-serif;cursor:pointer}
@@ -475,6 +488,7 @@
     const isRe = respun.has(l.id), own = l.user_id === meId();
     /* a tall Spin fills the screen: by height if it's wider than the screen, else by width */
     const byH = tall && l.height / l.width < scr;
+    if (l.fb_id) return fbItemHTML(l, i, mine, d, isRe, own);
     return `<section class="sp-item${tall ? ' tall' : ''}${byH ? ' byh' : ''}${fitH ? ' fith' : ''}" data-sp-item="${i}">
       <div class="sp-bg" style="background-image:url('${esc(thumbFor(l))}')"></div>
       <video playsinline loop muted preload="none" poster="${esc(thumbFor(l))}" data-src="${esc(srcFor(l))}"${l.width && l.height ? ` style="aspect-ratio:${l.width}/${l.height}"` : ''}></video>
@@ -501,6 +515,44 @@
         <button type="button" data-sp-more aria-label="More">${MORE}</button>
       </div></section>`;
   }
+
+  /* a Facebook reel's page in the player: its picture and a play button. Facebook's player only goes in after the
+     tap, and it stops short of the top and bottom, so there is always room to swipe to the next Spin. */
+  function fbItemHTML(l, i, mine, d, isRe, own) {
+    return `<section class="sp-item sp-fb" data-sp-item="${i}">
+      <div class="sp-bg" style="background-image:url('${esc(thumbFor(l))}')"></div>
+      <div class="sp-fbx"><img src="${esc(thumbFor(l))}" alt="">
+        <button type="button" class="sp-fbplay" data-sp-fbplay aria-label="Play this Facebook reel"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></i><span>Tap to play</span></button></div>
+      <div class="sp-shade"></div>
+      <span class="sp-flash" aria-hidden="true">${HEART}</span>
+      <div class="sp-foot">
+        ${l.respunBy ? `<span class="sp-respun">↻ Respun by <b data-sp-person="${esc(l.respunBy)}" style="cursor:pointer">${esc(at(l.respunBy))}</b></span><br>` : ''}
+        <button type="button" class="sp-by" data-sp-person="${esc(l.user_id)}">${P().avatar(P().people[l.user_id])}<span>${esc(at(l.user_id))}</span></button>
+        ${l.caption ? `<p class="sp-cap">${captionHTML(l.caption)}</p>` : ''}
+        <a class="sp-fbfrom" href="${esc(fbLink(l))}" target="_blank" rel="noopener nofollow ugc">From Facebook</a>
+        <div class="sp-views">${viewsLabel(l) ? EYE + viewsLabel(l) : ''}</div>
+        ${l.tag_group_id && P().gtagHTML ? P().gtagHTML(l.tag_group_id) : ''}
+        ${mine ? `<div class="sp-meta">${l.pinned ? '📌 Pinned, stays on your profile' : d > 0 ? `Gone in ${d} day${d === 1 ? '' : 's'} · pin it to keep it` : 'Gone soon · pin it to keep it'}</div>` : ''}
+      </div>
+      <div class="sp-side">
+        ${meId() ? camBtn('sp-sidecam', 'Make') : ''}
+        <button type="button" data-sp-proud class="${proud.has(l.post_id) ? 'on' : ''}" aria-label="Love this">${HEART}<span class="n">${loveLabel(l)}</span></button>
+        <button type="button" data-sp-talk aria-label="Comments">${TALK}<span class="n">${talkLabel(l)}</span></button>
+        ${own ? `<button type="button" class="re sp-recount" aria-label="Respins">${RESPIN}<span>${reLabel(l)}</span></button>`
+              : `<button type="button" data-sp-respin class="re${isRe ? ' on' : ''}" aria-label="Respin to my Spins">${RESPIN}<span>${reLabel(l)}</span></button>`}
+        <button type="button" data-sp-share aria-label="Share">${SHARE}<span>Share</span></button>
+        <button type="button" data-sp-more aria-label="More">${MORE}</button>
+      </div></section>`;
+  }
+  function fbPlay(item, l) {
+    const box = item.querySelector('.sp-fbx'); if (!box || box.querySelector('iframe')) return;
+    const f = document.createElement('iframe');
+    f.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(fbLink(l)) + '&show_text=false&autoplay=true&allowfullscreen=true';
+    f.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share'; f.allowFullscreen = true; f.title = 'Facebook reel'; f.scrolling = 'no';
+    box.appendChild(f); item.classList.add('fbon');
+    countView(l, item);
+  }
+  function fbStop(item) { const f = item.querySelector('.sp-fbx iframe'); if (f) f.remove(); item.classList.remove('fbon'); }
 
   async function loadMarks(list) {
     /* each count loads on its own, so one that fails can't blank the others */
@@ -539,6 +591,7 @@
     if (!sp) return;
     sp.querySelectorAll('[data-sp-item]').forEach((el) => {
       const k = Number(el.getAttribute('data-sp-item')), v = el.querySelector('video');
+      if (!v) { if (k !== i) fbStop(el); return; }      /* a Facebook reel: no video of ours; it stops when you swipe away */
       if (Math.abs(k - i) <= 1 && !v.getAttribute('src')) { v.src = v.getAttribute('data-src'); v.preload = 'auto'; }
       if (k === i) {
         const l = spList[k];
@@ -620,7 +673,7 @@
     if (e.target.closest('[data-sp-snd]')) {
       soundOn = !soundOn; saveSound(); paintSound();
       const cur = sp.querySelector(`[data-sp-item="${current()}"]`), lc = spList[current()];
-      if (cur) { const v = cur.querySelector('video'); if (lc && lc.muted && soundOn) say('No sound on this one.'); v.muted = !soundOn || !!(lc && lc.muted); if (v.paused && !cur.classList.contains('paused')) v.play().catch(() => {}); }
+      if (cur && cur.querySelector('video')) { const v = cur.querySelector('video'); if (lc && lc.muted && soundOn) say('No sound on this one.'); v.muted = !soundOn || !!(lc && lc.muted); if (v.paused && !cur.classList.contains('paused')) v.play().catch(() => {}); }
       return;
     }
     if (e.target.closest('[data-sp-proud]')) { return P().gate(() => toggleProud(i)); }
@@ -629,6 +682,7 @@
     if (e.target.closest('[data-sp-share]')) { share(l); return; }
     if (e.target.closest('[data-sp-more]')) { openMenu(i); return; }
     if (e.target.closest('.sp-side, .sp-foot')) return;
+    if (l.fb_id) { if (e.target.closest('[data-sp-fbplay]')) fbPlay(item, l); return; }
     const now = Date.now();
     if (now - lastTap < 300) {
       clearTimeout(tapTimer); lastTap = 0; flash(item);
@@ -705,11 +759,11 @@
     const row = (k, ico, t, sub) => `<button type="button" class="sx" data-sh="${k}"><span class="sx-i">${ico}</span><span class="sx-t"><b>${t}</b><small class="sx-sub">${sub}</small></span></button>`;
     const el = sheet('', `<div class="sxs">
       ${row('dm', '<svg viewBox="0 0 24 24"><path d="M12 2.6c-5.2 0-9.4 3.8-9.4 8.6 0 2.6 1.3 4.9 3.3 6.5L5 21.4l4.2-2.1c.9.2 1.8.3 2.8.3 5.2 0 9.4-3.8 9.4-8.6S17.2 2.6 12 2.6z" style="fill:currentColor;stroke:none"/><circle cx="8" cy="11.2" r="1.3" style="fill:#e0bd6a;stroke:none"/><circle cx="12" cy="11.2" r="1.3" style="fill:#e0bd6a;stroke:none"/><circle cx="16" cy="11.2" r="1.3" style="fill:#e0bd6a;stroke:none"/></svg>', 'Send in Misfit Messages', 'To a friend on the Porch')}
-      ${row('video', CAM_ICO, 'Share this video', 'YouTube · Reels · TikTok')}
+      ${l.fb_id ? '' : row('video', CAM_ICO, 'Share this video', 'YouTube · Reels · TikTok')}
       ${row('link', '<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>', 'Share the link', 'Text · Messenger · Email')}
       </div>`);
     let ready = null;
-    const getting = fetch(srcFor(l)).then((r) => { if (!r.ok) throw new Error('fetch'); return r.blob(); })
+    const getting = l.fb_id ? Promise.resolve(null) : fetch(srcFor(l)).then((r) => { if (!r.ok) throw new Error('fetch'); return r.blob(); })
       .then((blob) => (ready = new File([blob], 'recovery-misfits-spin.mp4', { type: 'video/mp4' }))).catch(() => null);
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-sh]'); if (!b) return;
@@ -1148,5 +1202,16 @@
     } catch (_) { say("That Spin didn't load."); }
   }
 
-  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger };
+  /* a Facebook reel shared in from the phone's Share menu, as a Spin (the Porch asks Post or Spin first) */
+  async function shareFb(url, caption) {
+    say('Adding it to Sober Spins…');
+    const r = await callSpins({ action: 'fb', url: String(url || ''), caption: String(caption || '') });
+    if (r.error || !r.id) { cardSay({ bad: true, title: "😕 That reel didn't go up", text: esc(r.error || "That didn't go through.") + ' Nothing was posted.' }); return; }
+    try { if (window.RMSound && window.RMSound.pop) window.RMSound.pop(); } catch (_) {}
+    cardSay({ title: '✅ Your Spin is live!', text: 'That Facebook reel is in Sober Spins now.', go: 'Watch it', later: 'Later', ms: 45000,
+      onGo: async () => { const d = await P().rest('porch_spins?id=eq.' + r.id + '&select=' + COLS); if (d[0]) openPlayer([d[0]], 0); } });
+    refreshRows();
+  }
+
+  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb };
 })();

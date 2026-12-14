@@ -1817,7 +1817,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.05</span>
+  <span class="ver" id="ver">v3.06</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2639,7 +2639,7 @@ html.kb .ch-bar{padding-bottom:8px}
     if (isSpin) {
       var sv = spinOf[p.id], secs = sv && sv.length_s ? Math.max(1, Math.round(sv.length_s)) : 0;
       media = '<button type="button" class="fsp" data-spin-post aria-label="Watch this Spin">' +
-        (sv ? '<img src="' + SPIN_CDN + "/" + sv.video_guid + '/thumbnail.jpg" alt="" loading="lazy">' : "") +
+        (sv && sv.fb_id ? (sv.thumb_url ? '<img src="' + esc(sv.thumb_url) + '" alt="" loading="lazy">' : "") : sv ? '<img src="' + SPIN_CDN + "/" + sv.video_guid + '/thumbnail.jpg" alt="" loading="lazy">' : "") +
         '<span class="fsp-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.6" cy="7" r="2.7"/><circle cx="12.9" cy="6.2" r="3.5"/><path d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/><path d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPIN</span>' +
         '<span class="fsp-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg></span>' +
         '<span class="fsp-bot"><span>Tap to watch' + (secs ? " · 0:" + (secs < 10 ? "0" : "") + secs : "") + (sv && sv.views >= 2 ? ' · <svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + fmtN(sv.views) : "") + "</span></span></button>";
@@ -2855,7 +2855,7 @@ html.kb .ch-bar{padding-bottom:8px}
          opens the Spin player. */
       var mo = list.filter(function (p) { return p.need === "moment"; }).map(function (p) { return p.id; });
       if (mo.length) {
-        try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {}
+        try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views,fb_id,thumb_url")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {}
         list = list.filter(function (p) { return p.need !== "moment" || spinOf[p.id]; });
       }
       if (!list.length && !done) { oldest = oldestSeen; loading = false; return loadMore(); }
@@ -4314,7 +4314,7 @@ html.kb .ch-bar{padding-bottom:8px}
       list = list.filter(function (p) { return p.id !== sgFirst && !muted[p.user_id]; });
       var mo = list.filter(function (p) { return p.need === "moment"; }).map(function (p) { return p.id; });
       if (mo.length) {
-        try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {}
+        try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views,fb_id,thumb_url")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {}
         list = list.filter(function (p) { return p.need !== "moment" || spinOf[p.id]; });
       }
       if (list.length) {
@@ -5220,7 +5220,7 @@ html.kb .ch-bar{padding-bottom:8px}
         list = list.filter(function (p) { return !p.group_id && !muted[p.user_id]; }).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; });
         await hydrate(list);
         var mo = list.filter(function (p) { return p.need === "moment" && !spinOf[p.id]; }).map(function (p) { return p.id; });
-        if (mo.length) { try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {} }
+        if (mo.length) { try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views,fb_id,thumb_url")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {} }
       }
     } catch (e) { if (pg.dataset.tag === tag) pg.innerHTML = head + '<p class="pempty">That didn\'t load. Check your signal.</p>'; return; }
     if (pg.dataset.tag !== tag) return;
@@ -6123,7 +6123,7 @@ html.kb .ch-bar{padding-bottom:8px}
     var sp = [], po = [];
     msgs.forEach(function (m) { var s = !m.unsent_at && shareOf(m.body); if (!s) return; if (s.spin && !("s:" + s.spin in dmShare)) sp.push(s.spin); if (s.post && !("p:" + s.post in dmShare)) po.push(s.post); });
     var who = [];
-    try { if (sp.length) { sp.forEach(function (i) { dmShare["s:" + i] = false; }); (await rest("porch_spins?id=in.(" + sp.join(",") + ")&select=id,user_id,video_guid,caption")).forEach(function (x) { dmShare["s:" + x.id] = x; who.push(x.user_id); }); } } catch (e) {}
+    try { if (sp.length) { sp.forEach(function (i) { dmShare["s:" + i] = false; }); (await rest("porch_spins?id=in.(" + sp.join(",") + ")&select=id,user_id,video_guid,caption,fb_id,thumb_url")).forEach(function (x) { dmShare["s:" + x.id] = x; who.push(x.user_id); }); } } catch (e) {}
     try { if (po.length) { po.forEach(function (i) { dmShare["p:" + i] = false; }); (await rest("porch_posts?id=in.(" + po.join(",") + ")&select=id,user_id,body,photo_paths")).forEach(function (x) { dmShare["p:" + x.id] = x; who.push(x.user_id); }); } } catch (e) {}
     if (who.length) { try { await loadPeople(who); } catch (e) {} }
   }
@@ -6133,7 +6133,7 @@ html.kb .ch-bar{padding-bottom:8px}
       var l = dmShare["s:" + s.spin];
       if (l === false) return '<div class="dm-card gone">This Spin is gone.</div>';
       if (!l) return '<button type="button" class="dm-card spin" data-spinlink="' + s.spin + '">' + PLAY + "</button>";
-      return '<button type="button" class="dm-card spin" data-spinlink="' + s.spin + '" aria-label="Watch the Spin"><img src="' + SPIN_CDN + "/" + esc(l.video_guid) + '/thumbnail.jpg" alt="" loading="lazy">' + PLAY +
+      return '<button type="button" class="dm-card spin" data-spinlink="' + s.spin + '" aria-label="Watch the Spin">' + (l.fb_id ? (l.thumb_url ? '<img src="' + esc(l.thumb_url) + '" alt="" loading="lazy">' : "") : '<img src="' + SPIN_CDN + "/" + esc(l.video_guid) + '/thumbnail.jpg" alt="" loading="lazy">') + PLAY +
         '<span class="dc-foot"><span class="dc-k">SOBER SPIN</span><span class="dc-by ul" data-u="' + l.user_id + '">@' + esc(name(l.user_id)) + "</span>" + (l.caption ? '<span class="dc-cap">' + esc(l.caption) + "</span>" : "") + "</span></button>";
     }
     var p = dmShare["p:" + s.post];
@@ -6496,7 +6496,7 @@ html.kb .ch-bar{padding-bottom:8px}
     if (t.closest("[data-leave]")) return askLeave();
     if (t.closest("[data-rules]")) return showRules();
     if (t.closest("[data-blocked]")) return openBlocked();
-    var shin = t.closest("[data-shin]"); if (shin) { var how = shin.dataset.shin; return closeTop().then(function () { useShared(how); }); }
+    var shin = t.closest("[data-shin]"); if (shin) { var how = shin.dataset.shin; var capEl = $("shincap"); if (capEl && shared && shared.fb) shared.cap = capEl.value.trim(); return closeTop().then(function () { useShared(how); }); }
     if (t.closest("[data-sharep]")) return shareProfile();
     var ptab = t.closest("[data-ptab]"); if (ptab) { var pg2 = ptab.closest(".page") || document; pg2.querySelectorAll("[data-ptab]").forEach(function (b) { b.classList.toggle("on", b === ptab); }); pg2.querySelectorAll("[data-ppane]").forEach(function (d) { d.hidden = d.dataset.ppane !== ptab.dataset.ptab; }); return; }
     var cu = t.closest("[data-copyurl]"); if (cu) { var u = cu.dataset.copyurl; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { cu.textContent = "Copied"; toast("Your link is copied."); }, function () { toast(u); }); return; }
@@ -7091,7 +7091,7 @@ html.kb .ch-bar{padding-bottom:8px}
         tagged = tagged.filter(function (p) { return !muted[p.user_id]; });
         await hydrate(tagged);
         var tmo = tagged.filter(function (p) { return p.need === "moment" && !spinOf[p.id]; }).map(function (p) { return p.id; });
-        if (tmo.length) (await rest("porch_spins?post_id=in.(" + tmo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views")).forEach(function (r) { spinOf[r.post_id] = r; });
+        if (tmo.length) (await rest("porch_spins?post_id=in.(" + tmo.join(",") + ")&status=eq.ready&select=post_id,video_guid,length_s,views,fb_id,thumb_url")).forEach(function (r) { spinOf[r.post_id] = r; });
       } catch (e) { tagged = tagged || []; }
     }
     groupOpen = { id: id, members: mem, keeper: keeper, inIt: inIt };
@@ -7770,6 +7770,22 @@ html.kb .ch-bar{padding-bottom:8px}
     [meta.title, meta.text, meta.url].forEach(function (w) { w = String(w || "").trim(); if (w && !words.some(function (x) { return x.indexOf(w) >= 0; })) words.push(w); });
     shared = { files: files, words: words.join("\n"), tag: meta.tag || "" };   /* tag: a group to tag on the post (Skivvies share, 6 Nov 2026) */
     var vids = files.filter(function (f) { return /^video\//.test(f.type); }), pics = files.filter(function (f) { return /^image\//.test(f.type); });
+    /* A FACEBOOK REEL SHARED IN (v3.06, 13 Dec 2026, Mike: "click share on Facebook, pick Recovery Misfits, pick
+       either share as a post or share as a reel"). A caption box, then Spin or post. Facebook's own player plays
+       it either way. The words Facebook sends along with the link are left out; the caption is theirs to write. */
+    var fbIn = !files.length && meta.how !== "post" ? (shared.words.match(/https:\/\/(?:[a-z0-9-]+\.)?(?:facebook\.com|fb\.watch)\/[^\s<>"']+/i) || [])[0] : "";
+    if (fbIn) {
+      shared.fb = fbIn; shared.cap = "";
+      $("mbody").dataset.t = "{}"; $("mbody").dataset.uid = "";
+      $("mbody").innerHTML = '<p style="margin:0 0 4px;font:400 26px \'RM Head\',Impact,sans-serif">Share it on the Porch</p>' +
+        '<p style="display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--muted);font-size:15px"><i aria-hidden="true" style="flex:none;width:28px;height:28px;border-radius:50%;background:#1877f2;color:#fff;display:grid;place-items:center;font:800 18px/1 Arial,sans-serif">f</i>A Facebook reel. It plays in Facebook\'s own player.</p>' +
+        '<label for="shincap" style="display:block;margin:0 0 6px;color:var(--muted);font-size:14px">Caption (optional)</label>' +
+        '<textarea id="shincap" maxlength="500" rows="3" placeholder="Say something about it" style="display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:12px;resize:none;border-radius:12px;border:1px solid var(--fline);background:var(--field);color:var(--cream);font:16px/1.4 Arial,sans-serif"></textarea>' +
+        '<button type="button" data-shin="fbspin">Share as a Spin</button>' +
+        '<button type="button" data-shin="post">Share as a post</button>' +
+        '<button type="button" data-close style="color:var(--muted)">Cancel</button>';
+      return open("menu");
+    }
     var canSpin = files.length > 0, canPost = pics.length > 0 || (!files.length && shared.words);
     if (!canSpin && !canPost) return toast("That didn't come through. Try sharing it again.");
     if (meta.how === "post" && canPost) return useShared("post");      /* from a "Share to the Porch" button on our own pages */
@@ -7787,6 +7803,10 @@ html.kb .ch-bar{padding-bottom:8px}
   function useShared(how) {
     var s = shared; if (!s) return;
     shared = null;
+    if (s.fb) {      /* a Facebook reel: a Spin goes straight up; a post opens ready to Share, caption first, link under it */
+      if (how === "fbspin") return gate(function () { if (window.PorchSpins && window.PorchSpins.shareFb) window.PorchSpins.shareFb(s.fb, s.cap); });
+      s.words = (s.cap ? s.cap + "\n" : "") + s.fb;
+    }
     if (how === "spin") { if (window.PorchSpins) window.PorchSpins.startWith(s.files); return; }
     var pics = s.files.filter(function (f) { return /^image\//.test(f.type); });
     gate(function () {
@@ -7977,7 +7997,7 @@ html.kb .ch-bar{padding-bottom:8px}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=82" defer></script>
+<script src="/feed/spins/spins.js?v=83" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
