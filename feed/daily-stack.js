@@ -269,7 +269,7 @@
   }
 
   /* ---- reading over the Porch: a prayer, the absolute, First Things, Francis ---- */
-  function readOver(it) {
+  function overParts(it) {
     var t = it.t, html = "", src = "", info = "";
     if (it.kind === "absolute") {
       var a = D.todayAbsolute(); t = "Absolute of the Day";
@@ -285,6 +285,10 @@
       html = '<div class="dspray">' + (it.text || []).map(function (l) { return l ? "<span>" + esc(l) + "</span>" : '<span class="gap"></span>'; }).join("") + '</div>';
       src = it.src || "";
     }
+    return { t: t, html: html, src: src, info: info };
+  }
+  function readOver(it) {
+    var o = overParts(it), t = o.t, html = o.html, src = o.src, info = o.info;
     document.getElementById("dsrTitle").textContent = t;
     document.getElementById("dsrBody").innerHTML = html;
     var s = document.getElementById("dsrSrc");
@@ -512,6 +516,18 @@
     if (dragged) { e.preventDefault(); return; }       /* the end of a mouse drag is not a tap */
     var id = c.getAttribute("data-ds-id"), it = D.byId(id);
     markOpened(id);
+    /* v3.31 (14 Dec 2026, Mike: "skip that second step ... open up the reading right away"): ON A COMPUTER a card
+       opens its reading in the middle column, where the feed is (feed/porch.html, RMDeskRead). No talk sheet
+       first. AA's and Hazelden's open on their own sites in a new tab. The phone is unchanged below. */
+    var DR = window.RMDeskRead;
+    if (DR && DR.on()) {
+      e.preventDefault();
+      var dh = D.HREF[id];
+      if (opensOver(it)) { var op = overParts(it); DR.inline(id, op.t, op.html, op.src, op.info); }
+      else if (dh && dh.ext) { DR.close(); window.open(dh.href, "_blank", "noopener"); }
+      else if (dh) DR.page(id, dh.href, it.t);
+      setTimeout(paint, 400); return;
+    }
     /* v270: the three daily readings open their talk sheet right here (dark since v275); "Open link" inside it opens the reading */
     if (TALKS[id]) { e.preventDefault(); doReflect(id); setTimeout(paint, 400); return; }
     if (opensOver(it)) { e.preventDefault(); readOver(it); setTimeout(paint, 400); return; }

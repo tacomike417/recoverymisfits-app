@@ -1902,6 +1902,21 @@ html.kb .ch-bar{padding-bottom:8px}
   #chrome #rm-topbar{left:var(--side)}
   .ft-top .ticons{right:calc(var(--side) + 74px)}
   .ver{right:var(--side)}
+  /* v3.31: a reading open in the middle column. The feed steps aside; the Daily Stack is the strip over it. */
+  html.on-reading #main>*:not(#dstack):not(#deskread){display:none!important}
+  html.on-reading #main #dstack:not([hidden]){display:block!important;margin:0 0 6px}
+  #main #dstack .dscard.dsnow{outline:2px solid #e6b13c;outline-offset:-2px}
+  #deskread{position:relative;margin-top:8px}
+  #deskread[hidden]{display:none}
+  #deskread iframe{display:block;width:100%;height:1200px;border:0;background:transparent}
+  #deskread .drx{position:absolute;right:14px;top:14px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid #4a4231;background:rgba(20,19,17,.9);color:#f4f0e5;font:700 16px/1 "RM Inter",Inter,system-ui,sans-serif;cursor:pointer}
+  #deskread .drx:hover{border-color:#e6b13c;color:#e6b13c}
+  #deskread .drpanel{padding:clamp(22px,2.4vw,44px) clamp(20px,3vw,60px);border:1px solid #3a342a;border-radius:16px;background:#141311 url("/assets/porch/grain.jpg") repeat;color:#f4f0e5;--ink:#e8e1d2;zoom:1.25}
+  #deskread .drpanel h3{margin:0 0 14px;font:800 24px "RM Barlow","Barlow Condensed",Impact,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#f4f0e5}
+  #deskread .dsabs,#deskread .dsevl,#deskread .dsevc{color:#e6b13c}
+  #deskread .dsask,#deskread .dsevx{color:#f4f0e5}
+  #deskread .dsbody,#deskread .dsevq li,#deskread .dspray span{color:#e8e1d2}
+  #deskread .fine{margin:16px 0 0;color:#bdb5a7;font-size:13px}
   /* v3.27: Your Corner and Find Us On in the right column */
   .dc-c{display:flex;flex-direction:column;gap:10px}
   .dc-card{display:flex;align-items:center;gap:12px;min-width:0;padding:11px 12px;border-radius:12px;background:#17150f;border:1px solid #4a4231;color:#f4f0e5;text-decoration:none}
@@ -1980,7 +1995,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.30</span>
+  <span class="ver" id="ver">v3.31</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -7094,6 +7109,7 @@ html.kb .ch-bar{padding-bottom:8px}
   var deskMQ = window.matchMedia("(min-width:1024px)");
   function deskOn() { return deskMQ.matches; }
   var DESK_HOMES = [["dstack", "dl-stack"], ["newrail", "dr-new"], ["bob", "dr-bob"]];
+  var deskReading = null, deskReadTick = null;               /* v3.31: the reading open in the middle column, if any */
   function deskRail() {
     /* the sobriety counter is nav.js's brass rail. It sizes itself to whatever box it is in, so on a computer
        it simply moves into the left column. nav.js builds a fresh one now and then (the day count changes,
@@ -7107,7 +7123,8 @@ html.kb .ch-bar{padding-bottom:8px}
     var on = deskOn();
     DESK_HOMES.forEach(function (h) {
       var el = $(h[0]), slot = $(h[1]), mark = $(h[0] + "-home"); if (!el || !slot || !mark) return;
-      if (on) { if (el.parentNode !== slot) slot.appendChild(el); }
+      var here = on && !(deskReading && h[0] === "dstack");   /* v3.31: a reading is open = the stack is the strip over it */
+      if (here) { if (el.parentNode !== slot) slot.appendChild(el); }
       else if (el.parentNode === slot) mark.parentNode.insertBefore(el, mark.nextSibling);
     });
     deskRail();
@@ -7177,6 +7194,89 @@ html.kb .ch-bar{padding-bottom:8px}
     box.hidden = false;
   }
   var deskReady = false;
+  /* A READING OPENS IN THE MIDDLE (v3.31, 14 Dec 2026, Mike: "open up the reading right away ... fit our readings
+     in there where the feed would be ... instead of like the reels at the top, we have the daily stack at the top").
+     ON A COMPUTER ONLY. A Daily Stack card no longer opens the talk sheet or a phone-wide page: the feed steps
+     aside, the Daily Stack becomes the strip of cards where the Spins were, and the reading sits under it at the
+     feed's width. Our own pages (How It Works, On Awakening, Another Day Sober, the meme) are shown as they are,
+     without their own top bar and bottom bar and with bigger type; a prayer, the Absolute and First Things,
+     Francis are drawn right here. AA's and Hazelden's still open on their own sites, in a new tab.
+     WAYS OUT: Porch or Groups in the left menu, any tab over the strip, or the X on the reading.
+     feed/daily-stack.js calls window.RMDeskRead; the phone never does. */
+  function deskReadBox() {
+    var b = $("deskread");
+    if (!b) { b = document.createElement("div"); b.id = "deskread"; b.hidden = true; $("main").appendChild(b); }
+    return b;
+  }
+  function deskReadMark() {
+    document.querySelectorAll("#dstack .dscard.dsnow").forEach(function (c) { c.classList.remove("dsnow"); });
+    if (!deskReading) return;
+    var c = document.querySelector('#dstack .dscard[data-ds-id="' + deskReading + '"]'); if (!c) return;
+    c.classList.add("dsnow");
+    var sc = c.parentNode; if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = Math.max(0, c.offsetLeft - sc.offsetLeft - (sc.clientWidth - c.offsetWidth) / 2);
+  }
+  function deskReadFrame(f) {
+    var d; try { d = f.contentDocument; } catch (e) { return; }
+    if (!d || !d.head) return;
+    /* a link inside the reading that leads back to the Porch closes the reading instead of nesting a Porch */
+    try { if (/^\/(feed\/porch|index|join)?(\.html)?\/?$/.test(f.contentWindow.location.pathname)) return deskReadClose(); } catch (e) {}
+    var z = Math.max(1, Math.min(1.45, f.clientWidth / 630));
+    var st = d.createElement("style");
+    st.textContent = "#rm-topbar,#rm-bottom-nav,.back,#rm-org-line,#rm-ops-line,.tailroom{display:none!important}" +
+      "html,body{background:transparent!important}html{overflow:hidden!important}" +
+      ".sheet,.wrap{max-width:none!important;width:auto!important;margin-left:2px!important;margin-right:2px!important}" +
+      "main{max-width:none!important;zoom:" + z + "}";
+    d.head.appendChild(st);
+    var fit = function () { try { var h = f.contentDocument.documentElement.scrollHeight + 20; if (Math.abs(h - f.offsetHeight) > 4) f.style.height = h + "px"; } catch (e) {} };
+    fit(); clearInterval(deskReadTick); deskReadTick = setInterval(fit, 600);
+  }
+  function deskReadOpen(id, build) {
+    if (!deskOn()) return false;
+    deskReading = id;
+    document.documentElement.classList.add("on-reading");
+    var b = deskReadBox(); clearInterval(deskReadTick);
+    b.innerHTML = '<button type="button" class="drx" data-deskread-x aria-label="Close the reading">&#10005;</button>';
+    build(b); b.hidden = false;
+    deskPlace(); deskReadMark();
+    window.scrollTo({ top: 0 });
+    return true;
+  }
+  function deskReadClose() {
+    if (!deskReading) return;
+    deskReading = null; clearInterval(deskReadTick);
+    document.documentElement.classList.remove("on-reading");
+    var b = $("deskread"); if (b) { b.hidden = true; b.innerHTML = ""; }
+    deskPlace(); deskReadMark();
+  }
+  window.RMDeskRead = {
+    on: deskOn,
+    page: function (id, href, title) {
+      return deskReadOpen(id, function (b) {
+        var f = document.createElement("iframe"); f.title = title || "Today\u2019s reading";
+        f.addEventListener("load", function () { deskReadFrame(f); });
+        f.src = href; b.appendChild(f);
+      });
+    },
+    inline: function (id, title, html, src, info) {
+      return deskReadOpen(id, function (b) {
+        var d = document.createElement("div"); d.className = "drpanel";
+        d.innerHTML = "<h3></h3><div class=\"drbody\"></div><p class=\"fine drsrc\"></p><p class=\"fine drinfo\"></p>";
+        d.querySelector("h3").textContent = title || "";
+        d.querySelector(".drbody").innerHTML = html || "";          /* built by daily-stack.js from our own words, already escaped there */
+        var s = d.querySelector(".drsrc"); s.textContent = src || ""; s.hidden = !src;
+        var i = d.querySelector(".drinfo"); i.textContent = info || ""; i.hidden = !info;
+        b.appendChild(d);
+      });
+    },
+    close: deskReadClose
+  };
+  document.addEventListener("click", function (e) {
+    if (!deskReading || !e.target.closest) return;
+    if (e.target.closest("[data-deskread-x],#ftabs [data-tab],#ftabs .tspin,[data-dl],[data-spins],[data-g],[data-u]")) deskReadClose();
+  }, true);
+  try { new MutationObserver(function () { if (deskReading) deskReadMark(); }).observe($("dstack"), { childList: true, subtree: true }); } catch (e) {}
+  try { deskMQ.addEventListener("change", function () { if (!deskOn()) deskReadClose(); }); } catch (e) {}
+
   /* YOUR CORNER (v3.27): the same numbers Today shows, off the one ladder in /corner.js (window.RMCorner).
      The Survival Pile door only when the pile is switched on (data/survival-pile.json "live"). */
   var deskPile = null, deskCornerTries = 0;
@@ -8455,7 +8555,7 @@ html.kb .ch-bar{padding-bottom:8px}
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
 <script src="/assets/stack-data.js?v=274" defer></script>
-<script src="/feed/daily-stack.js?v=271" defer></script>
+<script src="/feed/daily-stack.js?v=272" defer></script>
 <script src="/corner.js" defer></script>   <!-- v3.27: the milestone ladder for Your Corner on a computer (draws nothing here) -->
 </body>
 </html>

@@ -95,7 +95,7 @@ window.RM_HELP = {
       s: ["iPhone: open the site in Safari. Tap the Share button. Tap \"Add to Home Screen\". Tap \"Add\".", "Android: open the site in Chrome. Tap the three dots at the top right. Tap \"Add to Home screen\". Tap \"Install\"."],
       n: "It installs as a web based app. It is free.", k: "install download app home screen icon" },
     { g: "start", q: "Can I use the Porch on a computer?",
-      s: ["Yes. Open recoverymisfits.org on a computer.", "The menu is down the left side.", "The shares are in the middle.", "Survival Pile, Listen, Fun and Tools are in the left menu too.", "Your Corner, new folks, the meme of the day and your groups are on the right."],
+      s: ["Yes. Open recoverymisfits.org on a computer.", "The menu is down the left side.", "The shares are in the middle.", "Survival Pile, Listen, Fun and Tools are in the left menu too.", "Click a Daily Stack card and the reading opens in the middle. Click \"Porch\" to go back to the shares.", "Your Corner, new folks, the meme of the day and your groups are on the right."],
       n: "On a computer there is no bottom bar. \"Share something\" on the left is the gold \"+\".", k: "computer laptop desktop big screen monitor wide" },
     { g: "start", q: "What are the buttons at the bottom?",
       s: ["\"Porch\" is where people share. Your daily stack is at the top of it.", "\"Pile\" is your Survival Pile cards.", "The gold \"+\" is how you share something.", "\"Invite\" shows a code a friend can scan.", "\"You\" is your menu."],
