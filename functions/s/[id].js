@@ -32,7 +32,7 @@ async function card(id) {
     });
     if (!r.ok) return null;
     const j = await r.json();
-    return j && (j.video_guid || j.locked) ? j : null;
+    return j && (j.video_guid || j.locked || j.fb) ? j : null;
   } catch (_) { return null; }
 }
 
@@ -42,12 +42,108 @@ export async function onRequestGet({ params, request }) {
   const c = /^[0-9a-f-]{36}$/.test(id) ? await card(id) : null;
   /* MEMBERS ONLY (1 Oct 2026): the maker's profile is Members only, so nothing about
      the Spin is handed out; signed-in members get a button into the Porch */
-  const html = c && c.locked ? locked(id, url.origin) : page(c, id, url.origin);
+  /* a Facebook reel Spin (13 Dec 2026): no video of ours, so its own small page: the reel's picture, and Facebook's
+     player after a tap. Only handed over when the maker's profile is Public (porch_spin_card decides). */
+  const dim = c && c.fb && /^https:\/\//.test(String(c.thumb_url || '')) ? await picSize(String(c.thumb_url)) : null;
+  const html = c && c.locked ? locked(id, url.origin) : c && c.fb ? fbPage(c, id, url.origin, dim) : page(c, id, url.origin);
   const s = c;
   return new Response(html, {
     status: s ? 200 : 404,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': s ? 'public, max-age=60' : 'no-store' },
   });
+}
+
+/* how big a picture is, read from the start of the file (JPEG, PNG, WebP). Facebook often leaves the picture off the
+   first time a link is shared unless the page gives the size up front. Same as functions/p/[id].js. */
+async function picSize(url) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch(url, { headers: { Range: 'bytes=0-131071' }, signal: ctl.signal });
+    const b = new Uint8Array(await r.arrayBuffer()); clearTimeout(t);
+    if (!r.ok || b.length < 30) return null;
+    const be16 = (i) => (b[i] << 8) | b[i + 1], le16 = (i) => b[i] | (b[i + 1] << 8), le24 = (i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+    if (b[0] === 0x89 && b[1] === 0x50) return { w: (be16(16) << 16) | be16(18), h: (be16(20) << 16) | be16(22) };
+    if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) {
+      const k = String.fromCharCode(b[12], b[13], b[14], b[15]);
+      if (k === 'VP8X') return { w: le24(24) + 1, h: le24(27) + 1 };
+      if (k === 'VP8 ') return { w: le16(26) & 0x3fff, h: le16(28) & 0x3fff };
+      if (k === 'VP8L') { const n = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24); return { w: (n & 0x3fff) + 1, h: ((n >> 14) & 0x3fff) + 1 }; }
+      return null;
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: be16(i + 7), h: be16(i + 5) };
+        if (m === 0xff || m === 0x01 || (m >= 0xd0 && m <= 0xd9)) { i += 2; continue; }
+        i += 2 + be16(i + 2);
+      }
+    }
+    return null;
+  } catch (_) { return null; }
+}
+
+function fbPage(s, id, origin, dim) {
+  const handle = String(s.handle || 'misfit');
+  const title = `@${handle} on Recovery Misfits`;
+  const cap = s.caption ? String(s.caption).replace(/\s+/g, ' ').trim() : '';
+  const desc = cap ? (cap.length > 150 ? cap.slice(0, 147) + '…' : cap) : 'A Sober Spin from the Recovery Misfits Porch. Good people between meetings.';
+  const image = /^https:\/\//.test(String(s.thumb_url || '')) ? String(s.thumb_url) : '';
+  const thumb = image || origin + '/icon-512.png';
+  const link = origin + '/s/' + id;
+  const porch = '/feed/porch.html?spin=' + encodeURIComponent(id);
+  const fbid = String(s.fb_id || '').replace(/\D/g, '');
+  const player = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent('https://www.facebook.com/reel/' + fbid) + '&show_text=false&autoplay=true&allowfullscreen=true';
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#11110f">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.json">
+<meta property="og:site_name" content="Recovery Misfits">
+<meta property="og:type" content="article">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(link)}">
+<meta property="og:image" content="${esc(thumb)}">
+<meta property="og:image:secure_url" content="${esc(thumb)}">
+${image && dim && dim.w > 0 && dim.h > 0 ? `<meta property="og:image:width" content="${dim.w}"><meta property="og:image:height" content="${dim.h}">` : !image ? '<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">' : ''}
+<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(thumb)}">
+${LOCK_CSS}
+<style>
+.fbw{max-width:420px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));text-align:center}
+.fbt{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;color:#e0bd6a;font:400 20px/1 "RM Head",Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
+.fbt img{width:30px;height:30px;border-radius:8px}
+.fbb{position:relative;width:100%;aspect-ratio:9/16;max-height:66vh;margin:0 auto;border-radius:14px;overflow:hidden;background:#000}
+.fbb img,.fbb iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.fbb button{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.55);cursor:pointer}
+.fbb button:after{content:"";position:absolute;left:32px;top:24px;border-left:26px solid #fff;border-top:17px solid transparent;border-bottom:17px solid transparent}
+.fbn{margin:12px 0 4px;font:800 16px Arial,sans-serif}.fbc{margin:0;color:#ddd2b8;font:15px/1.4 Arial,sans-serif}
+.fbw .go{max-width:none}
+</style>
+</head><body><div class="fbw">
+  <a class="fbt" href="/index.html?today=1"><img src="/icon-192.png" alt="">Sober Spins</a>
+  <div class="fbb" id="fbb">${image ? `<img src="${esc(image)}" alt="">` : ''}<button type="button" id="fbp" aria-label="Play this reel"></button></div>
+  <p class="fbn">@${esc(handle)}</p>
+  ${cap ? `<p class="fbc">${esc(cap)}</p>` : ''}
+  <a class="go" id="go" href="/account.html?next=feed">Join free</a>
+  <a class="alt" id="alt" href="/account.html?signin=1">I have an account</a>
+</div>
+<script>
+document.getElementById('fbp').onclick = function () {
+  var f = document.createElement('iframe'); f.src = ${JSON.stringify(player)};
+  f.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share'; f.allowFullscreen = true; f.title = 'Facebook reel'; f.scrolling = 'no';
+  var b = document.getElementById('fbb'); b.innerHTML = ''; b.appendChild(f);
+};
+try { var a = JSON.parse(localStorage.getItem('rm_account_v1') || 'null');
+  if (a && a.name) { var g = document.getElementById('go'); g.href = ${JSON.stringify(porch)}; g.textContent = 'More Spins on the Porch'; document.getElementById('alt').hidden = true; } } catch (e) {}
+</script></body></html>`;
 }
 
 function locked(id, origin) {
