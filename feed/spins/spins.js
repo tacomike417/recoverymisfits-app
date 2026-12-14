@@ -162,6 +162,10 @@
 .sp{position:fixed;inset:0;background:#000;color:#fff}
 .sp-list{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .sp-list::-webkit-scrollbar{display:none}
+/* ON A COMPUTER (v3.32, 14 Dec 2026, Mike: "aspect ratio gets weird"): the player is one phone-shaped column in the
+   middle of the screen, so the name, the caption and the Love / Talk / Share buttons sit ON the video instead of
+   out at the far corners of a big monitor. Phones are unchanged. */
+@media (min-width:1024px){.sp-list{left:calc(50% - min(100vw,100vh * 9 / 16) / 2);right:auto;width:min(100vw,calc(100vh * 9 / 16))}}
 .sp-item{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
 /* THE VIDEO KEEPS ITS OWN SHAPE (1 Oct 2026, Mike: "does it look stretched"): some
    phones ignore object-fit on video and stretch it to fill the screen, so the box

@@ -1917,6 +1917,14 @@ html.kb .ch-bar{padding-bottom:8px}
   #deskread .dsask,#deskread .dsevx{color:#f4f0e5}
   #deskread .dsbody,#deskread .dsevq li,#deskread .dspray span{color:#e8e1d2}
   #deskread .fine{margin:16px 0 0;color:#bdb5a7;font-size:13px}
+  /* v3.32: (1) the side columns STAY PUT while the feed scrolls. They were meant to from v3.24, but body's
+     overflow-x:hidden made body its own scroll box, and "sticky" inside a box that never scrolls does nothing:
+     the columns rode up with the page and left two empty strips. clip hides the same sideways overflow without
+     making a scroll box. (2) A tall Facebook reel in a post keeps its real 9:16 shape before you press play.
+     At full feed width it was squashed to nearly square and the picture was cropped. */
+  body{overflow-x:clip!important;overflow-y:visible!important}
+  .lp.yt.tall{background:#000}
+  .lp.yt.tall .yt-play,.lp.yt.tall iframe{width:min(100%,calc(70vh * 9 / 16));margin-left:auto;margin-right:auto}
   /* v3.27: Your Corner and Find Us On in the right column */
   .dc-c{display:flex;flex-direction:column;gap:10px}
   .dc-card{display:flex;align-items:center;gap:12px;min-width:0;padding:11px 12px;border-radius:12px;background:#17150f;border:1px solid #4a4231;color:#f4f0e5;text-decoration:none}
@@ -1995,7 +2003,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.31</span>
+  <span class="ver" id="ver">v3.32</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -6690,6 +6698,14 @@ html.kb .ch-bar{padding-bottom:8px}
   }
 
   var fbNow = null;      /* stops the Facebook reel that is playing in a post, so only one plays at a time */
+  /* v3.32: opening the Spins player stops a reel that is playing in a post. On a phone the post scrolls out of
+     sight and stops itself; on a computer it stayed on screen behind the player and both had sound. */
+  try { new MutationObserver(function (ms) {
+    if (!fbNow) return;
+    for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
+      var nd = ms[i].addedNodes[j]; if (nd.nodeType === 1 && nd.classList && nd.classList.contains("sp")) { fbNow(); return; }
+    }
+  }).observe(document.body, { childList: true }); } catch (e) {}
   /* a YouTube card's play button: first in line, so nothing else on the post takes the tap */
   document.addEventListener("click", function (e) {
     var fbb = e.target.closest && e.target.closest("[data-fb]");
@@ -8550,7 +8566,7 @@ html.kb .ch-bar{padding-bottom:8px}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=90" defer></script>
+<script src="/feed/spins/spins.js?v=91" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
