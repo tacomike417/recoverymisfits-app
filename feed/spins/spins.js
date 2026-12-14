@@ -178,7 +178,8 @@
 .sp-fbplay{position:relative;display:grid;justify-items:center;gap:10px;padding:10px;border:0;background:none;color:#fff;font:700 15px -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.8);cursor:pointer}
 .sp-fbplay i{width:88px;height:88px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;display:grid;place-items:center}
 .sp-fbplay svg{width:42px;height:42px;fill:#fff;margin-left:6px}
-.sp-fbx iframe{position:absolute;left:0;top:calc(60px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#000}
+.sp-fbv{position:absolute;left:50%;top:calc(60px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#000;line-height:0}
+.sp-fbx>iframe{position:absolute;left:0;top:calc(60px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 240px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#000}
 .sp-item.fbon .sp-fbplay,.sp-item.fbon .sp-fbx>img,.sp-item.fbon .sp-shade{display:none}
 .sp-fbfrom{display:inline-block;margin:2px 0 4px;padding:4px 10px;border-radius:999px;background:#1877f2;color:#fff;font:700 12px -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-decoration:none;text-shadow:none}
 .sp-shade{position:absolute;inset:auto 0 0 0;height:48%;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
@@ -544,15 +545,65 @@
         <button type="button" data-sp-more aria-label="More">${MORE}</button>
       </div></section>`;
   }
-  function fbPlay(item, l) {
-    const box = item.querySelector('.sp-fbx'); if (!box || box.querySelector('iframe')) return;
+  /* FACEBOOK'S PLAYER, RUN BY OUR SOUND PILL (v3.08, 13 Dec 2026, Mike: "turn the Facebook Reels sound on
+     automatically and let ours determine if it's on or off"). Facebook's own script (sdk.js) hands back a handle
+     on its player: mute, unmute, play, and a shout when the reel ends, so it loops like a Spin. The script only
+     loads when somebody taps play on a Facebook reel. If it doesn't load, or never hands the player back, the
+     plain Facebook player goes in instead (it plays, but its sound is Facebook's own button). */
+  let fbSdk = null, fbN = 0;
+  const fbWait = new Map(), fbPlayers = new WeakMap();
+  function loadFbSdk() {
+    if (fbSdk) return fbSdk;
+    fbSdk = new Promise((res, rej) => {
+      const ready = () => { try { window.FB.Event.subscribe('xfbml.ready', (msg) => { if (msg && msg.type === 'video') { const cb = fbWait.get(msg.id); if (cb) cb(msg.instance); } }); res(window.FB); } catch (e) { rej(e); } };
+      if (window.FB && window.FB.XFBML) return ready();
+      const prev = window.fbAsyncInit;
+      window.fbAsyncInit = function () { try { if (prev) prev(); window.FB.init({ xfbml: false, version: 'v21.0' }); } catch (_) {} ready(); };
+      if (!document.getElementById('fb-root')) { const r = document.createElement('div'); r.id = 'fb-root'; document.body.appendChild(r); }
+      const sc = document.createElement('script'); sc.src = 'https://connect.facebook.net/en_US/sdk.js'; sc.async = true; sc.crossOrigin = 'anonymous';
+      sc.onerror = () => rej(new Error('sdk'));
+      document.head.appendChild(sc);
+      setTimeout(() => rej(new Error('slow')), 7000);
+    });
+    fbSdk.catch(() => { fbSdk = null; });
+    return fbSdk;
+  }
+  const fbSound = (inst) => { try { if (soundOn) { inst.unmute(); inst.setVolume(1); } else inst.mute(); } catch (_) {} };
+  function fbPlain(item, l) {
+    const box = item.querySelector('.sp-fbx'); if (!box || !item.classList.contains('fbon') || box.querySelector('iframe')) return;
     const f = document.createElement('iframe');
     f.src = 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(fbLink(l)) + '&show_text=false&autoplay=true&allowfullscreen=true';
     f.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share'; f.allowFullscreen = true; f.title = 'Facebook reel'; f.scrolling = 'no';
-    box.appendChild(f); item.classList.add('fbon');
-    countView(l, item);
+    box.appendChild(f);
   }
-  function fbStop(item) { const f = item.querySelector('.sp-fbx iframe'); if (f) f.remove(); item.classList.remove('fbon'); }
+  async function fbPlay(item, l) {
+    const box = item.querySelector('.sp-fbx'); if (!box || item.classList.contains('fbon')) return;
+    item.classList.add('fbon');
+    countView(l, item);
+    let F; try { F = await loadFbSdk(); } catch (_) { return fbPlain(item, l); }
+    if (!item.classList.contains('fbon')) return;                    /* swiped away while it loaded */
+    /* as wide as fits with the whole reel showing between the top bar and the caption */
+    const bandH = Math.max(260, item.clientHeight - 240), w = Math.max(220, Math.min(item.clientWidth, Math.floor(bandH * 9 / 16)));
+    const id = 'spfb' + (++fbN);
+    const wrap = document.createElement('div'); wrap.className = 'sp-fbv'; wrap.style.width = w + 'px';
+    wrap.innerHTML = `<div class="fb-video" id="${id}" data-href="${esc(fbLink(l))}" data-width="${w}" data-allowfullscreen="true" data-autoplay="true" data-show-text="false"></div>`;
+    box.appendChild(wrap);
+    const t = setTimeout(() => { fbWait.delete(id); if (!wrap.querySelector('iframe')) { wrap.remove(); fbPlain(item, l); } }, 8000);
+    fbWait.set(id, (inst) => {
+      clearTimeout(t); fbWait.delete(id);
+      if (!item.classList.contains('fbon')) return;
+      fbPlayers.set(item, inst);
+      fbSound(inst);
+      try { inst.play(); } catch (_) {}
+      try { inst.subscribe('finishedPlaying', () => { try { inst.seek(0); inst.play(); countView(l, item); } catch (_) {} }); } catch (_) {}
+    });
+    try { F.XFBML.parse(wrap); } catch (_) { clearTimeout(t); fbWait.delete(id); wrap.remove(); fbPlain(item, l); }
+  }
+  function fbStop(item) {
+    const p = fbPlayers.get(item); if (p) { try { p.pause(); } catch (_) {} fbPlayers.delete(item); }
+    item.querySelectorAll('.sp-fbx iframe, .sp-fbv').forEach((x) => x.remove());
+    item.classList.remove('fbon');
+  }
 
   async function loadMarks(list) {
     /* each count loads on its own, so one that fails can't blank the others */
@@ -673,6 +724,7 @@
     if (e.target.closest('[data-sp-snd]')) {
       soundOn = !soundOn; saveSound(); paintSound();
       const cur = sp.querySelector(`[data-sp-item="${current()}"]`), lc = spList[current()];
+      if (cur && fbPlayers.get(cur)) fbSound(fbPlayers.get(cur));      /* a Facebook reel: our pill runs Facebook's sound */
       if (cur && cur.querySelector('video')) { const v = cur.querySelector('video'); if (lc && lc.muted && soundOn) say('No sound on this one.'); v.muted = !soundOn || !!(lc && lc.muted); if (v.paused && !cur.classList.contains('paused')) v.play().catch(() => {}); }
       return;
     }
