@@ -1516,6 +1516,11 @@ html.kb .ctools{display:none}
 .lp.yt .yt-play i:after{content:"";position:absolute;left:27px;top:14px;border-left:18px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent}
 .lp.yt iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
 .lp.yt.tall iframe{aspect-ratio:9/16;max-height:70vh}
+.lp.fb .fbp{position:relative;display:grid;place-items:center;background:#000;line-height:0;overflow:hidden}
+.lp.fb .fbpv{max-width:100%;line-height:0}
+.lp.fb .fbcov{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;cursor:pointer}
+.lp.fb .fbp.paused .fbcov{background:rgba(0,0,0,.28)}
+.lp.fb .fbp.paused .fbcov:after{content:"";position:absolute;left:50%;top:50%;margin:-16px 0 0 -11px;border-left:28px solid #fff;border-top:16px solid transparent;border-bottom:16px solid transparent}
 #clp .lp{margin:10px 0 0}
 .lp small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .lp b{display:block;margin-top:2px;font-size:15px;line-height:1.3}
@@ -1825,7 +1830,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.16</span>
+  <span class="ver" id="ver">v3.17</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -6464,15 +6469,47 @@ html.kb .ch-bar{padding-bottom:8px}
     open("menu");
   }
 
+  var fbNow = null;      /* stops the Facebook reel that is playing in a post, so only one plays at a time */
   /* a YouTube card's play button: first in line, so nothing else on the post takes the tap */
   document.addEventListener("click", function (e) {
     var fbb = e.target.closest && e.target.closest("[data-fb]");
     if (fbb) {      /* a Facebook reel card: Facebook's own player, in the post */
       e.preventDefault(); e.stopPropagation();
-      var ff = document.createElement("iframe");
-      ff.src = "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent("https://www.facebook.com/reel/" + fbb.dataset.fb) + "&show_text=false&autoplay=true&allowfullscreen=true";
-      ff.allow = "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"; ff.allowFullscreen = true; ff.title = "Facebook reel"; ff.scrolling = "no";
-      fbb.replaceWith(ff); return;
+      /* v3.17 (13 Dec 2026, Mike: "it doesn't auto start the sound"): the same player the Spins use, so the
+         sound comes on with the tap. A clear cover sits on it: a tap pauses or plays, and nothing on the player
+         throws anybody over to Facebook (the bar under it still opens the reel there). It plays again when it
+         ends, stops when it scrolls off the screen, and one reel plays at a time. If that player won't load,
+         Facebook's plain one goes in (it plays, but its sound is Facebook's own button). */
+      var href = "https://www.facebook.com/reel/" + fbb.dataset.fb;
+      var box = document.createElement("div"); box.className = "fbp";
+      box.style.minHeight = (fbb.clientHeight || 300) + "px";
+      var w = Math.max(200, Math.min(fbb.clientWidth || 320, Math.floor(window.innerHeight * 0.7 * 9 / 16)));
+      var plain = function () {
+        var ff = document.createElement("iframe");
+        ff.src = "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(href) + "&show_text=false&autoplay=true&allowfullscreen=true";
+        ff.allow = "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"; ff.allowFullscreen = true; ff.title = "Facebook reel"; ff.scrolling = "no";
+        if (box.parentNode) box.replaceWith(ff);
+      };
+      fbb.replaceWith(box);
+      if (!window.PorchSpins || !window.PorchSpins.fbInline) { plain(); return; }
+      window.PorchSpins.fbInline(box, href, w).then(function (r) {
+        if (!box.isConnected) { try { r.inst.pause(); } catch (_) {} return; }
+        var inst = r.inst, on = true;
+        box.style.minHeight = "";
+        if (fbNow && fbNow !== stop) fbNow();
+        function stop() { on = false; box.classList.add("paused"); try { inst.pause(); } catch (_) {} }
+        function go() { on = true; box.classList.remove("paused"); if (fbNow && fbNow !== stop) fbNow(); fbNow = stop; try { inst.unmute(); inst.setVolume(1); inst.play(); } catch (_) {} }
+        var cov = document.createElement("button"); cov.type = "button"; cov.className = "fbcov"; cov.setAttribute("aria-label", "Pause or play this reel");
+        cov.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); if (on) stop(); else go(); });
+        box.appendChild(cov);
+        go();
+        try { inst.subscribe("finishedPlaying", function () { if (on) { try { inst.seek(0); inst.play(); } catch (_) {} } }); } catch (_) {}
+        if (window.IntersectionObserver) new IntersectionObserver(function (en, io) {
+          if (!box.isConnected) { io.disconnect(); return; }
+          if (!en[0].isIntersecting && on) stop();
+        }).observe(box);
+      }, plain);
+      return;
     }
     var ytb = e.target.closest && e.target.closest("[data-yt]"); if (!ytb) return;
     e.preventDefault(); e.stopPropagation();
@@ -8057,7 +8094,7 @@ html.kb .ch-bar{padding-bottom:8px}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=88" defer></script>
+<script src="/feed/spins/spins.js?v=89" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>

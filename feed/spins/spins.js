@@ -619,6 +619,22 @@
     });
     try { F.XFBML.parse(wrap); } catch (_) { clearTimeout(t); fbWait.delete(id); wrap.remove(); item.classList.remove('fbfull'); fbPlain(item, l); }
   }
+  /* A FACEBOOK REEL INSIDE A POST (v3.17, 13 Dec 2026, Mike: "when I shared the reel as a post, it doesn't auto
+     start the sound"). The post used Facebook's plain player, which a phone always starts silent and which we
+     can't reach. This hands the Porch the same player the Spins use, so the Porch can turn its sound on and run
+     it. Gives back the player and its box, or fails so the plain player can go in instead. */
+  async function fbInline(host, href, w) {
+    const F = await loadFbSdk();
+    const id = 'spfb' + (++fbN);
+    const wrap = document.createElement('div'); wrap.className = 'fbpv'; wrap.style.width = w + 'px';
+    wrap.innerHTML = `<div class="fb-video" id="${id}" data-href="${esc(href)}" data-width="${w}" data-allowfullscreen="true" data-autoplay="true" data-show-text="false"></div>`;
+    host.appendChild(wrap);
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => { fbWait.delete(id); wrap.remove(); rej(new Error('slow')); }, 8000);
+      fbWait.set(id, (inst) => { clearTimeout(t); fbWait.delete(id); res({ inst, wrap }); });
+      try { F.XFBML.parse(wrap); } catch (e) { clearTimeout(t); fbWait.delete(id); wrap.remove(); rej(e); }
+    });
+  }
   function fbStop(item) {
     const p = fbPlayers.get(item); if (p) { try { p.pause(); } catch (_) {} fbPlayers.delete(item); }
     item.querySelectorAll('.sp-fbx iframe, .sp-fbv, .sp-fbcover').forEach((x) => x.remove());
@@ -1311,5 +1327,5 @@
     refreshRows();
   }
 
-  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin };
+  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
 })();
