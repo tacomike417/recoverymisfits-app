@@ -16,6 +16,9 @@
 // up today and at what time, and how many each account has left. The Ohio Peer Supporter ones go up on
 // Facebook and Instagram at the same time.
 //
+// HOUSE LIKES AND COMMENTS (14 Dec 2026, Mike: "a line in your morning email saying how many likes and comments
+// went out"). What porch-house-buzz did in the last 24 hours, whether it is paused, and if Claude is answering.
+//
 // The cron job calls this every hour; it only sends in the 5 AM New York hour, once a day
 // (daily_left_log). That way daylight saving never moves it.
 //
@@ -85,6 +88,24 @@ async function houseSchedule(sb: any, today: string) {
   } catch { return null; }
 }
 
+async function houseBuzz(sb: any) {
+  try {
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const [{ data: cfg }, { data: log }] = await Promise.all([
+      sb.from("porch_house_buzz").select("paused, likes_per_day, comments_per_day").eq("id", 1).maybeSingle(),
+      sb.from("porch_house_buzz_log").select("kind, how, body, handle").gte("at", since),
+    ]);
+    const rows = (log || []) as any[];
+    const likes = rows.filter((r) => r.kind === "like").length, comments = rows.filter((r) => r.kind === "comment");
+    const byClaude = comments.filter((r) => r.how === "claude");
+    const samples = byClaude.slice(0, 3).map((r) => `    ${r.handle}: "${r.body}"`);
+    return `HOUSE LIKES AND COMMENTS (last 24 hours)\n` +
+      (cfg && cfg.paused ? `  PAUSED\n` : "") +
+      `  ${plural(likes, "like")}, ${plural(comments.length, "comment")} (${byClaude.length} written by Claude)\n` +
+      (samples.length ? `  Some of Claude's:\n${samples.join("\n")}\n` : "");
+  } catch { return `HOUSE LIKES AND COMMENTS\n  couldn't read it today\n`; }
+}
+
 Deno.serve(async (req) => {
   const u = new URL(req.url);
   const check = u.searchParams.has("check"), test = u.searchParams.has("test");
@@ -97,7 +118,7 @@ Deno.serve(async (req) => {
     if (done) return say({ ok: true, skipped: "today's email already went out" });
   }
 
-  const [memes, reels, house] = await Promise.all([rmMemes(day), ipReels(), houseSchedule(sb, day)]);
+  const [memes, reels, house, buzz] = await Promise.all([rmMemes(day), ipReels(), houseSchedule(sb, day), houseBuzz(sb)]);
 
   const rmMemeLine = memes === null ? "couldn't count today" : memes.left === 0 ? "0 new ones left. It's repeating old ones. MAKE MORE."
     : `${memes.left} new ones left (one a day, then it starts repeating old ones)`;
@@ -126,7 +147,7 @@ Deno.serve(async (req) => {
     `OHIO PEER SUPPORTER\n` +
     `  Memes: none set up\n` +
     `  Reels: none set up\n\n` +
-    houseText;
+    houseText + "\n" + buzz;
   const subject = `What's left: ${memes ? memes.left : "?"} RM memes, ${reels ? reels.left : "?"} IP reels` + (low.length ? " (running low)" : "");
 
   if (check) return say({ ok: true, mode: "check", day, subject, text, to: Deno.env.get("REPORT_TO") ? "set" : "NOT SET" });
