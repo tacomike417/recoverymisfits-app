@@ -1111,7 +1111,9 @@
     /* v3.29 (14 Dec 2026, Mike: "there should be no more today page ... get rid of that today page and
        put the survival pile there"). The Today tab is the Survival Pile now. The word under it is
        "Pile" because five words have to fit across a phone. */
-    { href: "/survival-pile.html", label: "Pile", icon: ICONS.pile },
+    /* v3.47 (15 Dec 2026, Mike: "take the survival pile out of there and put the today back in there").
+       Today is back on the bar. It lives at /today.html (the front page at / is the public one now). */
+    { href: "/today.html", label: "Today", icon: ICONS.today },
     /* 6 Oct 2026 (Mike: "I keep hitting that share button to get to account ... that's just
        how social media has it"). The bar is five now: Today, Porch, +, Invite, You.
        LISTEN, FUN AND TOOLS MOVED TO THE TODAY PAGE ("More on the shelf", under the stack).
@@ -1509,7 +1511,8 @@
   const cur0 = declared || file;
   /* v3.29: Today is gone. Those pages, and every reading that said it belongs to Today
      (data-rm-nav="index.html"), are opened from the Porch now, so the Porch is the tab that lights. */
-  const cur = (MOVED[cur0] || cur0 === "index.html") ? "feed/porch.html" : cur0;
+  /* v3.47: Today is back, so all of those light the Today tab again. */
+  const cur = (MOVED[cur0] || cur0 === "index.html" || cur0 === "today.html") ? "today.html" : cur0;
 
   items.forEach((it) => {
     const a = document.createElement("a");

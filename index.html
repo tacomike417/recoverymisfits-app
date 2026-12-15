@@ -12,6 +12,10 @@
   try {
     var acct = null; try { acct = JSON.parse(localStorage.getItem("rm_account_v1") || "null"); } catch (e2) {}
     if (!acct || !acct.name) return;
+    /* v3.47 (15 Dec 2026): Today is back. The first page of a visit is still the Porch. Once you are in,
+       a link "home" on a phone goes to Today (/today.html), the way it did before v3.29. */
+    var wide = false; try { wide = window.matchMedia("(min-width:1024px)").matches; } catch (e3) {}
+    if (sessionStorage.getItem("rm_in") && !wide) { location.replace("/today.html"); return; }
     sessionStorage.setItem("rm_in", "1");
     sessionStorage.setItem("rm_ref0", document.referrer || "");
     location.replace("/feed/porch.html" + location.search + location.hash);

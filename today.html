@@ -1,0 +1,2797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+/* TODAY IS BACK (v3.47, 15 Dec 2026, Mike: "take the survival pile out of there and put the today back
+   in there and have the today page just how it was before the update"). This is the Today page exactly
+   as it was before v3.29, at its own address, because recoverymisfits.org/ is the public front page now
+   (v3.35) and that stays. Members only, same as the rest of the app: nobody signed in goes to the front
+   page. On a computer the Porch has all of this in its side columns, so a computer goes to the Porch. */
+(function () {
+  try {
+    var acct = null; try { acct = JSON.parse(localStorage.getItem("rm_account_v1") || "null"); } catch (e2) {}
+    if (!acct || !acct.name) { location.replace("/"); return; }
+    var wide = false; try { wide = window.matchMedia("(min-width:1024px)").matches; } catch (e3) {}
+    if (wide) location.replace("/feed/porch.html");
+  } catch (e) {}
+})();
+</script>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recovery Misfits &mdash; Another Day Sober and the Daily Readings</title>
+<meta name="theme-color" content="#11110f">
+<meta name="description" content="Recovery Misfits — today's reading, your daily stack, the prayers and the Big Book in one place. Free, no sign-up, one day at a time.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Recovery Misfits &mdash; Another Day Sober">
+<meta property="og:description" content="Recovery Misfits — today's reading, your daily stack, the prayers and the Big Book in one place. Free, no sign-up, one day at a time.">
+<meta property="og:url" content="https://recoverymisfits.org/">
+
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recovery Misfits">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+<style>html{background:#11110f}body{background:#11110f;color:#f1e7cf;margin:0}</style>
+
+<style>
+/* ===========================================================================
+   READINGS — built to the approved mockup, same family as TOOLS and LISTEN.
+
+   SCOPE: everything here lives between the top bar and the bottom nav.
+   topbar.js and nav.js are untouched, and so is the Sober Date strip.
+
+   THE ARTWORK IS THE MOCKUP'S OWN, cut out as transparent webp: the wordmark,
+   the taped note, the five row icons, the rules, the marginalia, the ink
+   drawing of the book -- and the torn sheet the feature card sits on.
+
+   THE SHEET HAD TO BE REBUILT rather than simply cut out. It is photographed
+   paper with words printed on it, and the words on this card are the day's
+   real reading, which changes every morning. So its ink was masked off and
+   the middle refilled with generated fibre, while a band around the rim was
+   kept exactly as photographed -- the torn edge is the whole character of
+   the thing and no algorithm invents that convincingly.
+
+   SIZES ARE MEASURED, NOT GUESSED. The mockup is 887px wide describing a
+   393px phone, so the scale is 0.4431 and the numbers below are measured
+   boxes times that.
+   ======================================================================== */
+
+@font-face{
+  font-family:"RM Hand";
+  src:url("assets/fonts/caveat-600.woff2") format("woff2");
+  font-weight:600;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"RM Display";
+  src:url("assets/fonts/oswald-600.woff2") format("woff2");
+  font-weight:600;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"RM Display Fallback";
+  src:url("assets/fonts/Anton-Regular.ttf") format("truetype");
+  font-weight:400;font-style:normal;font-display:swap;
+}
+/* ANTON, AS WOFF2, FOR THE RECOVERY BASICS PLATE.
+
+   The approved plate is lettered in Anton and Oswald is noticeably wider --
+   RECOVERY BASIC came out 40% longer than the artwork and the headline broke
+   onto two lines where the plate has one. The same file is already in here as
+   a 157KB .ttf that nothing downloads because it is only ever a fallback;
+   this is the identical face at 55KB, which is what it should have been. */
+@font-face{
+  font-family:"RM Slab";
+  src:url("assets/fonts/anton-400.woff2") format("woff2");
+  font-weight:400 900;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"RM Type";
+  src:url("assets/fonts/special-elite-400.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap;
+}
+
+:root{
+  --bg:#11110f;
+  --panel:#1b1b18;
+  --ivory:#f1e7cf;
+  --gold:#d8b45b;
+  --gold-lit:#f0d68a;
+  --muted:#b7b0a2;
+  --line:rgba(216,180,91,.38);
+  --ink:#1b1712;                 /* what is printed ON the torn sheet */
+  --radius:16px;
+  --touch:44px;
+  --shadow:0 12px 32px rgba(0,0,0,.35);
+  --display:"RM Display","RM Display Fallback","Arial Narrow",Impact,sans-serif;
+  --type:"RM Type","Courier New",Courier,monospace;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+*{box-sizing:border-box}
+html,body{background:var(--bg);margin:0}
+body{-webkit-font-smoothing:antialiased}
+
+main{
+  position:relative;z-index:1;
+  max-width:560px;margin:0 auto;
+  padding:14px 16px 26px;
+  color:var(--ivory);
+  font-family:var(--ui);
+  overflow-x:clip;               /* the sheet bleeds; nothing else may */
+}
+
+/* the same paper, grain and coffee rings the other two pages use */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.14;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:
+    radial-gradient(60% 40% at 12% 8%, rgba(216,180,91,.07), transparent 70%),
+    radial-gradient(45% 35% at 88% 22%, rgba(241,231,207,.05), transparent 70%),
+    radial-gradient(70% 45% at 50% 96%, rgba(216,180,91,.06), transparent 70%),
+    radial-gradient(circle at 70% 8%, transparent 42px, rgba(150,110,50,.15) 43px, rgba(150,110,50,.15) 48px, transparent 49px),
+    radial-gradient(circle at 14% 58%, transparent 30px, rgba(150,110,50,.10) 31px, rgba(150,110,50,.10) 34px, transparent 35px);
+}
+
+/* ---- masthead ---------------------------------------------------------- */
+.head{position:relative;padding:2px 0 0;min-height:120px}
+.head .mark{display:block;width:225px;height:auto;margin-left:-3px}
+.head .sub{
+  font-family:var(--type);font-size:12px;color:var(--ivory);
+  margin:6px 0 0;line-height:1.25;white-space:nowrap;
+}
+.head .rule{display:block;width:264px;height:auto;margin:0 0 0 6px}
+.head .note{position:absolute;top:2px;right:-2px;width:80px;height:auto;transform:rotate(2deg);pointer-events:none}
+.head .star{position:absolute;top:18px;right:92px;width:24px;pointer-events:none}
+
+/* ---- TODAY'S READING, on the torn sheet -------------------------------- */
+/* It bleeds past the page's padding the way it does in the mockup: the sheet
+   is a thing laid on the page, not a card laid out inside it. */
+.today{
+  position:relative;
+  margin:14px -10px 8px;
+  padding:26px 18px 22px 104px;
+  min-height:183px;
+  color:var(--ink);
+  background:url("assets/pages/r-sheet.webp") center / 100% 100% no-repeat;
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.45));
+}
+.today .bookart{
+  position:absolute;left:12px;top:44px;width:94px;height:auto;pointer-events:none;
+}
+.today .k{
+  font-family:var(--display);font-weight:600;
+  font-size:20px;letter-spacing:.3px;text-transform:uppercase;
+  color:var(--ink);margin:0;
+  /* WAS line-height:1, WHICH WAS FINE FOR TWO WORDS. It holds a real title
+     now, and the longest in the file is "Not Regretting the Past—Or Shutting
+     the Door on It" -- three lines on a narrow phone, and at 1.0 they touched.
+     balance keeps a wrapped title from leaving one word stranded. */
+  line-height:1.1;text-wrap:balance;
+}
+.today .krule{display:block;width:124px;height:3px;margin:5px 0 9px;
+  background:linear-gradient(90deg,#b98f33,#e0bd6a 60%,rgba(224,189,106,0));border-radius:2px}
+.today .date{
+  font-family:var(--ui);font-weight:700;font-size:11.5px;letter-spacing:2.1px;
+  text-transform:uppercase;color:#3a3129;margin:0 0 8px;
+}
+.today .quote{
+  font-family:var(--type);font-size:13px;line-height:1.45;color:var(--ink);
+  margin:0 0 12px;
+}
+/* THE DARK CAPSULE FROM THE MOCKUP. It is drawn 29px tall there; it is 44
+   here, because the brief's own floor for anything tappable is 44 and the
+   people opening this app are often not steady. */
+.today .open{
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  min-height:44px;padding:10px 26px;
+  border-radius:999px;border:1.5px solid #c2a052;
+  background:#14120e;
+  color:#f0e2c2;
+  font-family:var(--ui);font-weight:800;font-size:13.5px;letter-spacing:2px;
+  text-transform:uppercase;text-decoration:none;
+  box-shadow:0 2px 0 rgba(0,0,0,.3);
+}
+.today .open svg{width:20px;height:12px;stroke:var(--gold);fill:none;stroke-width:1.8}
+.today .m-small{
+  position:absolute;right:-4px;bottom:16px;width:58px;height:auto;pointer-events:none;
+}
+
+/* ---- YOUR DAILY STACK -------------------------------------------------- */
+.stackhead{margin:16px 0 2px}
+.stackhead img{display:block;width:227px;height:auto}
+.stackrule{display:block;width:207px;height:auto;margin:2px 0 13px 4px}
+/* THE PLAIN LINES (3 Oct 2026, the unclear list): one short sentence under a heading that
+   didn't say what was in it. */
+.plainnote{margin:-6px 4px 12px;font-family:var(--ui);font-size:13px;line-height:1.4;color:rgba(255,255,255,.55)}
+.corner-plain{margin:6px 2px 0}
+.today .tkick{font-family:var(--ui);font-weight:800;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:#6b4a14;margin:0 0 3px}
+.porchcard{position:relative;display:grid;grid-template-columns:54px 1fr;align-items:center;gap:8px 10px;margin:30px 0 0;padding:14px 14px 14px 10px;
+  border-radius:var(--radius);border:1px solid rgba(216,180,91,.42);text-decoration:none;
+  background:linear-gradient(180deg,rgba(216,180,91,.10),rgba(216,180,91,0) 60%),#1a1813}
+.porchcard:active{border-color:var(--gold)}
+.porchcard .pc-ico{display:grid;place-items:center;color:var(--gold)}
+.porchcard .pc-ico svg{width:38px;height:38px}
+.porchcard .pc-txt{border-left:1px solid rgba(216,180,91,.35);padding-left:12px;min-width:0}
+.porchcard .pc-k,.porchcard .pc-t,.porchcard .pc-w{display:block}
+.porchcard .pc-k{font-family:var(--display);font-weight:600;font-size:15px;line-height:1.1;letter-spacing:.4px;text-transform:uppercase;color:#f6efdd}
+.porchcard .pc-t{font-family:var(--ui);font-size:13.5px;line-height:1.35;color:var(--ivory);margin-top:4px}
+.porchcard .pc-w{font-family:var(--ui);font-weight:700;font-size:12.5px;color:var(--gold);margin-top:3px}
+.porchcard .pc-go{grid-column:1 / -1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border-radius:999px;
+  border:1.4px solid var(--gold);font-family:var(--ui);font-weight:800;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#f6efdd}
+.porchcard .pc-go svg{width:18px;height:10px;stroke:var(--gold);fill:none;stroke-width:1.8}
+
+.rows{display:grid;gap:11px;position:relative}
+.stack{display:grid;gap:11px;position:relative}
+/* A ROW TAKEN OFF THE STACK HAS TO ACTUALLY GO.
+   .row is display:grid, and an explicit display beats the browser's own
+   [hidden] rule -- so setting .hidden in JS marked the row hidden and left
+   it sitting on the page in full view. The attribute needs saying out loud
+   here or the whole editor does nothing visible. */
+.row[hidden]{display:none}
+
+/* AND EVERY OTHER ONE OF THEM. The rule above was written for .row and then
+   the same trap caught .grpbody (display:grid) and .words (display:block) --
+   the Prayers drawer rendered wide open because "hidden" quietly lost to an
+   explicit display. Said once here for anything that ever carries the
+   attribute, so the next block with a display on it is not a third bug. */
+[hidden]{display:none !important}
+
+.sheetbox.is-ask{padding-bottom:26px}
+.sheetnote.dim{color:rgba(255,255,255,.45)}
+.askrow{display:grid;gap:10px;margin-top:18px}
+.askgo,.asknot{
+  display:flex;align-items:center;justify-content:center;min-height:52px;
+  border-radius:var(--radius);font-size:16px;font-weight:700;
+  letter-spacing:.02em;text-decoration:none;cursor:pointer;
+}
+.askgo{background:var(--gold);color:#17130b;border:0}
+.asknot{background:transparent;color:rgba(255,255,255,.6);
+  border:1px solid rgba(255,255,255,.2);font-weight:600}
+
+.saynote{
+  margin:14px 0 0;padding:11px 13px;border-radius:var(--radius);
+  background:rgba(196,86,60,.14);border:1px solid rgba(196,86,60,.4);
+  color:#f0c9bd;font-size:14px;line-height:1.45;
+}
+.saynote.is-busy{
+  background:rgba(216,180,91,.1);border-color:rgba(216,180,91,.32);
+  color:rgba(255,255,255,.62);
+}
+
+.buildline{
+  margin:16px 2px 0;font-size:11px;letter-spacing:.04em;
+  color:rgba(255,255,255,.28);text-align:center;
+}
+.buildline b{font-weight:600;color:rgba(216,180,91,.55)}
+
+/* THE WHOLE ROW IS THE LINK. The mockup's OPEN pill is 21px tall, which is
+   half of what anything tappable is allowed to be -- so the pill stays the
+   size it is drawn and the ROW around it carries the tap, at 58px. Nobody
+   has to hit the small thing. */
+.row{
+  position:relative;display:grid;
+  grid-template-columns:54px 1fr auto;align-items:center;gap:8px;
+  min-height:56px;padding:7px 10px 7px 6px;
+  border-radius:var(--radius);
+  border:1px solid rgba(216,180,91,.3);
+  background:linear-gradient(180deg, rgba(241,231,207,.045), rgba(241,231,207,0) 50%), var(--panel);
+  box-shadow:var(--shadow);
+  text-decoration:none;color:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+.row::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.15;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23c)'/%3E%3C/svg%3E");
+}
+.row > *{position:relative;z-index:1}
+.row:active{border-color:var(--gold)}
+
+.row .ico{width:52px;height:auto;justify-self:center}
+.row .ico-app,.erow .ico-app{width:42px;height:42px;border-radius:10px;object-fit:cover}
+/* the hairline the mockup rules between the icon and the words */
+.row .txt{border-left:1px solid rgba(216,180,91,.35);padding-left:10px;min-width:0}
+/* SPANS, SO THEY MUST BE TOLD TO STACK. They are spans rather than a heading
+   and a paragraph because the whole row is one <a>, and a block-level
+   heading inside a link is not something every browser agrees about. */
+.row .t,.row .d{display:block}
+.row .t{
+  font-family:var(--display);font-weight:600;
+  font-size:14.5px;line-height:1.08;letter-spacing:.1px;text-transform:uppercase;
+  color:#f6efdd;margin:0;
+}
+.row .d{font-family:var(--ui);font-size:11px;line-height:1.25;color:var(--muted);margin:2px 0 0}
+
+/* ---- THE MEME OF THE DAY ROW ------------------------------------------
+   Same box as every other row, laid out differently: the picture and the
+   words are one link, the two share buttons sit to the right of it. The
+   buttons are 42px round -- drawn small, but a thumb lands on them first
+   time. */
+.row-meme{grid-template-columns:1fr auto;padding:6px 8px 6px 6px}
+.row-meme:active{border-color:rgba(216,180,91,.3)}
+.memego{
+  display:grid;grid-template-columns:54px 1fr;align-items:center;gap:8px;
+  min-width:0;color:inherit;text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.memethumb{
+  position:relative;display:grid;place-items:center;
+  width:52px;height:52px;justify-self:center;
+}
+.memethumb .ico{width:52px;height:auto}
+.memethumb img{
+  position:absolute;inset:0;width:52px;height:52px;object-fit:cover;
+  border-radius:9px;border:1.4px solid rgba(216,180,91,.55);background:#141412;
+}
+.memego:active .memethumb img{border-color:var(--gold)}
+.memeacts{display:flex;gap:7px;align-items:center}
+.memebtn{
+  display:grid;place-items:center;width:42px;height:42px;padding:0;
+  border-radius:50%;border:1.4px solid var(--gold);background:transparent;
+  color:#f0e2c2;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.memebtn:active{background:rgba(216,180,91,.18)}
+.memebtn[disabled]{opacity:.4}
+.memebtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9}
+/* What the buttons have to say ("Link copied", "Ready -- tap share again")
+   goes on its own line under the row rather than into a popup. */
+.memesay{
+  grid-column:1 / -1;margin:2px 4px 0;text-align:right;
+  font-family:var(--ui);font-size:11px;color:var(--muted);
+}
+.memesay.bad{color:#e2a08f}
+
+.pill{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:6px 11px;border-radius:999px;
+  border:1.4px solid var(--gold);background:transparent;
+  font-family:var(--ui);font-weight:800;font-size:11px;letter-spacing:1.2px;
+  color:#f0e2c2;text-transform:uppercase;white-space:nowrap;
+}
+.pill svg{width:15px;height:9px;stroke:var(--gold);fill:none;stroke-width:1.8}
+
+/* ---- THE EDIT PILL ------------------------------------------------------
+   The heading is a drawn image, so this sits beside it. 44px of tap target
+   even though the pill reads small -- it is the only way into the editor
+   and a thumb has to land on it first time. */
+.stackhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.editpill{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  min-height:44px;padding:0 14px;border-radius:999px;
+  border:1.4px solid var(--gold);background:transparent;
+  font-family:var(--ui);font-weight:800;font-size:11px;letter-spacing:1.2px;
+  color:#f0e2c2;text-transform:uppercase;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.editpill svg{width:14px;height:14px;stroke:var(--gold);fill:none;stroke-width:1.8}
+.editpill:active{background:rgba(216,180,91,.12)}
+
+/* ---- THE EDITOR ---------------------------------------------------------
+   Slides up over the list rather than being a page of its own, so the stack
+   is right underneath and a change is visible the moment it closes. Anchored
+   to the bottom because that is where a thumb already is.
+
+   THE PHONE'S BACK BUTTON CLOSES IT. Opening pushes a history entry and Back
+   pops it -- there is no on-screen back arrow anywhere in here on purpose.
+   Every way out (the X, the dimmed page behind it, Escape, Back) goes
+   through one closing path, so what is on screen and the history stack
+   cannot drift apart. */
+/* ABOVE THE BOTTOM NAV, WHICH IS THE WHOLE POINT.
+   nav.js pins the sober-date rail and the nav bar to the bottom of every
+   page at z-index 9999. This sheet was at 70, so the rail sat ON TOP of it
+   and covered the bottom ~186px -- which is exactly where "Not shown"
+   lives, so the one thing you open the editor to reach was the one thing
+   you could not get to.
+
+   10001 is the layer this app already uses for a modal (the share sheet),
+   so the editor sits where every other modal here sits. The dim then covers
+   the rail too, which is right: while the editor is open, the editor is the
+   screen. */
+.sheetwrap{position:fixed;inset:0;z-index:10001;display:flex;align-items:flex-end;justify-content:center}
+.sheetwrap[hidden]{display:none}
+.sheetdim{position:absolute;inset:0;background:rgba(0,0,0,.72)}
+.sheetbox{
+  position:relative;width:100%;max-width:520px;max-height:86vh;overflow:auto;
+  -webkit-overflow-scrolling:touch;
+  background:var(--panel);border:1px solid rgba(216,180,91,.34);
+  border-radius:18px 18px 0 0;
+  /* Room at the bottom for a thumb and the home bar, so the last row is
+     never the thing sitting under the edge of the screen. */
+  padding:14px 14px calc(26px + env(safe-area-inset-bottom));
+  box-shadow:0 -14px 46px rgba(0,0,0,.72);
+}
+.sheettop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.sheettop h2{
+  margin:0;font-family:var(--display);font-weight:600;font-size:17px;
+  letter-spacing:.3px;text-transform:uppercase;color:#f6efdd;
+}
+.sheetx{
+  width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(216,180,91,.34);background:transparent;
+  color:var(--muted);font-size:17px;line-height:1;cursor:pointer;
+}
+.sheetnote{
+  margin:0 0 12px;font-family:var(--ui);font-size:11.5px;line-height:1.5;color:var(--muted);
+}
+.sheetnote b{color:#e8d6a8;font-weight:800}
+.grouphead{
+  margin:14px 0 8px;font-family:var(--ui);font-weight:800;
+  font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold);
+}
+.editrows{display:grid;gap:9px}
+/* The same row the stack uses, minus the link. It has to LOOK like the thing
+   being edited or nobody connects the two. */
+.erow{
+  display:grid;grid-template-columns:44px 44px 1fr 44px;align-items:center;gap:8px;
+  min-height:72px;padding:8px 8px 8px 6px;border-radius:var(--radius);
+  border:1px solid rgba(216,180,91,.3);background:var(--panel2, rgba(241,231,207,.03));
+  /* The row slides to its new place rather than jumping. transform only --
+     it is the one thing a phone can move without repainting the row. */
+  will-change:transform;
+}
+.erow .ico{width:42px;height:auto;justify-self:center}
+
+/* ---- MOVING IT: ONE CIRCLE, NOT TWO -------------------------------------
+   There was an up AND a down stacked down the left edge, and together they
+   read as a block of furniture on every row rather than as two controls.
+   The down one was never earning its space: moving a reading down is the
+   same act as moving the one below it up, and that is the move people
+   actually reach for -- "I want this one first", not "I want this one
+   lower".
+
+   So: one circle per row on the left, one on the right. Filled gold means
+   move, outlined means on or off. Two shapes, two jobs, nothing stacked. */
+.movecol{
+  grid-column:1;display:flex;align-items:center;justify-content:center;
+}
+.mv{
+  width:44px;height:44px;border-radius:50%;flex:0 0 auto;
+  border:0;background:var(--gold);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 0 rgba(0,0,0,.35);
+  -webkit-tap-highlight-color:transparent;
+}
+.mv svg{width:22px;height:22px;stroke:#1a1408;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mv:active{transform:translateY(1px);box-shadow:none}
+/* IF YOU CAN SEE A GOLD CIRCLE, YOU CAN PRESS IT. Nothing else.
+
+   These were dimmed in place instead, on the theory that a missing button
+   leaves a hole. Wrong theory: a faded gold circle still reads as a button,
+   so every row became a puzzle about which of its two circles was the real
+   one. Now the top reading simply has no UP and the bottom one has no DOWN
+   -- there is nothing to work out, because there is nothing there.
+
+   visibility, not display: the space is held, so the rows stay the same
+   height and the list does not jump as things move. */
+.mv[disabled]{visibility:hidden}
+
+/* THE TITLE AND THE LINE UNDER IT. These are spans, so they have to be
+   told to stack -- without this they run together into one sentence
+   ("On AwakeningStart the day with intention") and the row stops looking
+   like the row it is editing. Same type as the stack itself, on purpose. */
+.erow .txt{
+  grid-column:3;min-width:0;
+  border-left:1px solid rgba(216,180,91,.35);padding-left:10px;
+}
+.erow .t,.erow .d{display:block}
+.erow .t{
+  font-family:var(--display);font-weight:600;
+  font-size:14px;line-height:1.1;letter-spacing:.1px;text-transform:uppercase;
+  color:#f6efdd;margin:0;
+}
+.erow .d{
+  font-family:var(--ui);font-size:11px;line-height:1.3;color:var(--muted);margin:3px 0 0;
+}
+.erow .toggle{grid-column:4}
+
+/* THE ROW THAT JUST MOVED SAYS SO. A short gold breath, so on a small
+   screen it is obvious WHICH one went where. */
+@keyframes rmNudge{
+  0%{box-shadow:0 0 0 0 rgba(216,180,91,.55)}
+  100%{box-shadow:0 0 0 14px rgba(216,180,91,0)}
+}
+.erow.justmoved{animation:rmNudge .5s ease-out}
+
+.toggle{
+  width:44px;height:44px;border-radius:50%;justify-self:center;
+  border:1.6px solid var(--gold);background:transparent;
+  color:#f0e2c2;font-size:23px;line-height:1;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.toggle:active{background:rgba(216,180,91,.14)}
+/* A set-aside reading has nowhere to move to, so it carries only the + */
+.erow.isoff{grid-template-columns:44px 1fr 44px;min-height:76px}
+.erow.isoff .txt{grid-column:2}
+.erow.isoff .toggle{grid-column:3}
+
+/* SOMEBODY WHO ASKED FOR LESS MOTION GETS LESS MOTION. */
+@media (prefers-reduced-motion: reduce){
+  .erow{transition:none !important}
+  .erow.justmoved{animation:none}
+}
+
+/* ---- A PRAYER IN THE STACK ----------------------------------------------
+   It is a button, not a link -- the words open here rather than somewhere
+   else -- so it has to be told to look like the rows either side of it. */
+.row-prayer{
+  width:100%;text-align:left;font:inherit;color:inherit;
+  border:1px solid rgba(216,180,91,.3);cursor:pointer;
+  grid-template-columns:54px 1fr auto;
+}
+/* The drawn mark, in the same gold line as everything else on the page. */
+.ico-drawn{
+  width:44px;height:44px;justify-self:center;
+  stroke:var(--gold);fill:none;stroke-width:1.8;opacity:.9;
+}
+
+/* ---- A PRAYER, ON ITS OWN -----------------------------------------------
+   Centered rather than anchored to the bottom like the editor is. The editor
+   is a thing you reach into and fiddle with, so it belongs under the thumb;
+   a prayer is a thing you read, so it belongs in the middle of the screen
+   where the eye already is. */
+.sheetwrap.is-light{align-items:center;padding:20px 14px}
+/* Darker behind a prayer than behind the editor. The editor wants the stack
+   still half-visible underneath so a change reads as a change; a prayer
+   wants the rest of the screen to get out of the way. */
+.sheetwrap.is-light .sheetdim{background:rgba(0,0,0,.88)}
+.sheetbox.is-pray{
+  border-radius:18px;
+  padding:16px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:0 18px 60px rgba(0,0,0,.76);
+  max-height:82vh;
+}
+.sheetbox.is-pray .sheettop h2{font-size:17px;line-height:1.25}
+
+/* Bigger and looser than the row ever allowed. This is the one place on the
+   page where somebody is meant to slow down. */
+.praywords{margin-top:6px}
+.praywords .ln{
+  display:block;font-family:var(--display);font-weight:400;
+  font-size:18px;line-height:1.62;color:#f4ecda;margin-bottom:11px;
+}
+.praywords .ln:last-child{margin-bottom:0}
+.praywords .gap{display:block;height:12px}
+.praysrc[hidden]{display:none}
+/* The (i) sits at the end of the credit line, and what it opens drops down
+   right under it, in the same small type -- a footnote, not a second page.
+   The circle is drawn at 20px but the button around it is 40px tall so a
+   thumb finds it. */
+.infobtn{
+  display:inline-grid;place-items:center;vertical-align:middle;
+  width:40px;height:40px;margin:-12px -10px -12px 0;padding:0;
+  border:0;background:transparent;cursor:pointer;
+  font:italic 700 12px/1 Georgia,"Times New Roman",serif;color:var(--gold);
+  -webkit-tap-highlight-color:transparent;
+}
+.infobtn::before{
+  content:"";position:absolute;width:19px;height:19px;border-radius:50%;
+  border:1.3px solid rgba(216,180,91,.7);
+}
+.infobtn{position:relative}
+.infobtn[aria-expanded="true"]::before{background:rgba(216,180,91,.18)}
+.prayinfo{
+  margin:8px 0 0;padding:11px 13px;border-radius:10px;
+  background:rgba(216,180,91,.08);border:1px solid rgba(216,180,91,.25);
+  font-family:var(--ui);font-size:13px;line-height:1.5;color:#e9dfc8;
+}
+.praysrc{
+  margin:16px 0 0;padding-top:11px;
+  border-top:1px solid rgba(216,180,91,.22);
+  font-family:var(--ui);font-size:10.5px;line-height:1.45;color:var(--muted);
+}
+
+/* ---- THE PRAYERS DRAWER IN THE PICKER ------------------------------------
+   Four prayers loose in "Not shown" would bury the readings somebody
+   actually took off, and it only gets worse as more are added. One row that
+   opens. */
+.grp{border:1px solid rgba(216,180,91,.3);border-radius:var(--radius);overflow:hidden}
+.grphead{
+  width:100%;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;
+  min-height:56px;padding:0 12px;border:0;background:transparent;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.grphead .gt{
+  font-family:var(--display);font-weight:600;font-size:15px;
+  text-transform:uppercase;color:#f6efdd;text-align:left;
+}
+.grphead .gn{
+  min-width:24px;height:24px;border-radius:999px;padding:0 7px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(216,180,91,.18);border:1px solid rgba(216,180,91,.4);
+  font-family:var(--ui);font-weight:800;font-size:11px;color:#f0e2c2;
+}
+.gchev{width:20px;height:20px;color:var(--gold);transition:transform .2s ease}
+.grp.open .gchev{transform:rotate(180deg)}
+.grpbody{display:grid;gap:9px;padding:0 9px 10px}
+
+.emptynote{
+  margin:0;padding:12px 4px;font-family:var(--ui);font-size:11.5px;
+  line-height:1.45;color:var(--muted);
+}
+
+/* ---- the Big Book ------------------------------------------------------ */
+/* IT IS NOT PART OF THE DAILY STACK AND SHOULD NOT LOOK LIKE IT.
+   The other five rows are today's reading -- a thing you do each morning.
+   The Big Book is the reference underneath all of them, and it was sitting
+   in the same gold as the dailies, in the same run, reading as the sixth
+   thing to do today. So: a rule and a gap above it to end the stack, and
+   the row itself in the deep blue rather than the panel brown. */
+.bigbook{margin:0;padding:0}
+.bigbook > summary{list-style:none;cursor:pointer}
+.bigbook > summary::-webkit-details-marker{display:none}
+
+.row-bb{
+  /* Deep navy, and the gradient keeps the same lit-from-above feel the other
+     rows have so it still belongs to the page. */
+  background:linear-gradient(180deg, rgba(150,190,255,.10), rgba(150,190,255,0) 55%), #14243c;
+  border-color:rgba(138,178,240,.34);
+}
+.row-bb .txt{border-left-color:rgba(138,178,240,.4)}
+.row-bb .d{color:#9fb4d4}
+.row-bb .pill{border-color:rgba(160,196,255,.62);color:#dbe8ff}
+.row-bb .pill svg{stroke:#a9c6ff}
+.row-bb:active{border-color:#8ab2f0}
+
+/* The chevron says which way this goes, and turns when it has gone. */
+.pill .chev{width:13px;height:13px;stroke-width:3;transition:transform .18s ease}
+.bigbook[open] .pill .chev{transform:rotate(180deg)}
+
+/* A HEADING, NOT A BUTTON. It used to be the <summary> and it was the only
+   way to reach the chapters; now the row above opens them and this just
+   names what appeared. */
+.chaphead{
+  margin:12px 4px 8px;
+  font-family:var(--ui);font-weight:800;font-size:11.5px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--gold);
+}
+
+.chapters{margin:-2px 0 0;padding:0}
+.links{display:flex;flex-wrap:wrap;gap:7px;padding:2px 4px 10px}
+.chapters .links{display:flex;flex-wrap:wrap;gap:7px;padding:2px 4px 10px}
+.links a{
+  flex:1 1 auto;min-height:var(--touch);
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:9px 12px;border-radius:999px;
+  border:1px solid rgba(216,180,91,.3);background:rgba(241,231,207,.04);
+  font-family:var(--ui);font-size:12px;font-weight:700;color:var(--ivory);
+  text-decoration:none;text-align:center;
+}
+.links a:active{border-color:var(--gold)}
+/* ---- the evening review, inside the lightbox ---------------------------
+   The line first and largest, because that is the thing being sat with. The
+   questions are a short list under it, not a wall of them -- two is a thing
+   somebody actually answers at the end of a long day. */
+.evcount{
+  margin:8px 0 12px;font-family:var(--ui);font-size:10.5px;font-weight:800;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);opacity:.75;
+}
+/* v271 (Mike): set like the Absolute's word -- big, bold, gold, with room over it. */
+.evline{
+  margin:0;font-family:var(--display);font-weight:700;
+  font-size:clamp(23px, 7.4vw, 29px);line-height:1.12;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--gold);
+}
+.evqs{
+  margin:18px 0 0;padding:0;list-style:none;
+  display:grid;gap:11px;
+}
+.evqs li{
+  position:relative;padding-left:17px;
+  font-size:15px;line-height:1.55;color:rgba(255,255,255,.8);
+}
+.evqs li::before{
+  content:"";position:absolute;left:0;top:9px;
+  width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.75;
+}
+.evcloser{
+  margin:17px 0 2px;padding-top:13px;
+  border-top:1px solid rgba(216,180,91,.22);
+  font-size:15px;line-height:1.55;color:rgba(255,255,255,.62);font-style:italic;
+}
+
+/* ---- the absolute of the day, inside the lightbox -----------------------
+   One word, one question, and what to try today. The word carries it, so it
+   is set large and everything else stays out of its way. */
+.absname{
+  margin:2px 0 0;font-family:var(--display);font-weight:700;
+  /* UNSELFISHNESS is thirteen characters and cannot be broken. At 31px it
+     runs past the edge of the box on a 320px phone, so the word sets its own
+     size against the screen and only reaches 31px when there is room. */
+  font-size:clamp(24px, 8vw, 31px);line-height:1.05;letter-spacing:.5px;
+  text-transform:uppercase;color:var(--gold);
+}
+.absask{
+  margin:9px 0 0;font-family:var(--display);font-weight:400;font-style:italic;
+  font-size:17px;line-height:1.35;color:#f2e9d4;
+}
+.absbody{
+  margin:13px 0 0;font-size:15px;line-height:1.6;color:rgba(255,255,255,.72);
+}
+/* Four marks, today's one filled. It says "one of four, and this is where
+   you are" without a word of explanation or a number anybody has to read. */
+.absdots{
+  margin:18px 0 2px;display:flex;gap:7px;
+}
+.absdots i{
+  width:7px;height:7px;border-radius:50%;
+  border:1px solid rgba(216,180,91,.5);background:transparent;
+}
+.absdots i.on{background:var(--gold);border-color:var(--gold)}
+
+/* ---- the book shelf ----------------------------------------------------
+   Drawn as a shelf and set well clear of the stack, because the Big Book row
+   used to sit under the four dailies in the same shape and size and read as
+   a fifth thing you could add. Space above it does the real work here: the
+   gap is what says "this is a different kind of thing", long before anybody
+   reads the heading. */
+.shelf{margin:38px 0 0}
+.shelfhead{
+  font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--ivory);margin:0 0 3px 2px;
+}
+.shelfnote{
+  margin:0 2px 11px;font-size:13px;line-height:1.45;
+  color:rgba(255,255,255,.42);
+}
+.shelfbox{
+  border:1px solid rgba(216,180,91,.22);border-radius:var(--radius);
+  background:rgba(241,231,207,.022);
+  padding:11px 11px 4px;
+}
+/* Inside the shelf the chapter list is already indented by the box, so the
+   pills do not need their own side padding on top of it. */
+.shelfbox .links{padding-left:0;padding-right:0}
+.shelfbox .chaphead{margin-left:2px}
+
+/* ---- the notes in the margin -------------------------------------------
+   IN the margin, not on a card. They sat over the Big Book row's surface,
+   which made both of them harder to read and the row look smudged. They
+   belong in the strip of page beside the stack, where the mockup has them:
+   something scribbled next to the list rather than across it. */
+.m-progress{position:absolute;left:-15px;bottom:-4px;width:48px;opacity:.85;pointer-events:none;z-index:0}
+.m-belong{position:absolute;right:-13px;bottom:-10px;width:32px;opacity:.85;pointer-events:none;z-index:0}
+
+
+/* ---- MORE ON THE SHELF (6 Oct 2026) -------------------------------------
+   Listen, Fun and Tools came off the bottom bar to make room for + and You.
+   They live here now: three big tiles in a box, under the stack and above
+   the memes, one tap away the same as before. */
+.moredoors{margin:22px 0 0;padding:12px 12px 14px;border:1px solid rgba(216,180,91,.32);border-radius:16px;
+  background:linear-gradient(180deg,rgba(216,180,91,.07),rgba(0,0,0,.25))}
+.moredoors h2{margin:0 0 10px 2px;font:800 11px/1 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d8b45b}
+.moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.moretile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:92px;
+  border-radius:14px;border:1px solid rgba(216,180,91,.45);background:#15120c;color:#f1dfae;text-decoration:none;
+  font:800 14px/1 Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.moretile:active{border-color:#d8b45b;background:#1d1810}
+.moretile svg{width:34px;height:34px;color:#d8b45b}
+
+/* ---- MEME RAIL ----------------------------------------------------------
+   Today's meme and the nineteen days behind it, as a rail you drag sideways.
+   This spot used to be the speaker tapes. The memes took it because they are
+   the thing people actually react to -- "I love the memes" -- and the tapes
+   already have a whole screen on the Audio tab with all of them and the
+   player. Ten of 178 on the front page was a teaser for a page one tap away.
+
+   Built like the rail on the meme page and bled past the page's 16px gutter
+   on both sides, so the row is visibly cut off at the screen edge -- the
+   honest way to say "there is more this way" without an arrow nobody presses.
+
+   THUMBNAILS, NOT MEMES. 28KB each out of assets/memes/thumbs/ rather than
+   330KB each. EACH ONE IS A REAL LINK to that meme's own page, /meme/<id>/,
+   which opens on that meme -- so the phone's back button comes straight back
+   here, and a long-press "copy link" copies the right one.
+
+   IT IS NOT ON THE PAGE UNTIL THERE IS SOMETHING IN IT. If memes.json does
+   not load the section stays hidden and the page closes up around it.
+   --------------------------------------------------------------------- */
+.memes{margin:24px 0 0}
+/* ---- FIND US ON -------------------------------------------------------- */
+.soc-head{margin:22px 2px 9px}
+.social{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;align-items:center}
+.socbtn{display:block;border-radius:12px;-webkit-tap-highlight-color:transparent;
+  animation:socGlow 3.6s ease-in-out infinite}
+.socbtn + .socbtn{animation-delay:1.8s}
+.socbtn img{display:block;width:100%;height:auto}
+.socbtn:active{transform:scale(.97)}
+@keyframes socGlow{0%,100%{box-shadow:0 0 0 rgba(216,180,91,0)}
+  50%{box-shadow:0 0 14px rgba(216,180,91,.45)}}
+@media (prefers-reduced-motion:reduce){.socbtn{animation:none}}
+.memes[hidden]{display:none}
+.memehead{
+  display:flex;align-items:baseline;gap:9px;margin:0 2px 9px;
+}
+.memehead .k{
+  font-family:var(--display);font-weight:600;
+  font-size:15px;letter-spacing:1.1px;text-transform:uppercase;color:var(--ivory);
+}
+.memehead .all{
+  margin-left:auto;
+  font-family:var(--ui);font-weight:800;font-size:10px;letter-spacing:1.4px;
+  text-transform:uppercase;color:var(--gold);text-decoration:none;
+  white-space:nowrap;
+}
+.memehead .all:active{color:var(--gold-lit)}
+
+.memestrip{
+  display:flex;gap:10px;
+  overflow-x:auto;overflow-y:hidden;
+  /* scroll-padding, OR THE SNAP EATS THE GUTTER. The strip is bled 16px past
+     the page's edge and padded 16 back in; without this the browser snaps the
+     first chip to the padding box and scrolls the strip 16 to do it, so the
+     rail arrives already nudged sideways with the first thumbnail cut off at
+     the screen edge. */
+  scroll-snap-type:x proximity;
+  scroll-padding-left:16px;
+  -webkit-overflow-scrolling:touch;
+  margin:0 -16px;padding:2px 16px 4px;
+  scrollbar-width:none;
+}
+.memestrip::-webkit-scrollbar{display:none}
+
+.memechip{
+  flex:0 0 auto;width:118px;
+  display:block;text-decoration:none;
+  scroll-snap-align:start;-webkit-tap-highlight-color:transparent;
+}
+.memeshot{
+  display:block;width:118px;height:118px;border-radius:11px;overflow:hidden;
+  background:#141412;border:1.5px solid rgba(215,178,83,.26);
+}
+.memeshot img{width:100%;height:100%;object-fit:cover;display:block}
+.memechip.is-today .memeshot{border-color:var(--gold);box-shadow:0 0 0 2px rgba(215,178,83,.28)}
+.memechip:active .memeshot{border-color:var(--gold)}
+.memechip:focus-visible .memeshot{outline:2px solid var(--gold);outline-offset:2px}
+.memechip .d{
+  display:block;margin-top:6px;text-align:center;
+  font-family:var(--ui);font-weight:700;font-size:9.5px;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);
+}
+.memechip.is-today .d{color:var(--gold)}
+
+@media (max-width:359px){
+  .memechip,.memeshot{width:104px}
+  .memeshot{height:104px}
+  .memehead .k{font-size:13.5px}
+}
+
+/* ---- RECOVERY BASICS ----------------------------------------------------
+   The battered plate between the daily stack and Your Corner.
+
+   THE FRAME, THE SCREWS, THE TAPE, THE RED MARK AND THE BUTTON ARE CUT OUT
+   OF THE APPROVED ARTWORK. Not approximations of it -- the actual pixels,
+   harvested from reference/APPROVED-RECOVERY-BASICS-UI.png by
+   scripts/make_basics_art.py. CSS cannot make a screw with a cross slot and
+   the light coming off the dome, or gold bars with rust blooming through
+   them, or a sign panel with the paint chipped off it. Every attempt to do
+   that in gradients came out looking like a dashboard, which is the one
+   thing this card must never look like.
+
+   THE FRAME IS A NINE-SLICE, so the plate can be any height the copy needs
+   and the corners stay corners. Its middle is transparent and is never
+   drawn; the dark inside comes from the gradients below, with the grain and
+   scratch layers over them.
+
+   WHAT IS STILL LIVE HTML: the label, the counter, the seasonal stamp, the
+   title, the body, the footer note, and the button -- which is a real
+   <button> wearing the artwork, with its words underneath for anything that
+   reads the page aloud.
+   --------------------------------------------------------------------- */
+.rm-basic{
+  --b-cream:#eee4ce;
+  --b-gold:#d5a23b;
+  --b-display:"RM Slab","RM Display Fallback","RM Display",Impact,sans-serif;
+
+  position:relative;isolation:isolate;
+  width:100%;margin:26px 0 0;
+  color:var(--b-cream);
+  /* THE BLACK IS CUT FROM THE PLATE, not mixed in CSS. Three stacked
+     gradients were a good impression of battered metal and still read as a
+     gradient; this is a 96px patch of the artwork's own surface, mirrored
+     into a seamless tile with the large-scale drift flattened out of it so
+     the repeat never shows. The grain and scratch overlays came off at the
+     same time -- that wear is already in these pixels, and they were two
+     more files for something the surface already had. */
+  background:url("assets/basics/plate.webp") repeat;
+  background-size:96px;
+  /* The nine-slice. Widths are the source slices times the scale the card
+     ends up at on a phone -- thicken them and the gold bars get fat, thin
+     them and the rust disappears. */
+  border-style:solid;
+  border-width:8px 7px 7px 6px;
+  border-image:url("assets/basics/frame.webp") 46 36 38 32 round;
+  font-family:var(--ui);
+}
+.rm-basic[hidden]{display:none}
+
+/* The corners of a real plate are darker than the middle of it. One shadow
+   over the surface rather than another texture file. */
+.rm-basic::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  box-shadow:inset 0 0 26px 6px rgba(0,0,0,.72);
+}
+
+/* FOUR SCREWS, ONE FILE, TURNED DIFFERENT WAYS. They hold the plate to the
+   page and they are the first thing that reads as real. */
+.rm-basic .screw{
+  position:absolute;z-index:3;width:9px;height:9px;
+  background:url("assets/basics/screw.webp") center/contain no-repeat;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.8));
+}
+.rm-basic .screw.tl{top:-5px;left:-4px}
+.rm-basic .screw.tr{top:-5px;right:-4px;transform:rotate(34deg)}
+.rm-basic .screw.bl{bottom:-4px;left:-4px;transform:rotate(-27deg)}
+.rm-basic .screw.br{bottom:-4px;right:-4px;transform:rotate(61deg)}
+
+/* Taped to the top edge, hanging over the frame. */
+.rm-basic .tape{
+  position:absolute;z-index:4;top:-14px;left:50%;
+  width:76px;height:19px;margin-left:-32px;
+  background:url("assets/basics/tape.webp") center/100% 100% no-repeat;
+  transform:rotate(-1.5deg);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
+  pointer-events:none;
+}
+
+/* ---- the header row ---- */
+.rm-basic .topline{
+  position:relative;z-index:1;
+  display:flex;align-items:center;gap:6px;
+  padding:2px 6px 2px 48px;
+}
+.rm-basic .kicker{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+  font-family:var(--b-display);font-weight:400;font-size:10.5px;line-height:1;
+  letter-spacing:.6px;text-transform:uppercase;color:var(--b-cream);
+}
+.rm-basic .topline .hr{
+  flex:1 1 auto;height:1px;min-width:10px;
+  background:linear-gradient(90deg,rgba(207,158,59,.7),rgba(207,158,59,.12));
+}
+/* The cream hairline under the whole header, as drawn. */
+.rm-basic .headrule{
+  position:relative;z-index:1;height:1px;margin:0 2px;
+  background:linear-gradient(90deg,rgba(238,228,206,.5),rgba(238,228,206,.62) 70%,rgba(238,228,206,.18));
+}
+
+/* ---- the seasonal stamp ---- */
+.rm-basic .flag{
+  display:none;flex:0 0 auto;
+  padding:2px 5px 3px;border-radius:2px 4px 2px 3px;
+  background:#8f2e27;color:#f0dfc8;
+  border:1px solid rgba(255,220,186,.26);
+  font-family:var(--b-display);font-weight:400;font-size:8px;line-height:1;
+  letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;
+  transform:rotate(-1.5deg);box-shadow:0 2px 5px rgba(0,0,0,.45);
+}
+.rm-basic.is-seasonal .flag{display:inline-block}
+
+/* ---- mascot and copy ---- */
+.rm-basic .body{
+  position:relative;z-index:1;
+  display:block;padding:2px 8px 2px 52px;
+}
+/* THE MASCOT IS PINNED OVER THE TOP-LEFT CORNER, the same trick the coin
+   plays on the sober rail: it sits in front of the frame rather than inside
+   it, so the plate reads as something a badge was stuck onto.
+
+   IT IS ALSO OUT OF THE FLOW, which is what keeps the card short. In a grid
+   column it was the tallest thing here and set the height of the whole row
+   -- 54px of art holding open a row that only needed 35px of words.
+
+   It covers the top-left screw, and that is fine: a badge pinned over a
+   corner covers what is under it. The other three still show. */
+/* OFFSETS ARE MEASURED FROM THE PADDING BOX, not the outside of the card --
+   left:-10 with a 6px border only cleared the edge by four pixels, which
+   looked like the badge had slipped rather than been pinned over the corner.
+   These hang it about fourteen past the frame on both sides. */
+.rm-basic .mark{
+  position:absolute;z-index:5;left:-21px;top:-23px;
+  width:67px;height:auto;object-fit:contain;
+  filter:drop-shadow(2px 3px 2px rgba(0,0,0,.75));
+  pointer-events:none;
+}
+.rm-basic .copy{min-width:0}
+.rm-basic .t{
+  margin:0;color:var(--b-cream);
+  font-family:var(--b-display);font-weight:400;
+  font-size:clamp(15.5px,5.05vw,20px);line-height:.96;
+  letter-spacing:.2px;text-transform:uppercase;text-wrap:balance;
+  text-shadow:1px 1px 0 #080806,1px 2px 0 rgba(0,0,0,.5);
+}
+.rm-basic .d{
+  margin:3px 0 0;color:#e5ddce;
+  font-family:var(--ui);font-size:10.5px;font-weight:450;line-height:1.22;
+  text-wrap:pretty;
+}
+
+/* ---- footer ---- */
+/* THE RULE SITS ABOVE THE NOTE, not beside it. On the plate the hairline
+   runs across under the mascot and the stamped line hangs below it, with the
+   sign panel standing over both. */
+.rm-basic .foot{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:0 8px;padding:0 2px 1px 11px;
+}
+/* The stamped line is in the plate's own condensed face, not the UI one. In
+   the UI face it ran half again as long as the artwork's. */
+.rm-basic .foot .n{
+  display:block;color:#8f897d;white-space:nowrap;
+  font-family:var(--b-display);font-weight:400;
+  font-size:7.5px;letter-spacing:.4px;text-transform:uppercase;
+  line-height:1.15;
+}
+.rm-basic .foot .hr{
+  display:block;height:1px;margin:0 0 3px -7px;
+  background:linear-gradient(90deg,rgba(238,228,206,.5),rgba(238,228,206,.58) 62%,rgba(238,228,206,.07));
+}
+/* THE BUTTON IS THE ARTWORK'S OWN SIGN PANEL. Its words are printed on it,
+   so the live label underneath is for screen readers and for anybody who has
+   images turned off -- it is still a real button either way. */
+.rm-basic .again{
+  grid-row:1/3;grid-column:2;position:relative;
+  appearance:none;-webkit-appearance:none;border:0;padding:0;
+  width:86px;height:22px;
+  background:url("assets/basics/button.webp") center/100% 100% no-repeat;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  filter:drop-shadow(1px 2px 0 rgba(0,0,0,.55));
+}
+.rm-basic .again span{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+.rm-basic .again:active{transform:translate(1px,1px);filter:brightness(.94)}
+.rm-basic .again:focus-visible{outline:3px solid #fff0c3;outline-offset:2px}
+
+.rm-basic.is-changing .copy{animation:rmBasicSwap 180ms ease both}
+@keyframes rmBasicSwap{
+  0%{opacity:.2;transform:translateY(4px) rotate(.2deg)}
+  100%{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .rm-basic.is-changing .copy{animation:none}
+}
+
+/* Wider than a phone it stays a plate, not a feature card. */
+@media (min-width:430px){
+  .rm-basic{border-width:9px 8px 8px 7px}
+  .rm-basic .body{padding-left:60px}
+  .rm-basic .topline{padding-left:56px}
+  .rm-basic .mark{width:76px;left:-24px;top:-26px}
+  .rm-basic .kicker{font-size:11.5px}
+  .rm-basic .d{font-size:11.5px}
+  .rm-basic .again{width:94px;height:24px}
+}
+@media (max-width:359px){
+  .rm-basic{border-width:7px 6px 6px 5px}
+  .rm-basic .body{padding-left:45px}
+  .rm-basic .topline{padding-left:42px}
+  .rm-basic .mark{width:58px;left:-18px;top:-20px}
+  .rm-basic .kicker{font-size:9.5px;letter-spacing:.3px}
+  .rm-basic .t{font-size:clamp(14px,4.9vw,17px)}
+  .rm-basic .d{font-size:9.5px}
+  .rm-basic .foot .n{font-size:6.5px;letter-spacing:.1px}
+  .rm-basic .again{width:74px;height:19px}
+}
+/* ---- YOUR CORNER --------------------------------------------------------
+   The personal strip, under the shelf and above the sober rail, built to the
+   approved mockup.
+
+   THE MOCKUP IS A 426px PHONE, NOT A 393. It is 853px wide at 2x, which is a
+   Pro Max and not the 393 this page is designed against -- which is exactly
+   why the first build of this wrapped everywhere the mockup does not. So the
+   numbers here are the mockup's boxes times 393/426: card 358, icon column
+   62, the milestone number 106, the days-to-go column 138, the MAKE CARD
+   button 94, the share card's words 152. On a phone the size of the one the
+   mockup was drawn on, everything below has room to spare.
+   --------------------------------------------------------------------- */
+.corner{margin:36px 0 0;position:relative}
+
+/* The tear runs the full width of the screen, past the page's own gutter --
+   a torn edge that stops short of the sides is a rectangle. */
+.corner-tear{
+  display:block;width:100vw;height:auto;
+  margin:0 0 20px calc(50% - 50vw);
+  opacity:.95;
+}
+
+.corner-head{position:relative;padding-right:120px;margin-bottom:4px}
+/* THE WORDMARK IS A PICTURE, like READINGS at the top of this page and every
+   other heading on it. Anton with the ink worn off it -- live text in the
+   same face is clean and machine-cut next to the rest of the screen. */
+.corner-title{margin:0;line-height:0}
+.corner-mark{display:block;width:216px;max-width:100%;height:auto}
+.corner-rule{display:block;width:212px;max-width:100%;height:auto;margin:5px 0 0}
+
+/* Handwriting on a page: set at an angle, in caps the way the mockup letters
+   it, stepping down to the right. aria-hidden -- it is a mood, not
+   information, and a screen reader announcing it between a heading and a
+   milestone is noise. */
+.corner-note{
+  position:absolute;right:2px;top:-2px;margin:0;
+  font-family:"RM Hand","Bradley Hand","Segoe Script",cursive;
+  font-size:15px;line-height:1.16;letter-spacing:.4px;
+  text-transform:uppercase;
+  color:var(--ivory);opacity:.93;transform:rotate(-7deg);text-align:left;
+}
+.corner-star{
+  position:absolute;right:86px;top:40px;width:36px;height:36px;
+  fill:none;stroke:var(--gold);stroke-width:4;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.92;
+  transform:rotate(-9deg);
+}
+
+.corner-cards{display:grid;gap:11px;margin-top:14px}
+/* SIDE BY SIDE AT EVERY WIDTH. These two are a pair -- "3 of 5 opened" and
+   "13 earned" are the same kind of fact and belong on one line together.
+   They used to fall into a column under 360, which turned two small facts
+   into two more full-width cards and pushed the share card off the screen. */
+.corner-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.ccard{
+  position:relative;overflow:hidden;
+  display:grid;grid-template-columns:62px 1px 1fr;align-items:center;gap:0 11px;
+  min-height:var(--touch);padding:13px;
+  border-radius:14px;
+  border:1px solid rgba(184,132,39,.5);
+  background:rgba(31,31,27,.82);
+  text-decoration:none;color:var(--ivory);
+  font:inherit;text-align:left;-webkit-tap-highlight-color:transparent;
+  cursor:pointer;
+}
+/* The faint sweep of light across the cards in the mockup. Pointer-events off
+   so it never eats a tap. */
+.ccard::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(104deg,rgba(255,255,255,0) 38%,
+             rgba(255,255,255,.05) 47%,rgba(255,255,255,0) 56%);
+}
+.ccard:active{border-color:var(--gold)}
+.ccard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.ccard-ico{display:grid;place-items:center}
+.ccard-ico svg{width:100%;height:auto;max-height:58px;fill:none;
+  stroke:var(--gold);stroke-linecap:round;stroke-linejoin:round}
+.ccard-cut{align-self:stretch;background:rgba(216,180,91,.3);min-height:48px}
+.ccard-body{display:block;min-width:0}
+
+.ccard-k{
+  display:block;font-family:var(--display);font-weight:600;
+  font-size:14px;letter-spacing:1.1px;text-transform:uppercase;
+  color:var(--muted);
+}
+.ccard-big{
+  display:block;font-family:var(--display);font-weight:600;
+  font-size:25px;line-height:1.04;letter-spacing:.2px;
+  text-transform:uppercase;color:#fff;white-space:nowrap;
+}
+/* SET YOUR SOBER DATE is four words where 3,000 DAYS is two. It gets the
+   smaller size and permission to wrap, rather than running off the card. */
+.ccard-big.is-cta{font-size:17px;line-height:1.12;white-space:normal}
+.ccard-sub{
+  display:block;font-family:var(--ui);font-weight:700;
+  font-size:11px;letter-spacing:1.3px;text-transform:uppercase;
+  color:var(--muted);
+}
+
+/* ---- the milestone card ----
+   Number on the left, days-to-go and the bar on the right, as drawn. The
+   number takes exactly the width it needs and the bar column takes the rest:
+   a fixed 138 for the bar is right on the mockup's phone and nine pixels too
+   wide on a 393, which is enough to break "3,000 DAYS" onto two lines. */
+.ms-body{
+  display:grid;grid-template-columns:auto minmax(104px,1fr);column-gap:12px;
+  align-items:end;min-width:0;
+}
+.ms-body .ccard-k{grid-column:1/-1;margin-bottom:2px}
+.ms-body .ccard-big{align-self:center}
+.ms-right{display:block;min-width:0;padding-bottom:2px}
+/* UP / NEXT: once the card opens the Survival Pile, its label sits to the
+   LEFT of the number, two short lines right-aligned, together exactly as
+   tall as the number beside them (25px x 1.04 = two lines of 13px). */
+.ccard.is-up .ms-body{grid-template-columns:auto auto minmax(70px,1fr);column-gap:7px;align-items:center}
+.ccard.is-up .ms-body .ccard-k{grid-column:auto;margin:0;text-align:right;
+  font-size:12.5px;line-height:1.04;letter-spacing:.6px}
+.ccard.is-up .ms-right{align-self:end}
+/* YOUR SURVIVAL PILE: the card's name, across the top, so people know
+   what it is. Then UP NEXT and the milestone underneath, as before. */
+.ms-title{display:block;grid-column:1/-1;margin:0 0 5px;font-family:var(--display);font-weight:600;
+  font-size:15px;line-height:1;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+.ms-title[hidden]{display:none}
+/* THE FAN OF CARDS in place of the mountain -- three real cards, and a
+   little nudge every few seconds to say "tap me". */
+.pile-fan{position:relative;display:block;width:60px;height:56px;animation:pileNudge 5s ease-in-out infinite}
+.pile-fan img{position:absolute;left:50%;bottom:0;width:30px;height:42px;margin-left:-15px;border-radius:3px;
+  object-fit:cover;box-shadow:0 3px 7px rgba(0,0,0,.6);transform-origin:50% 90%}
+.pile-fan img:nth-child(1){transform:translateX(-7px) rotate(-20deg)}
+.pile-fan img:nth-child(2){transform:translateY(-4px) scale(1.08);z-index:2}   /* 222, up front */
+.pile-fan img:nth-child(3){transform:translateX(7px) rotate(20deg)}
+@keyframes pileNudge{0%,84%,100%{transform:none}88%{transform:rotate(-7deg) scale(1.07)}
+  92%{transform:rotate(6deg) scale(1.07)}96%{transform:none}}
+@media (prefers-reduced-motion:reduce){.pile-fan{animation:none}}
+.ccard.is-up .ms-right .ccard-sub{font-size:9.5px;letter-spacing:.3px;white-space:nowrap}
+@media (max-width:380px){
+  .ccard.is-up .ms-body{column-gap:5px}
+  .ccard.is-up .ms-right .ccard-sub{font-size:8px;letter-spacing:0}
+}
+@media (max-width:359px){
+  .ccard.is-up .ms-body{column-gap:5px;grid-template-columns:auto auto minmax(64px,1fr)}
+  .ccard.is-up .ms-body .ccard-k{font-size:11.4px;letter-spacing:.4px}
+  .ccard.is-up .ms-right .ccard-sub{font-size:8px;letter-spacing:.1px}
+}
+.ms-track{
+  display:block;height:12px;margin-top:8px;border-radius:7px;
+  background:rgba(238,230,213,.13);
+  box-shadow:inset 0 0 0 1px rgba(238,230,213,.09);
+  overflow:hidden;
+}
+.ms-track i{
+  display:block;height:100%;width:0;border-radius:7px;
+  background:linear-gradient(180deg,#f0cd72,#c79a33);
+  box-shadow:0 0 0 1px rgba(0,0,0,.25) inset;
+  transition:width .5s ease;
+}
+/* The whole right column steps under the number when SET YOUR SOBER DATE is
+   showing -- that headline needs two lines and there is nothing beside it
+   worth crowding. */
+.corner.is-locked .ms-body{grid-template-columns:1fr}
+.corner.is-locked .ms-right{margin-top:5px}
+
+/* ---- the halves ----
+   Icon left, rule, text right, as drawn. A half card is about 166px wide on a
+   393px phone, so the type steps down and the check dots come down to 13px:
+   five of them plus their gaps is 81px, which is what the text column
+   actually has. They are also allowed to wrap, because the dots are one per
+   row in YOUR stack and somebody who has added three prayers has eight. */
+.corner-pair .ccard{grid-template-columns:38px 1px 1fr;gap:0 9px;padding:13px 11px}
+.corner-pair .ccard-ico svg{max-height:36px}
+.corner-pair .ccard-cut{min-height:40px}
+.corner-pair .ccard-k{font-size:13px;letter-spacing:.5px;color:#fff}
+.corner-pair .ccard-sub{font-size:9px;letter-spacing:.5px;margin-top:3px}
+
+.cdots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.cdot{
+  width:13px;height:13px;border-radius:50%;
+  border:1.5px solid rgba(216,180,91,.55);
+  display:grid;place-items:center;
+  font-size:8px;font-weight:900;color:#12100b;line-height:1;
+}
+.cdot.on{background:var(--gold);border-color:var(--gold)}
+
+/* Their own coin, dropped in by corner.js, standing in for the drawing. The
+   rail at the bottom of this same screen has already loaded that exact file,
+   so it costs nothing and it turns a stock card into theirs. */
+.ccard-ico .coin-real{display:none;width:42px;height:42px;
+  filter:drop-shadow(0 4px 9px rgba(0,0,0,.55))}
+.ccard-ico.has-coin svg{display:none}
+.ccard-ico.has-coin .coin-real{display:block}
+
+/* ---- the share card ----
+   One row: mark, rule, the words, MAKE CARD -- and the handwritten note
+   hanging off the right edge. Everything is small because all four of them
+   have to hold that line; the mockup gives the button 94px and the words 152,
+   and every pixel the button takes past 94 comes out of the heading. */
+.ccard-share{
+  grid-template-columns:26px 1px 1fr auto;gap:0 8px;
+  padding:12px;padding-right:38px;
+}
+.ccard-share .ccard-ico svg{stroke:var(--ivory);max-height:28px;stroke-width:5}
+.ccard-share .ccard-k{color:#fff;font-size:12px;letter-spacing:.3px}
+/* A PLAIN SANS, not the typewriter face. In the mockup this line is set in
+   the same UI face as everything else; Special Elite is a good deal wider and
+   put the sentence onto two lines on its own. */
+.ccard-share .ccard-sub{
+  text-transform:none;letter-spacing:-.05px;font-weight:400;font-size:9px;
+  font-family:var(--ui);color:var(--muted);margin-top:3px;line-height:1.4;
+}
+.make{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:38px;padding:8px 7px;margin:0 0 0 4px;
+  border-radius:999px;border:1.4px solid var(--gold);
+  font-family:var(--ui);font-weight:800;font-size:9px;letter-spacing:.2px;
+  text-transform:uppercase;color:#f0e2c2;white-space:nowrap;
+}
+.make svg{width:12px;height:8px;stroke:var(--gold);fill:none;stroke-width:2}
+.carry{
+  position:absolute;right:3px;top:50%;margin:0;
+  transform:translateY(-50%) rotate(-8deg);
+  font-family:"RM Hand","Bradley Hand","Segoe Script",cursive;
+  font-size:9.5px;line-height:1.08;letter-spacing:.3px;text-transform:uppercase;
+  color:var(--ivory);opacity:.85;text-align:center;
+}
+
+/* SIGNED OUT. Every card still draws, and draws empty -- which is the point.
+   A 0 somebody can see is a reason to make an account; a hidden section is
+   not. Dimmed by the same amount the day counter dims. */
+.corner.is-locked .ms-track,
+.corner.is-locked .cdots,
+.corner.is-locked .ccard-sub{opacity:.55}
+
+/* Small phones. The pair stays side by side -- only the share card gives up
+   its one-line shape, because four things cannot share 320px. */
+@media (max-width:359px){
+  .corner-mark{width:186px}
+  .corner-rule{width:182px}
+  .corner-head{padding-right:100px}
+  .corner-note{font-size:13px}
+  .corner-star{right:76px;top:30px;width:31px;height:31px}
+  .ccard{grid-template-columns:52px 1px 1fr;padding:12px 11px}
+  .ccard-big{font-size:22px}
+  .ccard-k{font-size:13px;letter-spacing:.9px}
+  /* 195px of card between the icon and the edge, and the number wants 97 of
+     it. Everything on this line is measured against what is left. */
+  .ms-body{grid-template-columns:auto minmax(80px,1fr);column-gap:9px}
+  .ms-right .ccard-sub{font-size:8.5px;letter-spacing:.2px}
+  .ms-track{height:10px;margin-top:6px}
+  .corner-pair{gap:8px}
+  .corner-pair .ccard{grid-template-columns:32px 1px 1fr;gap:0 7px;padding:12px 9px}
+  .corner-pair .ccard-k{font-size:10.5px;letter-spacing:.2px}
+  .corner-pair .ccard-sub{font-size:8px;letter-spacing:.2px}
+  .cdots{gap:3px;margin-top:6px}
+  .cdot{width:11px;height:11px;font-size:7px}
+  .ccard-share{grid-template-columns:26px 1px 1fr;padding-right:36px}
+  /* WITHOUT THE COLUMN IT LANDS UNDER THE ICON. MAKE CARD is the card's
+     fourth child; take the fourth column away and it wraps to the next row
+     in column ONE, which is 26px wide -- the button came out as a circle
+     with the words spilling out of both sides of it. */
+  .make{grid-column:3;justify-self:start;margin:10px 0 1px}
+}
+.tailroom{height:150px}
+
+@media (max-width:359px){
+  .today{padding-left:92px}
+  .today .bookart{width:82px}
+  .row{grid-template-columns:52px 1fr auto}
+  .row .ico{width:48px}
+  .row .t{font-size:15px}
+  .head .sub{font-size:11px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="rm-topbar"></div>
+<script src="./topbar.js" defer></script>
+
+<main>
+
+  <header class="head">
+    <!-- WELCOME, not READINGS. This screen stopped being the Readings page
+         when it became the front door. Same 513x133 as the wordmark it
+         replaces, so nothing about the header's measurements changes.
+
+         The file arrived with the transparency checkerboard BAKED INTO THE
+         PIXELS -- actual grey and white squares filling the gaps between the
+         letters, which would have shown as a checkered pattern on the page.
+         Stripped by matching what the squares are and the letters are not:
+         the board is two neutral greys, the letters are warm cream at 36-41
+         saturation, the outline is dark and the highlights are pure white.
+         Neutral AND mid-toned is the board and only the board. -->
+    <img class="mark" src="assets/pages/r-welcome.webp" alt="Welcome" width="513" height="133">
+    <p class="sub">Daily stuff. One day at a time.</p>
+    <img class="rule" src="assets/pages/r-rule-sub.webp" alt="" aria-hidden="true" width="601" height="32">
+    <img class="star" src="assets/pages/r-star.webp" alt="" aria-hidden="true" width="60" height="60">
+    <img class="note" src="assets/pages/r-note.webp" alt="Just for today" width="186" height="224">
+  </header>
+
+  <!-- TODAY'S READING. The date and the excerpt are filled in from the same
+       /data/readings.json the reading page itself reads, so this card cannot
+       drift away from what OPEN TODAY actually shows. -->
+  <!-- data-for SAYS WHICH DAY IS BAKED IN. scripts/build_pages.py writes
+       the heading, the date and the excerpt into this file at build time, so
+       the front page has today's real reading in its HTML: a crawler sees
+       words instead of "Opening today's reading...", and so does anybody who
+       opens the app with no signal. The guard below throws the baked copy out
+       the moment the reader's own date has moved past it. -->
+  <section class="today" data-for="">
+    <img class="bookart" src="assets/pages/r-book.webp" alt="" aria-hidden="true" width="216" height="184">
+    <!-- Says "Today's Reading" until the real one lands, and stays saying it
+         if the fetch fails. A heading that empties itself is worse than a
+         heading that is a little generic. -->
+    <!-- WHICH READING IS THIS? (3 Oct 2026, the unclear list.) The card showed the day's title and
+         never said it was Another Day Sober, which is also listed again in the stack below. -->
+    <p class="tkick">Another Day Sober</p>
+    <h2 class="k" id="todayTitle">Today&rsquo;s Reading</h2>
+    <span class="krule"></span>
+    <p class="date" id="todayDate">&nbsp;</p>
+    <p class="quote" id="todayQuote">Opening today&rsquo;s reading&hellip;</p>
+    <a class="open" href="./another-day-sober.html">Open Today
+      <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <img class="m-small" src="assets/pages/r-m-small.webp" alt="" aria-hidden="true" width="138" height="116">
+  </section>
+
+  <!-- NOBODY IS EVER SHOWN YESTERDAY'S CARD.
+
+       The build bakes one day in and the site rebuilds each morning, so
+       between midnight and the build the baked copy is yesterday's. This runs
+       before the fetch at the bottom of the page and empties it the instant
+       the dates disagree -- a placeholder for half a second beats the wrong
+       day's reading sitting on the card. With a signal the fetch fills it back
+       in either way, exactly as it always did. -->
+  <script>
+  (function () {
+    var s = document.querySelector("section.today");
+    if (!s) return;
+    var baked = s.getAttribute("data-for");
+    if (!baked) return;
+    var d = new Date(),
+        today = ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    if (baked === today) return;
+    var t = document.getElementById("todayTitle"),
+        q = document.getElementById("todayQuote");
+    if (t) t.innerHTML = "Today\u2019s Reading";
+    if (q) q.innerHTML = "Opening today\u2019s reading\u2026";
+  })();
+  </script>
+
+  <div class="stackhead">
+    <img src="assets/pages/r-stackhead.webp" alt="Your daily stack" width="521" height="61">
+    <!-- THE HEADING IS ARTWORK, so the pill sits beside it rather than
+         inside it. 44px tall even though it is drawn small: it is a real
+         control and a thumb has to land on it first time. -->
+    <button class="editpill" type="button" id="stackEdit" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>
+      Edit
+    </button>
+  </div>
+  <img class="stackrule" src="assets/pages/r-rule-stack.webp" alt="" aria-hidden="true" width="473" height="15">
+  <p class="plainnote">Your readings for today. Tap Edit to pick which ones.</p>
+
+  <div class="rows">
+
+    <!-- The four dailies, in their own box. The margin notes are positioned
+         against THIS rather than against everything below it -- anchored to
+         the bottom of the whole list they landed on the Big Book row the
+         moment it moved down, which is the smudge the note above the
+         .m-progress rule warns about. -->
+    <div class="stack">
+
+    <a class="row" data-stack="awakening" href="./on-awakening.html">
+      <img class="ico" src="assets/pages/r-ico-sun.webp" alt="" aria-hidden="true" width="124" height="78">
+      <span class="txt"><span class="t">On Awakening</span><span class="d">Start the day with intention.</span></span>
+      <span class="pill">Open <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+
+    <a class="row" data-stack="hours24" href="https://www.hazeldenbettyford.org/thought-for-the-day" target="_blank" rel="noopener">
+      <img class="ico" src="assets/pages/r-ico-cal.webp" alt="" aria-hidden="true" width="124" height="78">
+      <span class="txt"><span class="t">Twenty-Four Hours a Day</span><span class="d">A thought for today.</span></span>
+      <span class="pill">Open <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+
+    <a class="row" data-stack="reflections" href="https://www.aa.org/daily-reflections" target="_blank" rel="noopener">
+      <img class="ico" src="assets/pages/r-ico-sprout.webp" alt="" aria-hidden="true" width="124" height="78">
+      <span class="txt"><span class="t">Daily Reflections</span><span class="d">Experience, strength and hope.</span></span>
+      <span class="pill">Open <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+
+    <a class="row" data-stack="anotherday" href="./another-day-sober.html">
+      <img class="ico" src="assets/pages/r-ico-road.webp" alt="" aria-hidden="true" width="124" height="78">
+      <span class="txt"><span class="t">Another Day Sober</span><span class="d">Daily step study.</span></span>
+      <span class="pill">Open <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+
+    <!-- MEME OF THE DAY, RIGHT IN THE STACK. Today's meme as a small picture
+         you tap to open, and the two share buttons beside it -- so sharing it
+         is one tap from the home page, not a trip to another screen first.
+         A <div>, not an <a> like the rows above: buttons cannot live inside a
+         link, so the picture and words are the link and the buttons sit
+         next to it. The drawn icon shows until today's picture arrives. -->
+    <div class="row row-meme" data-stack="meme">
+      <a class="memego" href="/meme.html" aria-label="Open today's meme">
+        <span class="memethumb">
+          <svg class="ico ico-drawn" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="26" rx="3"/><path d="M7 28l8-7 6 5 7-8 9 9" stroke-linejoin="round"/><circle cx="17" cy="17" r="2.6"/><path d="M17 35v4M31 35v4M14 39h20" stroke-linecap="round"/></svg>
+          <img id="memeRowImg" alt="" hidden width="52" height="52">
+        </span>
+        <span class="txt"><span class="t">Meme of the Day</span><span class="d">Tap to see it. Made to be shared.</span></span>
+      </a>
+      <span class="memeacts">
+        <button class="memebtn" type="button" data-meme-share="picture" aria-label="Share today's meme" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="memebtn" type="button" data-meme-share="link" aria-label="Share the link to today's meme" disabled style="display:none">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </span>
+      <span class="memesay" id="memeRowSay" role="status" aria-live="polite" hidden></span>
+    </div>
+
+    <!-- HOW IT WORKS (v272): the original manuscript's opening of Chapter Five, on its own page. Hidden
+         until it is on somebody's stack; paintStack shows it. -->
+    <a class="row" data-stack="howitworks" hidden href="./how-it-works.html">
+      <svg class="ico ico-drawn" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 40h9v-8h9v-8h9v-8h8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22l10-10M20 12h-6M20 12v6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="txt"><span class="t">How It Works</span><span class="d">Chapter Five. Read it daily.</span></span>
+      <span class="pill">Open <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+
+    <!-- MEETING GUIDE -- AA's own meeting finder. A door out of the app:
+         iPhone goes to it on the App Store and Android to Google Play (both
+         show OPEN when it is already installed, GET when it is not);
+         anything else goes to AA's Meeting Guide page. -->
+    <a class="row" data-stack="meetings" id="mgRow" hidden href="https://www.aa.org/meeting-guide-app" target="_blank" rel="noopener">
+      <img class="ico ico-app" src="assets/pages/meeting-guide.png" alt="" aria-hidden="true" width="52" height="52">
+      <span class="txt"><span class="t">AA&rsquo;s Meeting Guide App</span><span class="d">Find a meeting near you.</span></span>
+      <span class="pill">Open <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <script>
+    (function () {
+      var a = document.getElementById("mgRow"); if (!a) return;
+      var ua = navigator.userAgent || "";
+      var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (ios) a.href = "https://apps.apple.com/us/app/meeting-guide/id1042822181";
+      else if (/android/i.test(ua)) a.href = "https://play.google.com/store/apps/details?id=org.meetingguide";
+    })();
+    </script>
+
+    <img class="m-progress" src="assets/pages/r-m-progress.webp" alt="" aria-hidden="true">
+    <img class="m-belong" src="assets/pages/r-m-belong.webp" alt="" aria-hidden="true">
+
+    </div><!-- /.stack -->
+
+  </div>
+
+  <!-- ===================================================================
+       MORE ON THE SHELF (6 Oct 2026, Mike). Listen, Fun and Tools used to be
+       tabs on the bottom bar. The bar is Today, Porch, +, Invite, You now, so
+       the three of them are doors here instead.
+       ================================================================ -->
+  <section class="moredoors" aria-labelledby="shelfTitle">
+    <h2 id="shelfTitle">More on the shelf</h2>
+    <div class="moregrid">
+      <a class="moretile" href="/audio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12V9a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 12v4a2 2 0 0 0 2 2h1v-6H8a2 2 0 0 0-2 2zm12 0v6h-1a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Listen</span></a>
+      <a class="moretile" href="/fun.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3h-2l-2 2H10l-2-2H6a3 3 0 0 1-3-3v-2a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fun</span></a>
+      <a class="moretile" href="/tools.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7a5 5 0 0 0-6.5 6.5L3 18l3 3 4.5-4.5A5 5 0 0 0 17 10l-3 3-2-2 2-4z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tools</span></a>
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       RECENT MEMES RAIL.
+
+       Where the speaker tapes used to be. The nineteen days BEFORE today --
+       today's meme is not in here on purpose. It sits in the stack above
+       with its share buttons, and somebody taps that to see it. Every
+       thumbnail is a link to that meme's own page. The tapes are all on the
+       Audio tab.
+
+       Hidden until data/memes.json has loaded. See the stylesheet.
+       ================================================================ -->
+  <section class="memes" id="rm-memes" aria-labelledby="memesTitle" hidden>
+    <div class="memehead">
+      <h2 class="k" id="memesTitle">Recent Memes</h2>
+    </div>
+    <div class="memestrip" id="memeStrip"></div>
+  </section>
+
+  <!-- FIND US ON: the Recovery Misfits Facebook page and Instagram, right
+       above Your Corner. Mike's button art, linked, with a slow gold glow so
+       the eye finds them without anything jumping around. -->
+  <div class="memehead soc-head"><h2 class="k">Find Us On</h2></div>
+  <nav class="social" aria-label="Recovery Misfits on social media">
+    <a class="socbtn" href="https://www.facebook.com/recoverymisfits417" target="_blank" rel="noopener">
+      <img src="assets/pages/social-facebook.webp" alt="Recovery Misfits on Facebook" width="930" height="279">
+    </a>
+    <a class="socbtn" href="https://www.instagram.com/recoverymisfits/" target="_blank" rel="noopener">
+      <img src="assets/pages/social-instagram.webp" alt="Recovery Misfits on Instagram" width="915" height="279">
+    </a>
+  </nav>
+
+  <!-- ===================================================================
+       YOUR CORNER.
+
+       The personal strip: how far to the next milestone, how much of today's
+       stack is done, and how many coins are in the case.
+
+       IT SITS DIRECTLY UNDER THE STACK, not at the bottom of the page. The
+       card that says "3 of 5 opened" is talking about the five rows
+       immediately above it, and the two belong within a thumb of each other
+       -- with the Book Shelf in between, the count was answering a question
+       you had scrolled past. The shelf is reference you reach for; this is
+       today. Today goes first.
+
+       THE HEADING IS ARTWORK, like every other heading on this page. The
+       torn strip, the wordmark and the gold stroke under it are generated by
+       scripts/make_corner_art.py and carry the same wear the READINGS
+       wordmark does -- live text with a CSS gradient under it read as a
+       different screen bolted onto this one.
+
+       THE CARD ICONS ARE DRAWN IN THE FILE rather than fetched. Four more
+       requests on the front page for four small line drawings is a bad trade
+       at any signal strength, and inline is the only version of them that
+       shows up when there is no signal at all.
+
+       The numbers are filled in by /corner.js off the account. Drawn empty,
+       which is what somebody without an account sees and is meant to see.
+       ================================================================ -->
+  <section class="corner" id="your-corner" aria-labelledby="cornerTitle">
+
+    <img class="corner-tear" src="assets/pages/c-tear.webp" alt="" aria-hidden="true"
+         width="1500" height="52">
+
+    <div class="corner-head">
+      <h2 class="corner-title" id="cornerTitle">
+        <img class="corner-mark" src="assets/pages/c-wordmark.webp" alt="Your Corner"
+             width="963" height="190">
+      </h2>
+      <img class="corner-rule" src="assets/pages/c-rule.webp" alt="" aria-hidden="true"
+           width="900" height="32">
+      <p class="plainnote corner-plain">Your milestones and coins.</p>
+      <p class="corner-note" aria-hidden="true">Same<br>day<br>brighter<br>tomorrow</p>
+      <svg class="corner-star" viewBox="0 0 90 90" aria-hidden="true">
+        <path d="m46 6 8 27 27-8-22 18 18 22-27-10-10 28-1-30-30 4 27-14L18 18l22 17 6-29Z"/>
+      </svg>
+    </div>
+
+    <div class="corner-cards">
+
+      <!-- NEXT MILESTONE. Href is rewritten by corner.js: the share card for
+           somebody who has a date, the sign-up page for somebody who does not,
+           because the thing they need first is somewhere to put the date. -->
+      <a class="ccard" id="cardMilestone" href="./sober-date.html">
+        <span class="ccard-ico">
+          <svg viewBox="0 0 112 112" aria-hidden="true">
+            <path d="M11 88 38 55l12 14 17-23 34 42" stroke-width="6"/>
+            <path d="M44 64 29 88M67 47 57 88M40 55V20" stroke-width="4"/>
+            <path d="M42 21c13 0 18 5 29 8-11 3-16 8-29 8V21Z" fill="#d8a94a" stroke-width="2"/>
+            <path d="m17 87 19-8 7 9M56 88l13-15 13 15" stroke-width="3" opacity=".8"/>
+          </svg>
+        </span>
+        <span class="ccard-cut" aria-hidden="true"></span>
+        <span class="ms-body">
+          <span class="ms-title" id="msTitle" hidden>Your Survival Pile</span>
+          <span class="ccard-k" id="msKey">Next Milestone</span>
+          <span class="ccard-big" id="msLabel">&mdash;</span>
+          <span class="ms-right">
+            <span class="ccard-sub" id="msToGo">&nbsp;</span>
+            <span class="ms-track"><i id="msBar"></i></span>
+          </span>
+        </span>
+      </a>
+
+      <div class="corner-pair">
+
+        <!-- TODAY'S STACK. A button, not a link: it scrolls back up to the
+             stack itself, which is already on this page. -->
+        <button class="ccard" id="cardStack" type="button">
+          <span class="ccard-ico">
+            <svg viewBox="0 0 128 112" aria-hidden="true">
+              <path d="M16 33c19-9 35-6 48 7 13-13 29-16 48-7v58c-19-6-35-2-48 10-13-12-29-16-48-10V33Z" stroke-width="5"/>
+              <path d="M25 24c16-5 29-1 39 9 10-10 23-14 39-9v56c-16-3-29 1-39 12-10-11-23-15-39-12V24Z" stroke-width="4"/>
+              <path d="M64 34v58" stroke-width="3"/>
+              <path d="M22 12 17 4M46 10l2-9M104 13l7-8" stroke-width="5"/>
+            </svg>
+          </span>
+          <span class="ccard-cut" aria-hidden="true"></span>
+          <span class="ccard-body">
+            <span class="ccard-k">Today&rsquo;s Stack</span>
+            <span class="ccard-sub" id="stackCopy">0 of 0 opened</span>
+            <span class="cdots" id="stackDots"></span>
+          </span>
+        </button>
+
+        <!-- THE COIN CASE. corner.js swaps the drawing for their own coin. -->
+        <a class="ccard" id="cardCoins" href="./coins.html">
+          <span class="ccard-ico">
+            <svg viewBox="0 0 112 112" aria-hidden="true">
+              <ellipse cx="56" cy="31" rx="35" ry="13" stroke-width="6"/>
+              <path d="M21 31v19c0 7 16 13 35 13s35-6 35-13V31" stroke-width="6"/>
+              <path d="M21 57v19c0 7 16 13 35 13s35-6 35-13V57" stroke-width="6"/>
+              <path d="M13 16 6 7M40 11l1-9M99 17l8-9" stroke-width="5"/>
+            </svg>
+          </span>
+          <span class="ccard-cut" aria-hidden="true"></span>
+          <span class="ccard-body">
+            <span class="ccard-k">Your Coins</span>
+            <span class="ccard-sub" id="coinCopy">0 earned</span>
+          </span>
+        </a>
+
+      </div>
+
+      <!-- SHARE YOUR SOBER DATE. The one already built, in sober-date.html --
+           this is a door to it, not a second copy of it. -->
+      <a class="ccard ccard-share" href="./sober-date.html">
+        <span class="ccard-ico">
+          <svg viewBox="0 0 96 96" aria-hidden="true">
+            <path d="M31 38H17v43h62V38H65" stroke-width="5"/>
+            <path d="M48 61V10M32 25l16-15 16 15" stroke-width="5"/>
+          </svg>
+        </span>
+        <span class="ccard-cut" aria-hidden="true"></span>
+        <span class="ccard-body">
+          <span class="ccard-k">Share Your Sober Date</span>
+          <span class="ccard-sub">A picture of your date and days. No name on it.</span>
+        </span>
+        <!-- The fourth cell in the card's grid, beside the words rather than
+             under them, as drawn. Under 360px the stylesheet drops it to its
+             own line, where there is no longer width for both. -->
+        <span class="make">Make My Card
+          <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <p class="carry" aria-hidden="true">Carry<br>the<br>message</p>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- THE BOOK SHELF MOVED TO THE TOOLS PAGE (3 Oct 2026, Mike: "move that big book and book list
+       into tools for now, it doesn't belong on the homepage if we are being all inviting"). The
+       Daily Stack did not change: "it's my app and I use it daily". -->
+
+  <!-- NO "EVERY READING" LINK DOWN HERE ANY MORE.
+
+       It stood here so a crawler landing on the front page was one hop from
+       all 365 readings. It does not need to be: sitemap.xml carries every
+       one of them plus the archive index, another-day-sober.html holds the
+       full calendar, and OPEN TODAY on the card at the top of this page is
+       the way to it. It was a row of small print under the Book Shelf that
+       nobody was ever going to press. -->
+
+  <!-- RECOVERY BASICS IS GONE (3 Oct 2026, Mike: "take that recovery basics thing off completely,
+       I never liked it"). Season Watch and "Another One" lived inside it and went with it.
+
+       IN ITS PLACE, THE PORCH. "Put a little thing for the porch, our community ... needs worded
+       simply ... put an icon in too ... you can put it there today to let people know it's
+       opening soon." Until October 20 it says when it opens; from that day on it changes itself
+       to an invitation. -->
+  <a class="porchcard" id="porchCard" href="/feed/porch.html">
+    <span class="pc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5 12 4l9.5 6.5"/><path d="M5 9.5V20M19 9.5V20M2.5 20h19"/><path d="M8.5 15h7M8.5 15v5M15.5 15v5"/></svg></span>
+    <span class="pc-txt">
+      <span class="pc-k">The Porch &middot; our community</span>
+      <span class="pc-t">Good people between meetings.</span>
+    </span>
+    <span class="pc-go" id="porchGo">Come hang out
+      <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+  </a>
+  <!-- v261 (22 Nov 2026): the Porch is open, so the card just invites. The opening-date switch is gone. -->
+
+  <div class="tailroom"></div>
+</main>
+
+<div id="rm-bottom-nav"></div>
+<script>
+/* EDIT FROM THE PORCH (v264): the Porch's daily stack has an Edit link that comes here with ?edit=stack.
+   Same editor as always, opened for them, so there is one place a stack is arranged. */
+(function () {
+  if (!/[?&]edit=stack/.test(location.search)) return;
+  function go(n) { var b = document.getElementById("stackEdit"); if (b) { b.scrollIntoView({ block: "center" }); b.click(); } else if (n < 20) setTimeout(function () { go(n + 1); }, 150); }
+  window.addEventListener("load", function () { setTimeout(function () { go(0); }, 250); });
+})();
+</script>
+<script src="./nav.js" defer></script>
+<script src="/assets/meme-share.js"></script>
+<script src="/assets/share-sheet.js"></script>
+<script src="./corner.js" defer></script>
+<script>
+/* THE MEME RAIL, AND TODAY'S ROW IN THE STACK. Both read /data/meme-days.json
+   off this phone's clock -- the same file and the same rule meme.html uses,
+   so the meme in the stack is the one the Memes tab opens on.
+
+   The rail is the nineteen days before today. Today is left out of it on
+   purpose: it is in the stack, with its share buttons, and that is where
+   somebody taps to see it. Each chip links to that meme's own page. */
+(function () {
+  "use strict";
+
+  var DAYS = 19;
+  var sec = document.getElementById("rm-memes");
+  var strip = document.getElementById("memeStrip");
+  if (!sec || !strip) return;
+
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  var now = new Date();
+
+  /* THE STACK ROW. Its picture is the 28KB thumbnail; the full meme is only
+     fetched if somebody actually shares it, and the share helper starts
+     that on touch-down so it is usually ready by the time the finger
+     lifts. */
+  function memeRow(id, file) {
+    var row = document.querySelector('.row-meme');
+    if (!row) return;
+    var img = document.getElementById("memeRowImg");
+    var sayEl = document.getElementById("memeRowSay");
+    var ico = row.querySelector(".memethumb .ico");
+    img.onload = function () { img.hidden = false; if (ico) ico.style.visibility = "hidden"; };
+    img.src = "/assets/memes/thumbs/" + id + ".webp";
+    row.querySelector(".memego").href = "/meme/" + id + "/";
+
+    function tell(msg, bad) {
+      sayEl.textContent = msg || "";
+      sayEl.hidden = !msg;
+      sayEl.className = "memesay" + (bad ? " bad" : "");
+    }
+    var o = { id: id, file: file, tell: tell };
+    row.querySelectorAll("[data-meme-share]").forEach(function (b) {
+      b.disabled = false;
+      if (b.getAttribute("data-meme-share") === "picture") {
+        b.addEventListener("pointerdown", function () { if (window.RMMemeShare) RMMemeShare.warm(o); });
+        /* v232: the one share sheet, the same one the meme page opens (the link button next to it is hidden now) */
+        b.addEventListener("click", function () {
+          if (!window.RMMemeShare) return;
+          if (!window.RMShare) return RMMemeShare.picture(o);
+          RMShare.open({
+            title: "Meme of the Day", sub: new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
+            thumb: "/assets/memes/thumbs/" + id + ".webp",
+            picture: function () { return RMMemeShare.blob(o); },
+            porchPicture: function () { return fetch("/assets/memes/" + file).then(function (r) { if (!r.ok) throw new Error("meme"); return r.blob(); }); },
+            name: "recovery-misfits-" + id + ".jpg",
+            link: RMMemeShare.linkFor(id), text: "Recovery Misfits —"
+          });
+        });
+      } else {
+        b.addEventListener("click", function () { if (window.RMMemeShare) RMMemeShare.link(o); });
+      }
+    });
+  }
+
+  fetch("/data/meme-days.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("meme-days.json " + r.status); return r.json(); })
+    .then(function (data) {
+      var days = (data && data.days) || {};
+      var n = 0;
+
+      /* Today's goes to the stack row, not the rail. */
+      var t0 = days[now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate())];
+      if (t0) memeRow(t0.replace(/\.[a-z]+$/i, ""), t0);
+
+      for (var i = 1; i <= DAYS; i++) {
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var f = days[d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())];
+        if (!f) continue;
+        var id = f.replace(/\.[a-z]+$/i, "");
+        n++;
+
+        var a = document.createElement("a");
+        a.className = "memechip";
+        a.href = "/meme/" + id + "/";
+        a.setAttribute("aria-label", "Meme for " + MON[d.getMonth()] + " " + d.getDate());
+
+        var box = document.createElement("span");
+        box.className = "memeshot";
+        var img = new Image();
+        img.src = "/assets/memes/thumbs/" + id + ".webp";
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.width = 118; img.height = 118;
+        box.appendChild(img);
+
+        var cap = document.createElement("span");
+        cap.className = "d";
+        cap.textContent = i === 1 ? "Yesterday" : MON[d.getMonth()] + " " + d.getDate();
+
+        a.appendChild(box);
+        a.appendChild(cap);
+        strip.appendChild(a);
+      }
+      if (n) sec.hidden = false;
+    })
+    .catch(function (e) { if (window.console) console.warn(e); });
+})();
+</script>
+
+<script>
+/* TODAY'S CARD READS THE SAME FILE THE READING ITSELF READS.
+   readings.json is keyed MM-DD and every entry carries a title and a body.
+   The date comes off the clock, not out of the mockup, and the line under it
+   is the reading's own first sentence -- so this card can never advertise
+   something different from what OPEN TODAY opens.
+   If the fetch fails the card still works: the heading, the button and the
+   date stay, and the excerpt line simply steps out of the way. */
+(function () {
+  var dateEl = document.getElementById("todayDate");
+  var quoteEl = document.getElementById("todayQuote");
+  var titleEl = document.getElementById("todayTitle");
+  var d = new Date();
+  var MONTHS = ["January","February","March","April","May","June","July",
+                "August","September","October","November","December"];
+  dateEl.textContent = MONTHS[d.getMonth()] + " " + d.getDate();
+
+  var key = String(d.getMonth() + 1).padStart(2, "0") + "-" +
+            String(d.getDate()).padStart(2, "0");
+
+  fetch("/data/readings.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (all) {
+      var entry = all[key];
+      if (!entry) { quoteEl.hidden = true; return; }
+
+      /* THE READING'S OWN NAME, where the card used to just say "Today's
+         Reading". Same words the reading page puts at the top, arrived at the
+         same way: the stored title carries its own date -- "September 19 —
+         The Amends That Cannot Be Made Directly" -- and the date is already
+         on its own line right underneath this. Printing the title raw put
+         September 19 on the card twice. This is the same regex
+         assets/daily-reading.js uses, so the two screens cannot drift. */
+  /* THE DATE ON THE FRONT OF A TITLE, however it was typed.
+         The stored titles are "September 19 — The Amends..." and the date has to
+         come off, because both screens print the date separately. The first
+         version of this demanded a full month name, a day, and a dash -- and
+         five real days in the file do not look like that:
+
+           "Dec 23 — Selfish vs. Self-Seeking"     abbreviated month
+           "Dec 24 — Long Day"
+           "Dec 25 — Grace: The Greatest Gift"
+           "August 9, 2026 - All"                  carries a year
+
+         Those five printed their own date as the headline. So: three letters of
+         a month is enough, an optional full ending, an optional trailing dot,
+         and an optional year. Checked against all 365 by tools/title-strip-test.mjs.
+
+         Two more are simply typed wrong in data/readings.json and no regex should
+         paper over them -- "Jsnusty 11" and "ly 8". They need fixing in the data. */
+      var MONTHS3 = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+      var LEADING_DATE = new RegExp(
+        "^(" + MONTHS3.join("|") + ")[a-z]*\\.?\\s+\\d{1,2}(?:,?\\s*\\d{4})?\\s*[-\u2013\u2014]\\s*", "i");
+      var rawTitle = String(entry.title || "").trim();
+      var shownTitle = rawTitle.replace(LEADING_DATE, "").trim() || rawTitle;
+      if (shownTitle) titleEl.textContent = shownTitle;
+      /* The first sentence of the real body. Long ones are cut at a word so
+         the card keeps its shape whatever the day's reading opens with. */
+      var body = String(entry.body || "").trim();
+      /* NO LOOKBEHIND. Splitting on a sentence end with a lookbehind is the
+         obvious way to write this, and Safari could not parse that until
+         16.4 -- which is a SYNTAX error, not a runtime one, so it kills this
+         whole script the moment the page loads rather than failing at the
+         line that uses it. Plenty of people opening this app are on older
+         phones. Matching forwards works everywhere. */
+      var m = body.match(/^[\s\S]*?[.!?](?=\s|$)/);
+      var first = (m ? m[0] : body).trim();
+      if (first.length > 96) {
+        first = first.slice(0, 93).replace(/\s+\S*$/, "") + "…";
+      }
+      quoteEl.textContent = first || "";
+      if (!first) quoteEl.hidden = true;
+    })
+    .catch(function () { quoteEl.hidden = true; });
+})();
+
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js"); }
+</script>
+
+
+<!-- ===================================================================
+     THE STACK EDITOR. Markup lives here rather than being built in JS so
+     it is in the page for a screen reader and for anybody reading the
+     source, and so its styling cannot drift from the rows it mirrors.
+     ================================================================ -->
+<!-- ARRANGING THE STACK NEEDS AN ACCOUNT, because an arrangement that lives
+     only on one phone is not really theirs -- it is gone with a cleared
+     browser or a new phone, and it does not follow them between the app and
+     Chrome. So signed out, EDIT explains itself instead of opening. It is
+     still a real door with a real way out, not a wall. -->
+<!-- A PRAYER GETS THE SCREEN TO ITSELF.
+     It used to unfold inside its own row in the stack, which was fine when
+     it was four short lines. The Third Step prayer is not four short lines,
+     and a prayer wedged between two other rows, with the nav bar underneath
+     and the rest of the list crowding in, is not something anybody is going
+     to actually stop and read. So: everything else goes dark and the words
+     are the only thing on the screen. Back, the X, Escape and the dark all
+     close it, the same as every other layer on this page. -->
+<div class="sheetwrap is-light" id="prayBox" hidden>
+  <div class="sheetdim" data-pray-close></div>
+  <div class="sheetbox is-pray" role="dialog" aria-modal="true" aria-labelledby="prayTitle">
+    <div class="sheettop">
+      <h2 id="prayTitle"></h2>
+      <button class="sheetx" type="button" data-pray-close aria-label="Close">&#10005;</button>
+    </div>
+    <div class="praywords" id="prayWords"></div>
+    <p class="praysrc" id="praySrc"><span id="praySrcText"></span><button class="infobtn" type="button" id="prayInfoBtn" aria-expanded="false" aria-controls="prayInfo" aria-label="About this" hidden>i</button></p>
+    <div class="prayinfo" id="prayInfo" hidden></div>
+  </div>
+</div>
+
+<!-- NO CONNECTION, SAID IN PLAIN WORDS. The readings themselves are in this
+     page and open fine without a signal. It is only rearranging them that
+     has to ask the network, so that is the only thing this stops. -->
+<div class="sheetwrap" id="stackOff2" hidden>
+  <div class="sheetdim" data-off-close></div>
+  <div class="sheetbox is-ask" role="dialog" aria-modal="true" aria-labelledby="stackOffTitle">
+    <div class="sheettop">
+      <h2 id="stackOffTitle">No signal right now</h2>
+      <button class="sheetx" type="button" data-off-close aria-label="Close">&#10005;</button>
+    </div>
+    <p class="sheetnote">Your phone is not connected, so we cannot get to
+       your readings list to change it.</p>
+    <p class="sheetnote">Nothing is lost. Your stack is still yours &mdash; you can
+       read all of it right now, and you can move things around once you have
+       bars again.</p>
+    <div class="askrow">
+      <button class="askgo" type="button" data-off-close>Okay</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheetwrap" id="stackAsk" hidden>
+  <div class="sheetdim" data-ask-close></div>
+  <div class="sheetbox is-ask" role="dialog" aria-modal="true" aria-labelledby="stackAskTitle">
+    <div class="sheettop">
+      <h2 id="stackAskTitle">Sign in to arrange your stack</h2>
+      <button class="sheetx" type="button" data-ask-close aria-label="Close">&#10005;</button>
+    </div>
+    <p class="sheetnote">Your readings are kept with your account, so they
+       follow you &mdash; the app, the web, a new phone. Without one they would
+       only ever live on this phone, and vanish with it.</p>
+    <p class="sheetnote dim">It takes about a minute with Google or your email, and
+       you can keep reading all four either way.</p>
+    <div class="askrow">
+      <a class="askgo" href="/account.html?next=readings">Sign in or create one</a>
+      <button class="asknot" type="button" data-ask-close>Not now</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheetwrap" id="stackSheet" hidden>
+  <div class="sheetdim" data-stack-close></div>
+  <div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="stackSheetTitle">
+    <div class="sheettop">
+      <h2 id="stackSheetTitle">Your Daily Stack</h2>
+      <button class="sheetx" type="button" data-stack-close aria-label="Close">&#10005;</button>
+    </div>
+    <!-- It says what the buttons do, in the same words the buttons use.
+         Somebody who reads nothing else on this screen still knows what UP
+         and TAKE OFF are going to do before they press one. -->
+    <!-- It names the two circles by what they LOOK like, because that is
+         what somebody is staring at when they read this. To move a reading
+         DOWN you move the one under it up -- said plainly here so nobody
+         hunts for a second arrow that is not there. -->
+    <p class="sheetnote">The gold arrow moves a reading up. To move one down,
+       move the one under it up. <b>&minus;</b> takes a reading off &mdash; nothing is
+       deleted, it waits below, and <b>+</b> puts it back where it was.</p>
+
+    <p class="grouphead">In your stack</p>
+    <div class="editrows" id="stackOn"></div>
+    <p class="emptynote" id="stackOnEmpty" hidden>Nothing in your stack right now.
+       Everything is waiting below.</p>
+
+    <p class="grouphead">Not shown</p>
+    <div class="editrows off" id="stackOff"></div>
+    <p class="emptynote" id="stackOffEmpty" hidden>Nothing set aside &mdash; you&rsquo;re reading all of them.</p>
+
+    <!-- THE PAGE VOUCHES FOR ITSELF. The version badge in the top bar lives
+         in topbar.js -- a different file, which a phone can update while
+         still serving a months-old copy of THIS page. That is exactly what
+         happened on 21 Sep 2026 and it cost an afternoon. This line is part
+         of the page, so it can only ever be telling the truth about the
+         page you are looking at. -->
+    <p class="saynote" id="stackSay" hidden></p>
+    <p class="buildline" id="stackBuild"></p>
+  </div>
+</div>
+
+<script src="/assets/stack-data.js"></script>
+<script>
+/* ======================================================================
+   YOUR DAILY STACK, AS A CHOICE AND AN ORDER
+
+   The four dailies were four hard-coded rows. The markup and the artwork
+   are untouched -- but WHICH of them show, and in WHAT ORDER, is a setting
+   now, and the editor is the same rows again with the controls spelled out
+   in words underneath.
+
+   WHO THIS IS FOR, because it decided the whole design. People in early
+   recovery, often rattled, often not at their sharpest. Drag and drop was
+   tried here before and it did not work. So: taps, never a gesture; every
+   control says what it does in words rather than trusting an arrow on its
+   own; nothing is ever deleted, only set aside; and a button that cannot be
+   used is dimmed in place rather than vanishing, because a row that looks
+   different from the row above it is a question nobody should have to ask.
+
+   WHAT A NEW ACCOUNT STARTS WITH. All four, in the order below. There is no
+   separate seeding step and no row written into the database at signup --
+   an empty setting MEANS this list, so somebody who has never opened the
+   editor and somebody who just made an account get the same stack. One less
+   thing that can be missed, and nothing to backfill for the people who
+   already have accounts.
+
+   WHERE THE CHOICE LIVES. The same settings blob the account already syncs
+   (assets/account.js pull/push), mirrored into localStorage. Signed out it
+   works on this phone; signed in it follows them to the next one.
+   ================================================================== */
+(function () {
+  "use strict";
+
+  var BUILD = "b17 - 21 Sep 2026";
+  var CACHE = "rm_stack";      /* a photograph of what the account said */
+  var TOKEN_KEY = "rm_account_v1";
+
+  /* WHO IS SIGNED IN, WITHOUT WAITING FOR ANYTHING. The token is already in
+     localStorage, so this is one synchronous read -- no network, no script
+     to fetch first. It decides whether EDIT opens the editor, and it keys
+     the local copy so two people sharing a phone never inherit each other's
+     stack. */
+  function myUid() {
+    try {
+      var a = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null");
+      return (a && a.uid) || "";
+    } catch (e) { return ""; }
+  }
+  function signedIn() { return !!myUid(); }
+
+  /* THE CONTENTS LIVE IN /assets/stack-data.js NOW (v264, 22 Nov 2026), so the Today page and the
+     Porch read one list. What a reading is, and every prayer, absolute and morning line, is there. */
+  var D = window.RMStackData;
+  var ITEMS = D.ITEMS, PRAYERS = D.PRAYERS, READY = D.READY, ABSOLUTES = D.ABSOLUTES, MORNING = D.MORNING;
+  var MORNING_CLOSER = D.MORNING_CLOSER, MORNING_THANKS = D.MORNING_THANKS, MORNING_STORY = D.MORNING_STORY;
+  var MEME_ICO = D.MEME_ICO, PRAY_ICO = D.PRAY_ICO, EVE_ICO = D.EVE_ICO, ABS_ICO = D.ABS_ICO;
+  var todayAbsolute = D.todayAbsolute, todayIntention = D.todayIntention;
+  var DEFAULT_ORDER = D.DEFAULT_ORDER, DEFAULT_OFF = D.DEFAULT_OFF;
+
+  var byId = function (id) {
+    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i];
+    return null;
+  };
+
+  /* ---- the setting ------------------------------------------------------
+     { order: [ids, newest arrangement], off: [ids set aside] }
+
+     An earlier version stored a bare array of the ones set aside. That shape
+     is still read and quietly upgraded, so nobody who used the editor
+     yesterday loses what they chose. */
+  /* ======================================================================
+     THE DATABASE IS THE ONLY PLACE THIS LIVES.
+
+     For two days this file kept two copies of somebody's stack -- one on the
+     phone, one in their account -- and a set of rules about which copy won
+     when they disagreed. Every bug came out of that. A leftover "stackOff"
+     key in an old account blob beat everything else on every load, so a
+     reading added at breakfast was gone by the time the page refreshed, and
+     no amount of fixing the phone's copy could ever have touched it.
+
+     So there is no argument to arbitrate any more. The account decides. The
+     phone keeps a photograph of what the account last said, and that
+     photograph exists for exactly one reason: to put the right readings on
+     the screen in the first frame instead of making somebody watch the
+     stack rearrange itself after the network answers. It never votes.
+
+     The cost, taken deliberately: arranging the stack needs a connection.
+     Reading does not -- the readings are in this page. Only rearranging
+     them asks the network, and if the network is not there it says so in
+     plain words instead of pretending the change took.
+     ====================================================================== */
+  var order = DEFAULT_ORDER.slice();
+  var off = DEFAULT_OFF.slice();
+
+  /* The last arrangement the account confirmed. A save that fails comes
+     back to this, so a failed tap leaves the screen honest. */
+  var lastGood = null;
+
+  function snapshot() { return { order: order.slice(), off: off.slice() }; }
+  function restore(snap) {
+    if (!snap) return;
+    order = snap.order.slice(); off = snap.off.slice(); normalize();
+  }
+
+  function normalize() {
+    /* Only ids we know, no duplicates, and anything new in ITEMS appended --
+       so adding a fifth reading later shows up for everybody rather than
+       only for people who have never touched the editor. */
+    var seen = {}, clean = [];
+    order.forEach(function (id) {
+      if (byId(id) && !seen[id]) { seen[id] = 1; clean.push(id); }
+    });
+    DEFAULT_ORDER.forEach(function (id) { if (!seen[id]) { seen[id] = 1; clean.push(id); } });
+    order = clean;
+    off = off.filter(function (id, i, a) { return byId(id) && a.indexOf(id) === i; });
+  }
+
+  /* A READING THE SAVED ARRANGEMENT NEVER HEARD OF STAYS OFF. Somebody who
+     arranged their stack last week must not open the app today and find
+     prayers in it they never asked for. Only an arrangement that mentions a
+     reading gets to say it is on. */
+  function keepNewOnesOff(savedOrder) {
+    var known = {};
+    (savedOrder || []).forEach(function (id) { known[id] = 1; });
+    DEFAULT_OFF.forEach(function (id) {
+      if (!known[id] && off.indexOf(id) === -1) off.push(id);
+    });
+  }
+
+  /* ---- the photograph ---------------------------------------------------
+     Stamped with whose it is, so signing out and somebody else signing in on
+     the same phone never hands them the last person's readings. */
+  function cacheRead() {
+    if (!signedIn()) return;
+    try {
+      var v = JSON.parse(localStorage.getItem(CACHE) || "null");
+      if (!v || typeof v !== "object" || Array.isArray(v)) return;
+      if ((v.uid || "") !== myUid()) return;
+      if (Array.isArray(v.order) && v.order.length) order = v.order;
+      if (Array.isArray(v.off)) off = v.off;
+      keepNewOnesOff(v.order);
+      normalize();
+    } catch (e) { /* private browsing: the default stack is the right answer */ }
+  }
+
+  function cacheWrite() {
+    try {
+      localStorage.setItem(CACHE, JSON.stringify({
+        order: order, off: off, uid: myUid()
+      }));
+    } catch (e) {}
+  }
+
+  /* ---- reading the account ---------------------------------------------- */
+  function takeFromAccount(blob) {
+    var v = blob && blob.stack;
+    var changed = false;
+
+    if (v && typeof v === "object" && Array.isArray(v.order) && v.order.length) {
+      order = v.order.slice();
+      off = Array.isArray(v.off) ? v.off.slice() : [];
+      keepNewOnesOff(v.order);
+      changed = true;
+    } else if (blob && Array.isArray(blob.stackOff)) {
+      /* THE OLD SHAPE, READ ONCE AND THEN RETIRED. It only ever said which
+         readings were off, never the order. Taken at face value here, and
+         the save that follows writes it back in the new shape and drops the
+         old key for good -- see saveToAccount. */
+      order = DEFAULT_ORDER.slice();
+      off = blob.stackOff.slice();
+      keepNewOnesOff(null);
+      changed = true;
+    }
+
+    if (changed) normalize();
+    lastGood = snapshot();
+    return changed;
+  }
+
+  /* ---- writing to the account -------------------------------------------
+     Saves are put in a line rather than fired off together, so four taps on
+     the arrow arrive in the order they were made and the last one is what
+     the account ends up holding. */
+  var chain = Promise.resolve();
+
+  /* A READ THAT STARTED BEFORE A WRITE IS OUT OF DATE BY THE TIME IT LANDS.
+     The first read of the page can take a second or two; somebody who taps
+     the arrow at half a second has already moved past whatever that read is
+     carrying. Counting the writes is how a late read knows to keep quiet.
+     This is not the phone winning an argument -- it is throwing away an
+     answer to a question that is no longer the question. */
+  var writes = 0;
+
+  function saveToAccount() {
+    var A = window.RMAccount;
+    if (!A || !A.push || !A.pull) return Promise.resolve(false);
+    writes++;
+
+    chain = chain.then(function () {
+      /* Read at send time, never captured earlier, so what goes up is the
+         arrangement on the screen right now. */
+      var want = { order: order.slice(), off: off.slice() };
+      /* update() reads the account fresh and writes back in one step, in
+         the same line as every other save in the app -- so Your Corner or
+         the sober date saving a moment later cannot put an old stack back. */
+      var saved = A.update
+        ? A.update(function (data) {
+            data.stack = want;
+            delete data.stackOff;    /* the key that caused all this, gone */
+            return data;
+          })
+        : A.pull().then(function (remote) {
+            if (!remote) return false;
+            var data = remote.data || {};
+            data.stack = want;
+            delete data.stackOff;
+            return A.push(data);
+          });
+      return saved.then(function (ok) {
+        if (ok === false) return false;
+        lastGood = snapshot();
+        cacheWrite();
+        return true;
+      });
+    }).catch(function () { return false; });
+
+    return chain;
+  }
+
+  /* EVERY CHANGE GOES THROUGH HERE. The screen moves first, because a tap
+     that does nothing for half a second feels broken. Then it is saved. If
+     it cannot be saved, the screen goes back to the last thing the account
+     confirmed and says so -- it never leaves somebody looking at a change
+     that is not real. */
+  function change(work, focusId) {
+    var wasGood = lastGood || snapshot();
+    work();
+    var b = marks();
+    paintEditor(); paintStack();
+    travel(b, focusId);
+
+    if (!navigator.onLine) { undo(wasGood, "offline"); return; }
+
+    saving(true);
+    saveToAccount().then(function (ok) {
+      saving(false);
+      if (!ok) undo(wasGood, "failed");
+    });
+  }
+
+  function undo(snap, why) {
+    restore(snap);
+    var b = marks();
+    paintEditor(); paintStack();
+    travel(b, null);
+    saving(false);
+    trouble(why);
+  }
+
+  /* Plain words, no jargon, and they clear themselves the moment the next
+     thing works -- an error that stays on screen after the problem is gone
+     is its own kind of lie. */
+  var sayBox = document.getElementById("stackSay");
+
+  function say(text, busy) {
+    if (!sayBox) return;
+    sayBox.textContent = text || "";
+    sayBox.hidden = !text;
+    sayBox.className = "saynote" + (busy ? " is-busy" : "");
+  }
+  function saving(on) { if (on) say("Saving\u2026", true); else if (sayBox && sayBox.classList.contains("is-busy")) say(""); }
+  function trouble(why) {
+    say(why === "offline"
+      ? "No signal, so that did not save. Your stack is back the way it was. Try again when you have bars."
+      : "That did not save. Your stack is back the way it was \u2014 give it another go in a minute.");
+  }
+
+  var isOff = function (id) { return off.indexOf(id) !== -1; };
+  var shown = function () { return order.filter(function (id) { return !isOff(id); }); };
+
+  /* ---- the stack on the page -------------------------------------------
+     The rows are moved, not rebuilt -- they carry artwork and copy that
+     belongs in the HTML. They are re-inserted BEFORE the two hand-drawn
+     margin notes so those stay last in the box and keep sitting where they
+     were drawn to sit. */
+  /* A PRAYER'S ROW IS BUILT, NOT FOUND. The four dailies are in the HTML
+     because they have always been there and they carry their own artwork.
+     A prayer is something somebody added, so its row is made the first time
+     it is needed and then kept. */
+  /* A PRAYER AND THE ABSOLUTE ARE THE SAME KIND OF THING on this screen: a
+     row you tap to read something that opens over the page. Same shape, same
+     "Read" pill, same door. Only what is behind the door differs. */
+  var opensOver = function (it) {
+    return it && (it.kind === "prayer" || it.kind === "absolute" || it.kind === "evening");
+  };
+
+  function prayerRow(box, it) {
+    var row = box.querySelector('.row[data-stack="' + it.id + '"]');
+    if (row) return row;
+    row = document.createElement("button");
+    row.type = "button";
+    row.className = "row row-prayer";
+    row.setAttribute("data-stack", it.id);
+    row.setAttribute("data-prayer", it.id);
+    /* The words are not in here any more -- they open over the page. The row
+       is a door, and a door does not need the room printed on it. */
+    row.setAttribute("aria-haspopup", "dialog");
+    row.innerHTML =
+      icoHTML(it) +
+      '<span class="txt"><span class="t">' + esc(it.t) + '</span>' +
+      '<span class="d">' + esc(it.d) + '</span></span>' +
+      '<span class="pill">Read <svg viewBox="0 0 24 12" aria-hidden="true">' +
+        '<path d="M1 6h20M16 1l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    return row;
+  }
+
+  function paintStack() {
+    var box = document.querySelector(".stack");
+    if (!box) return;
+    var firstNote = box.querySelector(".m-progress");
+    shown().forEach(function (id) {
+      var it = byId(id);
+      var row = opensOver(it)
+        ? prayerRow(box, it)
+        : box.querySelector('.row[data-stack="' + id + '"]');
+      if (!row) return;
+      row.hidden = false;
+      if (firstNote) box.insertBefore(row, firstNote);
+      else box.appendChild(row);
+    });
+    off.forEach(function (id) {
+      var row = box.querySelector('.row[data-stack="' + id + '"]');
+      if (row) row.hidden = true;
+    });
+  }
+
+  /* ---- the editor ------------------------------------------------------ */
+  var UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg>';
+
+  /* A built-in carries a drawn file; a prayer carries the shared mark. */
+  function icoHTML(it) {
+    if (it.ico) return '<img class="ico" src="' + it.ico + '" alt="" aria-hidden="true">';
+    return it.icoHTML || PRAY_ICO;
+  }
+
+  function esc(x) {
+    return String(x).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function onRow(it, i) {
+    var first = i === 0;
+    return '<div class="erow" data-row-id="' + it.id + '">' +
+      '<div class="movecol">' +
+        '<button class="mv" type="button" data-move="up" data-id="' + it.id + '"' +
+          (first ? ' disabled' : '') + ' aria-label="Move ' + esc(it.t) + ' up one">' + UP + '</button>' +
+      '</div>' +
+      icoHTML(it) +
+      '<span class="txt"><span class="t">' + esc(it.t) + '</span>' +
+      '<span class="d">' + esc(it.d) + '</span></span>' +
+      '<button class="toggle" type="button" data-take="' + it.id + '"' +
+        ' aria-label="Take ' + esc(it.t) + ' off your stack">&minus;</button>' +
+      '</div>';
+  }
+
+  function offRow(it) {
+    return '<div class="erow isoff" data-row-id="' + it.id + '">' +
+      icoHTML(it) +
+      '<span class="txt"><span class="t">' + esc(it.t) + '</span>' +
+      '<span class="d">' + esc(it.d) + '</span></span>' +
+      '<button class="toggle" type="button" data-add="' + it.id + '"' +
+        ' aria-label="Put ' + esc(it.t) + ' back on your stack">+</button>' +
+      '</div>';
+  }
+
+  /* ---- MAKING THE MOVE VISIBLE ------------------------------------------
+     The list is redrawn, so without this a row would simply BE somewhere
+     else the next frame -- which on a phone reads as the screen glitching
+     rather than as the thing you asked for happening.
+
+     First / Last / Invert / Play: note where every row is, redraw, then put
+     each one back where it started with a transform and let it travel to
+     its real place. Only transforms move, so it stays smooth on an old
+     phone, and anybody who has asked their phone for less motion gets the
+     redraw with no travel at all. */
+  var QUIET = false;
+  try {
+    QUIET = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (e) {}
+
+  function marks() {
+    var m = {};
+    document.querySelectorAll("#stackOn [data-row-id], #stackOff [data-row-id]")
+      .forEach(function (el) { m[el.getAttribute("data-row-id")] = el.getBoundingClientRect().top; });
+    return m;
+  }
+
+  function travel(before, nudgeId) {
+    var moved = [];
+    document.querySelectorAll("#stackOn [data-row-id], #stackOff [data-row-id]")
+      .forEach(function (el) {
+        var id = el.getAttribute("data-row-id");
+        if (id === nudgeId) el.classList.add("justmoved");
+        if (QUIET || !(id in before)) return;
+        var d = before[id] - el.getBoundingClientRect().top;
+        if (!d) return;
+        el.style.transition = "none";
+        el.style.transform = "translateY(" + d + "px)";
+        moved.push(el);
+      });
+    if (!moved.length) return;
+    requestAnimationFrame(function () {
+      moved.forEach(function (el) {
+        el.style.transition = "transform .28s cubic-bezier(.2,.8,.2,1)";
+        el.style.transform = "translateY(0)";
+      });
+    });
+  }
+
+  /* PRAYERS GATHER UNDER ONE HEADING. Four prayers loose in "Not shown"
+     would bury the readings somebody actually took off, and it only gets
+     worse as more are added. One row that opens, so the list underneath is
+     as long as it likes and the screen never is. */
+  var groupOpen = {};              /* kind -> is its drawer open right now */
+
+  /* What each drawer is called. A reading with a kind that is not named here
+     is not put in a drawer at all -- it sits loose in Not shown, which is
+     the right answer for the four that have always been there. */
+  var GROUPS = { prayer: "Prayers" };
+
+  function groupHTML(kind, list) {
+    if (!list.length) return "";
+    var open = !!groupOpen[kind];
+    return '<div class="grp' + (open ? " open" : "") + '">' +
+      '<button class="grphead" type="button" data-group="' + kind + '" aria-expanded="' +
+        (open ? "true" : "false") + '">' +
+        '<span class="gt">' + GROUPS[kind] + '</span>' +
+        '<span class="gn">' + list.length + '</span>' +
+        '<svg class="gchev" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+          'stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '</button>' +
+      '<div class="grpbody"' + (open ? "" : " hidden") + '>' +
+        list.map(function (id) { return offRow(byId(id)); }).join("") +
+      '</div></div>';
+  }
+
+  function paintEditor() {
+    var on = shown();
+    var setAside = order.filter(function (id) { return isOff(id); });
+
+    /* Loose ones first, then a drawer per kind. Somebody who just took
+       Daily Reflections off sees it straight away instead of hunting past
+       a stack of drawers for it. */
+    var loose = [], boxed = {}, kinds = [];
+    setAside.forEach(function (id) {
+      var it = byId(id);
+      var k = it && it.kind;
+      if (k && GROUPS[k]) {
+        if (!boxed[k]) { boxed[k] = []; kinds.push(k); }
+        boxed[k].push(id);
+      } else { loose.push(id); }
+    });
+
+    document.getElementById("stackOn").innerHTML =
+      on.map(function (id, i) { return onRow(byId(id), i); }).join("");
+    document.getElementById("stackOff").innerHTML =
+      loose.map(function (id) { return offRow(byId(id)); }).join("") +
+      kinds.map(function (k) { return groupHTML(k, boxed[k]); }).join("");
+    document.getElementById("stackOnEmpty").hidden = on.length > 0;
+    document.getElementById("stackOffEmpty").hidden = setAside.length > 0;
+
+    /* Which build, and where this stack is actually being kept. Both of
+       those have been guesses for two days. */
+    document.getElementById("stackBuild").innerHTML =
+      "<b>" + BUILD + "</b> &middot; " +
+      (signedIn() ? "saved to your account" : "saved on this phone only");
+  }
+
+  /* MOVING IS AMONG THE ONES THAT SHOW. "Up" means above the reading above
+     it on the screen -- not above something set aside and invisible, which
+     would look like the tap did nothing. */
+  function move(id, dir) {
+    var on = shown();
+    var at = on.indexOf(id);
+    var to = at + (dir === "up" ? -1 : 1);
+    if (at < 0 || to < 0 || to >= on.length) return;
+    var a = order.indexOf(on[at]), b = order.indexOf(on[to]);
+    change(function () { order[a] = on[to]; order[b] = on[at]; }, id);
+    /* Keep the thumb on the same button it just pressed, so a second tap
+       does not need aiming. The row moved; the finger did not. */
+    var again = document.querySelector('[data-move="' + dir + '"][data-id="' + id + '"]');
+    if (again && !again.disabled) { try { again.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  /* ---- opening and closing ---------------------------------------------
+     THE PHONE'S BACK BUTTON IS THE WAY OUT, so opening pushes an entry and
+     Back pops it. There is no on-screen back arrow in here on purpose --
+     nobody looks for one, and an arrow that gets missed is worse than none.
+     Every deliberate close goes through closeSheet, so there is ONE closing
+     path and the history cannot drift out of step with the screen. */
+  var wrap = document.getElementById("stackSheet");
+  var askWrap = document.getElementById("stackAsk");
+  var pushed = false;
+  var openBox = null;            /* the one overlay showing, if any */
+
+  function openLayer(box, before) {
+    if (openBox) return;
+    if (before) before();
+    openBox = box;
+    box.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (!pushed) {
+      pushed = true;
+      try { history.pushState({ rmStack: 1 }, "", location.href); }
+      catch (e) { pushed = false; }       /* no history API: the X still works */
+    }
+  }
+
+  function hideSheet() {
+    if (openBox) openBox.hidden = true;
+    openBox = null;
+    document.body.style.overflow = "";
+    pushed = false;
+  }
+
+  function closeSheet() {
+    if (pushed) { try { history.back(); return; } catch (e) {} }
+    hideSheet();
+  }
+
+  var offWrap = document.getElementById("stackOff2");
+  var prayWrap = document.getElementById("prayBox");
+
+  function showOver(title, inner, src, info) {
+    document.getElementById("prayTitle").textContent = title;
+    document.getElementById("prayWords").innerHTML = inner;
+    var srcEl = document.getElementById("praySrc");
+    document.getElementById("praySrcText").textContent = src || "";
+    srcEl.hidden = !src;
+    /* THE LITTLE (i). Only some things have a story behind the credit; when
+       one does, the circle shows and tapping it drops the story open right
+       under the credit. Closed again every time the sheet opens. */
+    var infoBtn = document.getElementById("prayInfoBtn");
+    var infoBox = document.getElementById("prayInfo");
+    infoBox.textContent = info || "";
+    infoBox.hidden = true;
+    infoBtn.hidden = !info;
+    infoBtn.setAttribute("aria-expanded", "false");
+    openLayer(prayWrap, null);
+    /* Opened from a tap, so the words themselves are what should be under
+       the reader's eye -- not the close button. */
+    try { prayWrap.querySelector(".sheetbox").scrollTop = 0; } catch (e) {}
+  }
+
+  function openOver(id) {
+    var it = byId(id);
+    if (!it) return;
+
+    if (it.kind === "absolute") {
+      var t = todayAbsolute();
+      showOver("Absolute of the Day",
+        '<p class="absname">' + esc(t.a.name) + '</p>' +
+        '<p class="absask">' + esc(t.a.ask) + '</p>' +
+        '<p class="absbody">' + esc(t.a.body) + '</p>' +
+        '<p class="absdots" aria-hidden="true">' +
+          ABSOLUTES.map(function (_, n) {
+            return '<i' + (n === t.i ? ' class="on"' : '') + '></i>';
+          }).join("") +
+        '</p>');
+      return;
+    }
+
+    if (it.kind === "evening") {
+      var n = todayIntention();
+      showOver("First Things, Francis",
+        '<p class="evcount">Day ' + (n.i + 1) + ' of ' + MORNING.length + '</p>' +
+        '<p class="evline">' + esc(n.e.line) + '</p>' +
+        '<ul class="evqs">' +
+          n.e.qs.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join("") +
+        '</ul>' +
+        '<p class="evcloser">' + esc(MORNING_CLOSER) + '</p>',
+        MORNING_THANKS, MORNING_STORY);
+      return;
+    }
+
+    if (!it.text || !it.text.length) return;
+    showOver(it.t, it.text.map(function (line) {
+      return line ? '<span class="ln">' + esc(line) + '</span>' : '<span class="gap"></span>';
+    }).join(""), it.src);
+  }
+  var openSheet = function () { say(""); openLayer(wrap, paintEditor); };
+  var openAsk = function () { openLayer(askWrap, null); };
+  var openOffline = function () { openLayer(offWrap, null); };
+
+  window.addEventListener("popstate", function () {
+    if (openBox) hideSheet();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && openBox) closeSheet();
+  });
+
+  document.addEventListener("click", function (e) {
+    /* The pill stays visible signed out -- somebody has to be able to find
+       out the stack can be arranged at all -- but it explains itself instead
+       of opening onto changes that would not survive the week. */
+    if (e.target.closest("#stackEdit")) {
+      if (!signedIn()) openAsk();
+      else if (!navigator.onLine) openOffline();
+      else openSheet();
+      return;
+    }
+    if (e.target.closest("[data-stack-close]")) { closeSheet(); return; }
+    if (e.target.closest("[data-ask-close]")) { closeSheet(); return; }
+    if (e.target.closest("[data-off-close]")) { closeSheet(); return; }
+    if (e.target.closest("[data-pray-close]")) { closeSheet(); return; }
+    if (e.target.closest("#prayInfoBtn")) {
+      var ib = document.getElementById("prayInfoBtn");
+      var box = document.getElementById("prayInfo");
+      box.hidden = !box.hidden;
+      ib.setAttribute("aria-expanded", box.hidden ? "false" : "true");
+      return;
+    }
+
+    /* The Prayers heading. Opening it is not a history step -- it is a
+       drawer inside a panel, and Back has to keep meaning "close the
+       editor" or it stops being predictable. */
+    var grp = e.target.closest("[data-group]");
+    if (grp) {
+      var gk = grp.getAttribute("data-group");
+      groupOpen[gk] = !groupOpen[gk];
+      var b0 = marks();
+      paintEditor();
+      travel(b0, null);
+      return;
+    }
+
+    /* TAPPING A PRAYER OPENS IT OVER THE PAGE. Still not a trip to another
+       screen -- Back brings them straight back to the stack they were
+       looking at, which is the rule this whole page is built on. */
+    var pray = e.target.closest("[data-prayer]");
+    if (pray && !e.target.closest("[data-edit-box]")) {
+      openOver(pray.getAttribute("data-prayer"));
+      return;
+    }
+
+    var mv = e.target.closest("[data-move]");
+    if (mv && !mv.disabled) { move(mv.getAttribute("data-id"), mv.getAttribute("data-move")); return; }
+
+    var take = e.target.closest("[data-take]");
+    if (take) {
+      var t = take.getAttribute("data-take");
+      change(function () { if (!isOff(t)) off.push(t); }, t);
+      return;
+    }
+
+    var add = e.target.closest("[data-add]");
+    if (add) {
+      var a = add.getAttribute("data-add");
+      change(function () {
+        off = off.filter(function (x) { return x !== a; });
+      }, a);
+      return;
+    }
+  });
+
+  /* ---- what the account says, which is what it is --------------------
+     Arrives a moment after the page has already drawn from the photograph,
+     so nobody waits on the network to see a stack. Whatever it says is now
+     the answer -- there is nothing here to weigh it against. */
+  function adopt(remote) {
+    var blob = remote && remote.data;
+    if (!blob) return;
+
+    var hadOldShape = !!(blob && Array.isArray(blob.stackOff));
+    takeFromAccount(blob);
+    cacheWrite();
+    paintStack();
+    if (openBox === wrap) paintEditor();
+
+    /* An account still carrying the retired key gets written back in the
+       new shape right now, so it can never come back and win again. */
+    if (hadOldShape) saveToAccount();
+  }
+
+  /* THIS PAGE FETCHES THE ACCOUNT SCRIPT ITSELF. It used to sit and poll for
+     ten seconds hoping nav.js had got round to loading it -- which worked
+     most of the time and silently did nothing the rest, and "most of the
+     time" is not a foundation for somebody's readings. The browser has the
+     file cached after the first page, so asking for it again costs nothing.
+     Only for somebody signed in: everybody else needs no network at all. */
+  function loadAccount() {
+    if (window.RMAccount) return Promise.resolve(true);
+    return new Promise(function (done) {
+      var t = document.createElement("script");
+      t.src = "/assets/account.js";
+      t.onload = function () { done(!!window.RMAccount); };
+      t.onerror = function () { done(false); };
+      document.head.appendChild(t);
+    });
+  }
+
+  function askAccount() {
+    if (!signedIn()) return;
+    var asOf = writes;
+    loadAccount().then(function (ok) {
+      if (!ok || !window.RMAccount.pull) return;
+      return window.RMAccount.pull().then(function (remote) {
+        if (writes !== asOf) return;      /* they have changed it since */
+        adopt(remote);
+      });
+    }).catch(function () {});
+  }
+
+  cacheRead();          /* the photograph, so the first frame is right */
+  lastGood = snapshot();
+  paintStack();
+  askAccount();         /* then the account, which is the actual answer */
+
+  /* Back on a signal: quietly clear a stale complaint and ask the account
+     what it holds, in case something was changed on another phone. */
+  window.addEventListener("online", function () { say(""); askAccount(); });
+})();
+</script>
+</body>
+</html>
