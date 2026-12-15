@@ -5,6 +5,8 @@
 --   porch_114_aa_crew_planner          house_aa_topic, house_aa_add_post, house_aa_plan_day, house_aa_plan_through, house_aa_tick
 --   porch_115_aa_crew_planner_tune     nobody quiet twice in a row, fewer "on a roll" weeks, topic variety
 --   porch_116_aa_crew_readings_cron    Daily Reflections on any date, no Twenty-Four Hours for now, the two cron jobs
+--   porch_117_aa_crew_quick_comments   about half the ordinary comments are a quick reaction (an emoji, a word): house_aa_quick,
+--                                      a trigger on house_aa_plan, and the comments already up were mixed the same way
 --
 -- TABLES
 --   house_aa_crew    one row per member: heavy (the regular), grp (winner/younger), favs, gritty topics, photos,
