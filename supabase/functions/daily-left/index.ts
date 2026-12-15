@@ -83,7 +83,11 @@ async function houseSchedule(sb: any, today: string) {
     waiting.forEach((r) => { const b = by[r.handle] || (by[r.handle] = { n: 0, last: "" }); b.n++; b.last = nyDay(r.post_at); });
     const left = Object.keys(by).sort().map((h) => `  ${houseName(h)}: ${by[h].n} left (last one ${niceDay(by[h].last)})`);
     const missed = rows.filter((r) => r.status === "missed").map((r) => `${houseName(r.handle)} ${niceDay(nyDay(r.post_at))}`);
-    const low = Object.keys(by).filter((h) => by[h].n <= 3).map(houseName);
+    // The quiet accounts only ever have a post or two waiting, on purpose (15 Dec 2026, Mike: "you can take
+    // them out"). They stay in the Left list but never count as running low.
+    const { data: qa } = await sb.from("house_accounts").select("handle").ilike("source", "%quiet 40%");
+    const quiet = new Set(((qa || []) as any[]).map((r) => r.handle));
+    const low = Object.keys(by).filter((h) => by[h].n <= 3 && !quiet.has(h)).map(houseName);
     return { todays, left, missed, low, total: waiting.length };
   } catch { return null; }
 }
