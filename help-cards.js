@@ -265,8 +265,11 @@ window.RM_HELP = {
       s: ["Open the group.", "Tap the three dots.", "Tap \"Leave this group\", then tap it again."],
       k: "quit exit" },
     { g: "group", q: "How do I start a group?",
-      s: ["Tap \"GROUPS\", then \"+ Apply to start a group\".", "Fill in the name and what it is for.", "Pick a friend to help you keep it.", "Tap \"Apply\"."],
-      n: "You need 30 days on the Porch first. A real person looks at each one.", k: "create new make" },
+      s: ["Tap \"GROUPS\", then \"+ Start a group\".", "Fill in the name and what it is for.", "Tap \"Start\"."],
+      n: "Your group opens right away and you are the Keeper. Keep it kind and it sticks around.", k: "create new make" },
+    { g: "group", q: "How do I put an ad box on my group?",
+      s: ["Open your group.", "Tap the three dots.", "Tap \"Add an ad box\".", "Type a headline and the link people go to.", "Tap \"Save\"."],
+      n: "Only a Keeper can do this. Everybody who opens the group sees it. You can add a code people can copy. To remove it, open the ad box again and tap \"Take the ad down\".", k: "advertise advertisement link website code promo sponsor" },
 
     /* ------------------------------------------------ spins */
     { g: "spin", q: "What's a Spin?",
