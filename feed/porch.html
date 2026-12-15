@@ -1925,6 +1925,33 @@ html.kb .ch-bar{padding-bottom:8px}
   body{overflow-x:clip!important;overflow-y:visible!important}
   .lp.yt.tall{background:#000}
   .lp.yt.tall .yt-play,.lp.yt.tall iframe{width:min(100%,calc(70vh * 9 / 16));margin-left:auto;margin-right:auto}
+  /* v3.39: a group on a computer (option B). The group layer sits over the middle and right columns only, so the
+     left menu stays where it is; groupDesk() in the script lays the page out. */
+  #group.layer{top:var(--dtop)!important;height:calc(100vh - var(--dtop))!important;left:calc(var(--side) + var(--sw) + var(--cg));right:auto;width:calc(var(--fw) + var(--cg) + var(--sw));z-index:9500}
+  #group .page{max-width:none;padding:18px 0 80px;scrollbar-width:none}
+  #group .page::-webkit-scrollbar{display:none}
+  .gd-hero{border:1px solid #3a342a;border-radius:16px;overflow:hidden;background:rgba(20,19,17,.85)}
+  .gd-hero .g-cover,.gd-hero .g-cover.has{height:clamp(200px,15vw,300px);padding:0}
+  .gd-bar{display:flex;align-items:flex-end;gap:16px;padding:0 20px 18px;margin-top:-38px;position:relative}
+  .gd-bar .g-tile{flex:none;width:clamp(84px,6vw,110px)!important;height:clamp(84px,6vw,110px)!important;border-radius:16px;box-shadow:0 0 0 4px #141311}
+  .gd-name{flex:1;min-width:0;padding-bottom:4px}
+  .gd-name h2{margin:0;font:400 clamp(30px,2.3vw,44px)/1.02 "RM Head",Impact,sans-serif;letter-spacing:.02em}
+  .gd-bar .g-acts{margin:0;flex:none}
+  .gd-bar .g-btn.big{width:auto;padding-left:22px;padding-right:22px}
+  .gd-two{display:grid;grid-template-columns:var(--fw) var(--sw);column-gap:var(--cg);align-items:start;margin-top:18px}
+  .gd-main{min-width:0}
+  .gd-main .g-feed{margin:0}
+  .gd-main>.g-note{margin:0 0 14px}
+  .gd-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:0}
+  .gd-box{padding:14px 16px;border-radius:16px;background:rgba(20,19,17,.85);border:1px solid #3a342a}
+  .gd-box h3{margin:0 0 10px;font:800 clamp(15px,1.05vw,19px)/1.1 "RM Barlow","Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e6b13c}
+  .gd-box .g-about{margin:0}
+  .gd-box .g-kept{margin:0;font-size:15px;line-height:1.7}
+  .gd-box .g-addr{width:100%}
+  .gd-all{float:right;margin:-34px 0 0;padding:0;border:0;background:none;color:#e6b13c;font:700 13px "RM Inter",Inter,system-ui,sans-serif;cursor:pointer}
+  .gd-faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;clear:both}
+  .gd-faces button{padding:0;border:0;background:none;cursor:pointer}
+  .gd-faces .av{width:100%!important;height:auto!important;aspect-ratio:1/1}
   /* v3.27: Your Corner and Find Us On in the right column */
   .dc-c{display:flex;flex-direction:column;gap:10px}
   .dc-card{display:flex;align-items:center;gap:12px;min-width:0;padding:11px 12px;border-radius:12px;background:#17150f;border:1px solid #4a4231;color:#f4f0e5;text-decoration:none}
@@ -2003,7 +2030,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.38</span>
+  <span class="ver" id="ver">v3.39</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -7623,7 +7650,7 @@ html.kb .ch-bar{padding-bottom:8px}
       return '<div class="g-row" data-gname="' + esc(g.name.toLowerCase()) + '"><button type="button" class="g-open" data-g="' + g.id + '">' + gTile(g, 46) + '<span class="g-tx"><b>' + esc(g.name) + "</b><small>" + esc(g.about || keptBy(g)) + "</small></span></button>" + joinBtn(g) + "</div>";
     }).join("") + "</div>" : '<p class="g-none">' + (mineOpen.length ? "You're in every group there is." : "No groups yet. Be the first to start one.") + "</p>";
     html += '<button type="button" class="g-start" data-gstart>+ Apply to start a group</button>' +
-      '<p class="g-fine" style="text-align:center">Only members see what\'s shared in a group.</p>';
+      '<p class="g-fine" style="text-align:center">Anybody can read an open group, even on Google. Only members share there. If your profile isn\'t Public, your name shows as (anonymous).</p>';
     feed.innerHTML = '<div class="g-wrap">' + html + "</div>";
   }
   document.addEventListener("input", function (e) {
@@ -7665,7 +7692,7 @@ html.kb .ch-bar{padding-bottom:8px}
       var canSee = g.status === "open" && inIt, list = [], asks = [];      /* members only: a moderator who has not joined sees the front door like anybody else (4 Oct 2026) */
       if (canSee) { list = await rest("porch_posts?group_id=eq." + id + "&select=" + POST_COLS + "&order=created_at.desc&limit=40"); await hydrate(list); }
       if (keeper && g.status === "open") { asks = await rest("porch_group_asks?group_id=eq." + id + "&select=user_id&order=created_at.asc"); who = who.concat(asks.map(function (a) { return a.user_id; })); }
-      await loadPeople(who.concat(mem.slice(0, 8).map(function (m) { return m.user_id; })));
+      await loadPeople(who.concat(mem.slice(0, 12).map(function (m) { return m.user_id; })));
     } catch (e) { pg.innerHTML = '<div class="bkbar">' + BK + '</div><p class="pempty">The group didn\'t load. Check your signal.</p>'; return; }
     /* ON THE PORCH (4 Oct 2026, Mike: "they are on the feed but not in the group ... build it that way").
        Shares out on the Porch that are TAGGED with this group show on its page, to everybody, joined
@@ -7684,7 +7711,7 @@ html.kb .ch-bar{padding-bottom:8px}
     var LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     var head = '<div class="g-cover' + (g.cover_path ? ' has" style="background-image:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(17,17,15,.75)),url(\'' + esc(pic(g.cover_path)) + "\')" : "") + '">' + BK.replace('class="bk"', 'class="bk over"') +
       (keeper && g.status === "open" ? '<button type="button" class="g-edit" data-gedit>✎ Edit</button>' : "") + gTile(g, 76) + "</div><div class=\"g-head\"><h2>" + esc(g.name) + "</h2>" +
-      '<p class="g-meta">' + LOCK + (g.kind === "ask" ? "Ask to join" : "Anybody can join") + " · only members see what's shared here</p>" +
+      '<p class="g-meta">' + LOCK + (g.kind === "ask" ? "Ask to join · only members see what's shared here" : "Anybody can join · anybody can read, even on Google") + "</p>" +
       (g.about ? '<p class="g-about">' + esc(g.about) + "</p>" : "") + (g.who_for ? '<p class="g-for">For: ' + esc(g.who_for) + "</p>" : "") +
       (g.slug && g.status === "open" ? '<button type="button" class="g-addr" data-gcopy aria-label="Copy this group\'s address">' + esc(groupLink(g)) + "<span>Copy</span></button>" : "") +
       '<p class="g-kept">' + (g.keeper_id ? 'Kept by <b class="ul" data-u="' + g.keeper_id + '">' + esc(name(g.keeper_id)) + "</b>" + (g.cokeeper_id ? ' and <b class="ul" data-u="' + g.cokeeper_id + '">' + esc(name(g.cokeeper_id)) + "</b>" : "") : "") + "</p>";
@@ -7705,7 +7732,56 @@ html.kb .ch-bar{padding-bottom:8px}
       : tagged.length ? '<p class="g-quiet">Nothing shared inside the group yet. Be the first.</p>' : '<p class="pempty">Nothing shared here yet.' + (inIt ? " Be the first." : "") + "</p>";
     var porch = tagged.length ? '<div class="g-lab g-sec">ON THE PORCH <span>everybody sees these</span></div>' + strip(tagged) : "";
     pg.innerHTML = head + asksHTML + '<div class="g-feed">' + inside + porch + "</div>";
+    if (deskOn()) groupDesk(pg, g, mem);
     skvPaint(pg, g, canSee && inIt);
+  }
+  /* A GROUP ON A COMPUTER (v3.39, 14 Dec 2026, Mike: "look at it its all messed up on desktop" ... "i like b").
+     The group no longer opens as a phone-wide strip. It takes the middle and right columns (the left menu stays):
+     the cover runs wide across the top with the name and Share here / Invite on one line, the posts go in the
+     middle, and About, Kept by and the members sit in a column on the right. The phone is not touched: this
+     only rearranges the same pieces openGroup() already made. Ways out: Porch or Groups in the left menu,
+     the back arrow on the cover. */
+  function groupDesk(pg, g, mem) {
+    var q = function (sel) { return pg.querySelector(sel); };
+    var cover = q(".g-cover"), head = q(".g-head"), feed = q(".g-feed"), asks = q(".g-asks");
+    if (!cover || !head || !feed) return;
+    var take = function (sel) { var el = head.querySelector(sel); if (el) el.remove(); return el; };
+    var h2 = take("h2"), meta = take(".g-meta"), about = take(".g-about"), forr = take(".g-for"), addr = take(".g-addr"),
+      kept = take(".g-kept"), faces = take(".g-faces"), acts = take(".g-acts");
+    var tile = cover.querySelector(".g-tile"); if (tile) tile.remove();
+    var bar = document.createElement("div"); bar.className = "gd-bar";
+    if (tile) bar.appendChild(tile);
+    var nm = document.createElement("div"); nm.className = "gd-name";
+    if (h2) nm.appendChild(h2);
+    var cnt = document.createElement("p"); cnt.className = "g-meta";
+    cnt.textContent = (g.kind === "ask" ? "Ask to join" : "Anybody can join") + (mem.length >= 2 ? " · " + mem.length + " members" : "");
+    nm.appendChild(cnt); bar.appendChild(nm);
+    if (acts) bar.appendChild(acts);
+    var hero = document.createElement("div"); hero.className = "gd-hero";
+    hero.appendChild(cover); hero.appendChild(bar);
+    var side = document.createElement("aside"); side.className = "gd-side";
+    var box = function (title, kids) {
+      kids = kids.filter(Boolean); if (!kids.length) return;
+      var b = document.createElement("div"); b.className = "gd-box";
+      if (title) { var t = document.createElement("h3"); t.textContent = title; b.appendChild(t); }
+      kids.forEach(function (k) { b.appendChild(k); }); side.appendChild(b);
+    };
+    box("About this group", [about, forr, meta, addr]);
+    if (kept && kept.textContent.trim()) { kept.innerHTML = kept.innerHTML.replace(/^Kept by /, ""); box("Kept by", [kept]); }
+    if (faces && mem.length) {
+      var grid = document.createElement("div"); grid.className = "gd-faces";
+      grid.innerHTML = mem.slice(0, 12).map(function (m) { return '<button type="button" class="ul" data-u="' + m.user_id + '">' + avatar(people[m.user_id]) + "</button>"; }).join("");
+      var all = document.createElement("button"); all.type = "button"; all.className = "gd-all"; all.setAttribute("data-gwho", ""); all.textContent = "See who\u2019s here \u203A";
+      box(mem.length >= 2 ? mem.length + " members" : "Members", [all, grid]);
+    }
+    var main = document.createElement("div"); main.className = "gd-main";
+    while (head.firstChild) main.appendChild(head.firstChild);       /* anything left (a note, the moderator line) */
+    if (asks) main.appendChild(asks);
+    main.appendChild(feed);
+    var two = document.createElement("div"); two.className = "gd-two"; two.appendChild(main); two.appendChild(side);
+    head.remove();
+    pg.innerHTML = ""; pg.appendChild(hero); pg.appendChild(two);
+    pg.classList.add("gd");
   }
   /* THE SKIVVIES GROUP (2 Nov 2026, Mike). Members write notes here, not shares: the note goes to the
      Skivvies admin (Miscellaneous project, edge function skivvies-note), Mike reads it, and an approved

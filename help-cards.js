@@ -260,7 +260,7 @@ window.RM_HELP = {
       go: ["/feed/porch.html?groups=1", "Take me there"] },
     { g: "group", q: "How do I share in a group?",
       s: ["Open the group.", "Tap \"+ Share here\".", "Write your share and tap \"Share\"."],
-      n: "Only people in the group will see it." },
+      n: "In a group anybody can join, anybody can read it, even on Google. If your profile isn't Public, your name shows as (anonymous) and your photos stay inside the app. In an \"Ask to join\" group, only people in the group see it." },
     { g: "group", q: "How do I leave a group?",
       s: ["Open the group.", "Tap the three dots.", "Tap \"Leave this group\", then tap it again."],
       k: "quit exit" },
