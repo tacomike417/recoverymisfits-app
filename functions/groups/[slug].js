@@ -65,7 +65,7 @@ function post(p, origin) {
 </article>`;
 }
 
-function publicPage(g, slug, origin) {
+function publicPage(g, slug, origin, tapes) {
   const url = origin + '/groups/' + slug;
   const title = `${g.name} — a recovery group on Recovery Misfits`;
   const desc = (g.about || 'A recovery group on Recovery Misfits.') + (g.who_for ? ' For: ' + g.who_for : '');
@@ -126,6 +126,9 @@ h1{margin:0;font:400 32px/1.02 "RM Head",Impact,sans-serif;letter-spacing:.02em;
 .box h2{margin:0 0 10px;font:500 13px "RM Rail",Oswald,sans-serif;letter-spacing:.16em;color:#e0bd6a;display:flex;justify-content:space-between}
 .box p{margin:0 0 8px;font:600 15px/1.45 Arial,sans-serif;color:#ddd2b8}
 .box .dim{font-size:13.5px;color:#b9ae96}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:20px;border:1px solid #6b5a2a;color:#e0bd6a;text-decoration:none;font:700 13.5px Arial,sans-serif}
+.chip small{color:#9a9080;font:600 11.5px Arial,sans-serif}
 .kp{display:flex;align-items:center;gap:10px;margin:6px 0;font:700 15px Arial,sans-serif}
 .faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .faces .fa{width:100%;height:auto;aspect-ratio:1/1}
@@ -195,6 +198,7 @@ h1{margin:0;font:400 32px/1.02 "RM Head",Impact,sans-serif;letter-spacing:.02em;
     </main>
     <aside class="side">
       <div class="box"><h2>ABOUT THIS GROUP</h2>${g.about ? `<p>${esc(g.about)}</p>` : ''}${g.who_for ? `<p class="dim"><b>For:</b> ${esc(g.who_for)}</p>` : ''}<p class="dim">Free. Use any name you want. If you'd rather not be seen here, your name shows as ${ANON}.</p></div>
+      ${(tapes || []).length ? `<div class="box"><h2>SPEAKERS <a href="/tapes" style="color:#e0bd6a;text-decoration:none;letter-spacing:0;font:700 13px Arial,sans-serif">All tapes &rsaquo;</a></h2><div class="chips">${tapes.map((t) => `<a class="chip" href="/tapes/${esc(t.slug)}">#${esc(t.tag)}${t.shared >= 2 ? `<small>${esc(t.shared)}</small>` : ''}</a>`).join('')}</div></div>` : ''}
       ${keepers ? `<div class="box"><h2>KEPT BY</h2>${keepers}</div>` : ''}
       ${faces ? `<div class="box"><h2>${esc(members.toUpperCase())}</h2><div class="faces">${faces}</div></div>` : ''}
     </aside>
@@ -262,7 +266,9 @@ export async function onRequestGet({ params, request }) {
   const ok = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug);
   const pub = ok ? await rpc('porch_group_public', { p_slug: slug }) : null;
   if (pub && pub.name) {
-    return new Response(publicPage(pub, slug, origin), {
+    /* v3.41: Tape Traders gets its Speakers box (each chip opens /tapes/<speaker>) */
+    const tapes = slug === 'tape-traders' ? await rpc('porch_tapes_list', {}) : null;
+    return new Response(publicPage(pub, slug, origin, tapes), {
       status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
     });
   }

@@ -925,6 +925,13 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 .g-note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--field);border:1px solid var(--line);color:var(--soft);font:600 13.5px/1.4 Arial,sans-serif}
 .g-faces{display:flex;align-items:center;width:100%;margin-top:12px;padding:0;border:0;background:none;color:var(--cream);cursor:pointer}
 .g-acts{display:flex;gap:8px;margin-top:14px}
+.tp-box{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:var(--field);border:1px solid var(--fline)}
+.tp-box h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font:800 15px "RM Barlow","Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#e6b13c}
+.tp-box h3 a{font:700 13px Arial,sans-serif;letter-spacing:0;text-transform:none;color:#e6b13c;text-decoration:none}
+.tp-chips{display:flex;flex-wrap:wrap;gap:7px}
+.tp-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;border:1px solid #6b5a2a;color:#e6b13c;text-decoration:none;font:700 13.5px Arial,sans-serif}
+.tp-chip small{color:#9a9080;font:600 11.5px Arial,sans-serif}
+.gd-side .tp-box{margin:0}
 .g-asks{margin:16px 16px 0;padding:12px;border-radius:14px;background:var(--field);border:1px solid var(--fline)}
 .g-ask{display:flex;align-items:center;gap:8px;padding:6px 0}
 .g-ask>button.ul{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:var(--cream);font:800 15px Arial,sans-serif;text-align:left}
@@ -2030,7 +2037,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.40</span>
+  <span class="ver" id="ver">v3.41</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -7737,6 +7744,7 @@ html.kb .ch-bar{padding-bottom:8px}
     pg.innerHTML = head + asksHTML + '<div class="g-feed">' + inside + porch + "</div>";
     if (deskOn()) groupDesk(pg, g, mem);
     skvPaint(pg, g, canSee && inIt);
+    tapeSpeakers(pg, g);
   }
   /* A GROUP ON A COMPUTER (v3.39, 14 Dec 2026, Mike: "look at it its all messed up on desktop" ... "i like b").
      The group no longer opens as a phone-wide strip. It takes the middle and right columns (the left menu stays):
@@ -7793,6 +7801,25 @@ html.kb .ch-bar{padding-bottom:8px}
      one goes up in this group from the skivvies account. supabase/porch_76_skivvies_lane.sql */
   var SKV_FN = "https://gxkvfkrtisfamrkugezx.supabase.co/functions/v1/skivvies-note";
   var SKV_KEY = "sb_publishable_F4tfLsMOP45OISv_InmMnQ_jRKu3zTy";
+  /* TAPE TRADERS SPEAKERS (v3.41, 15 Dec 2026, Mike: "a little hashtag section on the group ... when you click like
+     Sandy B it takes you to /sandy-b/ tapes"). #SandyB 53, #ClancyI 34 ... each opens that speaker's page,
+     recoverymisfits.org/tapes/<speaker>. On a computer it's a box on the right under About; on a phone it's a row
+     of chips under the group's head. Only on Tape Traders. Counts under 2 don't show (no zeros, no ones). */
+  function tapeSpeakers(pg, g) {
+    if (!g || g.slug !== "tape-traders") return;
+    rpc("porch_tapes_list", {}).then(function (list) {
+      if (!list || !list.length || groupOpen && groupOpen.id !== g.id) return;
+      var chipsH = list.map(function (x) {
+        return '<a class="tp-chip" href="/tapes/' + esc(x.slug) + '">#' + esc(x.tag) + (x.shared >= 2 ? "<small>" + esc(x.shared) + "</small>" : "") + "</a>";
+      }).join("");
+      var box = document.createElement("div");
+      box.className = "tp-box";
+      box.innerHTML = '<h3>Speakers <a href="/tapes">All tapes \u203A</a></h3><div class="tp-chips">' + chipsH + "</div>";
+      var side = pg.querySelector(".gd-side");
+      if (side) { var about = side.querySelector(".gd-box"); side.insertBefore(box, about ? about.nextSibling : side.firstChild); box.classList.add("gd-box"); }
+      else { var feed = pg.querySelector(".g-feed"); if (feed) feed.parentNode.insertBefore(box, feed); }
+    }).catch(function () {});
+  }
   function skvPaint(pg, g, member) {
     var on = String(g.slug || "").toLowerCase() === "skivvies";
     $("group").classList.toggle("skv", on);
