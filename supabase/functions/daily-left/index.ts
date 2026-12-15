@@ -92,6 +92,28 @@ async function houseSchedule(sb: any, today: string) {
   } catch { return null; }
 }
 
+// THE GROUPS THAT RUN THEMSELVES (15 Dec 2026, Mike: "i just need to know when they are going to run out so i
+// can refill"). Tape Traders was written ahead of time and has an end date. The AA crew is written fresh by
+// Claude and never runs out, so it only shows up here if it has stopped writing.
+async function groupsLeft(sb: any) {
+  try {
+    const { data: last } = await sb.from("house_tape_plan").select("due_at").eq("kind", "post").is("done_at", null).order("due_at", { ascending: false }).limit(1);
+    const { count } = await sb.from("house_tape_plan").select("id", { count: "exact", head: true }).eq("kind", "post").is("done_at", null);
+    const end = last && last[0] ? last[0].due_at : null;
+    const days = end ? Math.max(0, Math.ceil((new Date(end).getTime() - Date.now()) / 864e5)) : 0;
+    const late = new Date(Date.now() - 3 * 3600e3).toISOString();
+    const { count: stuck } = await sb.from("house_aa_plan").select("id", { count: "exact", head: true }).eq("kind", "post").is("done_at", null).lt("due_at", late);
+    const nyDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+    const low: string[] = [];
+    if (days < 14) low.push("Tape Traders talks");
+    if ((stuck || 0) > 0) low.push("AA crew has stopped posting");
+    const text = `GROUPS ON AUTOPILOT\n` +
+      `  Tape Traders: ` + (end ? `${count || 0} talks left, ${plural(days, "day")} (runs out ${niceDay(nyDay(end))})` : `0 left. REFILL.`) + `\n` +
+      `  AA crew: ` + ((stuck || 0) > 0 ? `STOPPED. ${plural(stuck || 0, "post")} overdue.` : `running, never runs out (Claude writes it)`) + `\n`;
+    return { text, low };
+  } catch { return { text: `GROUPS ON AUTOPILOT\n  couldn't read it today\n`, low: [] as string[] }; }
+}
+
 async function houseBuzz(sb: any) {
   try {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
@@ -122,7 +144,7 @@ Deno.serve(async (req) => {
     if (done) return say({ ok: true, skipped: "today's email already went out" });
   }
 
-  const [memes, reels, house, buzz] = await Promise.all([rmMemes(day), ipReels(), houseSchedule(sb, day), houseBuzz(sb)]);
+  const [memes, reels, house, buzz, groups] = await Promise.all([rmMemes(day), ipReels(), houseSchedule(sb, day), houseBuzz(sb), groupsLeft(sb)]);
 
   const rmMemeLine = memes === null ? "couldn't count today" : memes.left === 0 ? "0 new ones left. It's repeating old ones. MAKE MORE."
     : `${memes.left} new ones left (one a day, then it starts repeating old ones)`;
@@ -134,6 +156,7 @@ Deno.serve(async (req) => {
   if (memes && memes.left < 7) low.push("Recovery Misfits memes");
   if (reels && reels.left < 7 * IP_PER_DAY) low.push("Infinite Pulls reels");
   if (house) house.low.forEach((h) => low.push(h + " scheduled posts"));
+  groups.low.forEach((g) => low.push(g));
   const houseText = house === null ? `HOUSE POSTING SCHEDULE\n  couldn't read it today\n` :
     `HOUSE POSTING SCHEDULE (the Porch)\n` +
     `  Today:\n` + (house.todays.length ? house.todays.map((x) => "  " + x).join("\n") : "    nothing scheduled today") + "\n" +
@@ -151,7 +174,7 @@ Deno.serve(async (req) => {
     `OHIO PEER SUPPORTER\n` +
     `  Memes: none set up\n` +
     `  Reels: none set up\n\n` +
-    houseText + "\n" + buzz;
+    houseText + "\n" + groups.text + "\n" + buzz;
   const subject = `What's left: ${memes ? memes.left : "?"} RM memes, ${reels ? reels.left : "?"} IP reels` + (low.length ? " (running low)" : "");
 
   if (check) return say({ ok: true, mode: "check", day, subject, text, to: Deno.env.get("REPORT_TO") ? "set" : "NOT SET" });
