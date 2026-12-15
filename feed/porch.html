@@ -2030,7 +2030,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.39</span>
+  <span class="ver" id="ver">v3.40</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2949,12 +2949,15 @@ html.kb .ch-bar{padding-bottom:8px}
       /* THE SHARE ROW (v3.11, 13 Dec 2026, Mike picked mockup C, "C all day long"): labeled pills under the heart and
          comment. v3.12, Mike: "there's always 3 options underneath each post... if it's your own post, obviously it's
          grayed out". Every share gets Reshare, Facebook, Send; a Spin gets Respin, Facebook, Send. On your own, the
-         first pill is there but grayed out. Group shares only get Send (they stay in the group). */
+         first pill is there but grayed out. Group shares only get Send (they stay in the group).
+         v3.40 (15 Dec 2026, Mike on Tape Traders: "share to porch, facebook, send"): a share in an OPEN group
+         ("Anybody can join", readable by anybody since v3.39) gets all three too. An "Ask to join" group's shares
+         still only get Send. Facebook stays grayed out when the poster's profile isn't Public. */
       '<div class="acts2">' +
-        (p.group_id ? "" : isSpin
+        (p.group_id && !gOpen(p.group_id) ? "" : isSpin
           ? '<button type="button" data-respin-post aria-label="Respin this to my Spins"' + (!sv || sv.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + "Respin</button>"
           : '<button type="button" data-reshare aria-label="Reshare this on the Porch"' + (p.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + "Reshare" + cntHTML(p.id, "r") + "</button>") +
-        (!p.group_id && !p.sample ? (isPub(p.user_id) && (!p.wall_of || isPub(p.wall_of))
+        ((!p.group_id || gOpen(p.group_id)) && !p.sample ? (isPub(p.user_id) && (!p.wall_of || isPub(p.wall_of))
           ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i>Facebook</button>'
           : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i>Facebook</button>') : "") +
         '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + "Send</button></div>" +
@@ -7741,6 +7744,8 @@ html.kb .ch-bar{padding-bottom:8px}
      middle, and About, Kept by and the members sit in a column on the right. The phone is not touched: this
      only rearranges the same pieces openGroup() already made. Ways out: Porch or Groups in the left menu,
      the back arrow on the cover. */
+  /* v3.40: an open ("Anybody can join") group, so its shares can go to the Porch and Facebook too */
+  function gOpen(gid) { var g = groups[gid]; return !!(g && g.kind === "open" && g.status === "open"); }
   function groupDesk(pg, g, mem) {
     var q = function (sel) { return pg.querySelector(sel); };
     var cover = q(".g-cover"), head = q(".g-head"), feed = q(".g-feed"), asks = q(".g-asks");
