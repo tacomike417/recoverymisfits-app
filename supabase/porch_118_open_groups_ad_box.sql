@@ -90,12 +90,13 @@ end $function$;
 revoke all on function public.porch_group_set_ad(uuid, jsonb) from public, anon;
 grant execute on function public.porch_group_set_ad(uuid, jsonb) to authenticated, service_role;
 
--- The Ohio Peer Supporters group's ad. No code on it yet: PORCH30 goes on once Ohio Peer Supporter can take it.
+-- The Ohio Peer Supporters group's ad. PORCH30 is a real Ohio Peer Supporter promo code (ops_codes: 30 days, no end date,
+-- no limit on uses, one per person). The link carries the code so it is applied for them.
 update public.porch_groups set ad = jsonb_build_object(
   'headline', 'Less paperwork. More peer support.',
-  'url', 'https://ohiopeersupporter.com',
+  'url', 'https://ohiopeersupporter.com/?code=PORCH30',
   'name', 'Ohio Peer Supporter',
   'tagline', 'Get certified, stay certified',
   'points', jsonb_build_array('Client timer', 'Mileage', '600+ CEUs', 'Renewal packet'),
-  'code', '', 'code_note', '', 'color', '#3d2a6b', 'at', now())
+  'code', 'PORCH30', 'code_note', 'One full month free, use code', 'color', '#3d2a6b', 'at', now())
  where slug = 'ohio-peer-supporters';
