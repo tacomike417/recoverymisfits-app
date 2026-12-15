@@ -1115,6 +1115,8 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 .grid .rsm{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.62);display:grid;place-items:center;color:#f6e3a8}
 .grid .rsm .ico{width:14px;height:14px}
 .pa-one{border-top:1px solid var(--line);margin-top:6px}
+.pa-tabs~.pa-one{border-top:0;margin-top:0}
+.pgrid img{aspect-ratio:1/1;height:auto;border-radius:10px;cursor:pointer;background:var(--field)}
 .grid .many{position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:4px;border:2px solid #fff;box-shadow:3px -3px 0 -1px rgba(255,255,255,.7)}
 .pempty{padding:30px 16px;text-align:center;color:var(--faint)}
 /* names and faces are buttons now */
@@ -2058,7 +2060,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.44</span>
+  <span class="ver" id="ver">v3.45</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4551,6 +4553,21 @@ html.kb .ch-bar{padding-bottom:8px}
     var IEDIT = I2('<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l3 3"/>'), ISHARE = I2('<path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'), IFIND = I2('<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c1.2-3.6 3.7-5.4 6.5-5.4s5.3 1.8 6.5 5.4"/><path d="M19 8v6M16 11h6"/>');
     var tabBody = { shares: shares.length ? '<div class="grid">' + shares.map(tileHTML).join("") + "</div>" : '<p class="pempty">' + (mineP ? "Nothing shared yet. Tap + on the Porch." : "Nothing shared yet.") + "</p>",
       wins: "" };
+    /* THE PHOTOS TAB (v3.45, 15 Dec 2026, Mike: "when you click on people's profiles, is there a way to see like
+       photos of the people?" ... "profile and banners go in the Photos tab too"). Two tabs under the buttons,
+       Shares | Photos, same spot on a phone and a computer. Photos = their profile picture, their banner, then
+       every photo in the shares already loaded for this profile, newest first: each photo is its own tile (a share
+       with four photos is four tiles). Nothing new is fetched, so it can only show what this viewer may already
+       see; what is shared inside a group never comes here. Reshares, wall posts by other people, coins and Pile
+       cards are left out. Tap one: the same full-screen viewer, swipe to the next. */
+    var pfPics = [m.avatar_path, m.cover_path].filter(Boolean);
+    shares.forEach(function (p) {
+      if (p.user_id !== uid || p.reshare_of) return;
+      (p.photo_paths || []).forEach(function (x) { if (x && !/^\/assets\/(coins|survival-pile)\//.test(x)) pfPics.push(x); });
+    });
+    pfPics = pfPics.filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 90);
+    tabBody.photos = pfPics.length ? '<div class="grid pgrid">' + pfPics.map(function (x, i) { return '<img src="' + esc(pic(x)) + '" alt="" loading="lazy" data-view="' + i + '">'; }).join("") + "</div>"
+      : '<p class="pempty">' + (mineP ? "No photos yet. Share one from the + on the Porch." : "No photos yet.") + "</p>";
     $("pfpage").innerHTML =
       '<div class="pcover pa"' + (m.cover_path ? ' style="background-image:url(\'' + pic(m.cover_path) + '\')"' : "") + '>' + BK.replace('class="bk"', 'class="bk over"') + '</div>' +
       '<div class="pahead"><div class="pav pa">' + avatar(m) + '</div><div class="pa-nm"><h2>' + esc(m.handle) + "</h2>" + (m.real_name ? '<p class="pa-real">' + esc(m.real_name) + "</p>" : "") +
@@ -4577,7 +4594,9 @@ html.kb .ch-bar{padding-bottom:8px}
       /* TWO TABS (2 Oct 2026, Mike): "do the slider at the top with the spins and then the
          shares underneath." Spins and Shares are one page now; Wins is the other. No third
          tab: the Pile and coins stay off profiles, sober days are only ever theirs to share. */
-      '<div data-ppane="shares" class="pa-one"><div id="pfspins" class="sprow" hidden></div>' + tabBody.shares + "</div>";
+      '<div class="pa-tabs"><button type="button" class="on" data-ptab="shares">SHARES</button><button type="button" data-ptab="photos">PHOTOS</button></div>' +
+      '<div data-ppane="shares" class="pa-one"><div id="pfspins" class="sprow" hidden></div>' + tabBody.shares + "</div>" +
+      '<div data-ppane="photos" class="pa-one" hidden>' + tabBody.photos + "</div>";
     if (!isSample(uid)) { fillMore(uid); fillLinks(uid); }
     /* THE ROW UNDER THE NAME (v180, Mike, pointing at his Infinite Pulls profile: "Active now ... we need those
        counts ... and the online versus offline type thing"). Friends and Groups only: no followers ("you either
