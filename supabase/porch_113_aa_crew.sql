@@ -1,0 +1,24 @@
+-- porch_113 to porch_116: THE AA CREW (15 Dec 2026). RECORD ONLY. Already applied live, do not run.
+--
+-- The full SQL is kept in the Supabase project's migration history under these names:
+--   porch_113_aa_crew_accounts         12 house accounts (porch_house_make), tables, the group, the Big Book quote table
+--   porch_114_aa_crew_planner          house_aa_topic, house_aa_add_post, house_aa_plan_day, house_aa_plan_through, house_aa_tick
+--   porch_115_aa_crew_planner_tune     nobody quiet twice in a row, fewer "on a roll" weeks, topic variety
+--   porch_116_aa_crew_readings_cron    Daily Reflections on any date, no Twenty-Four Hours for now, the two cron jobs
+--
+-- TABLES
+--   house_aa_crew    one row per member: heavy (the regular), grp (winner/younger), favs, gritty topics, photos,
+--                    voice (what the writer reads), and the phase state (phase_topic, phase_until, quiet_until, roll_until)
+--   house_aa_plan    every planned post, comment and like: who, where (porch/group), topic, style, due_at, body
+--   house_aa_quotes  Big Book quotes (first 164 pages). ok = found word for word in AA's own posted chapters.
+--                    Only ok quotes are ever used. Re-check: https://rlytvfehbglsjfvprtbp.supabase.co/functions/v1/aa-crew?verify=1
+--   house_aa_state   the last day that has been planned
+--
+-- HOW IT RUNS
+--   cron house-aa-crew (every hour at :23) calls the aa-crew function: plans through tomorrow, writes the words
+--   cron house-aa-tick (every 10 minutes)  select public.house_aa_tick();  puts due posts, comments and likes on the site
+--
+-- HANDY
+--   Pause everything:    select cron.unschedule('house-aa-tick'); select cron.unschedule('house-aa-crew');
+--   What is coming up:   select c.handle, p.kind, p.place, p.topic, p.due_at, left(p.body, 80) from house_aa_plan p join house_aa_crew c using (user_id) where p.done_at is null and p.kind <> 'like' order by p.due_at;
+--   Make the group ask-to-join (off Google):  update porch_groups set kind = 'ask' where slug = 'meeting-after-the-meeting';
