@@ -2003,7 +2003,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.37</span>
+  <span class="ver" id="ver">v3.38</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2883,6 +2883,9 @@ html.kb .ch-bar{padding-bottom:8px}
       }, function () {});
     }
     if (fbUrl) text = text.replace(/https?:\/\/(?:[a-z0-9-]+\.)?(?:facebook\.com|fb\.watch)\/[^\s<>"']*/gi, "").replace(/[ \t]+\n/g, "\n").trim();
+    /* A YOUTUBE POST (v3.38, 14 Dec 2026, Mike on the Tape Traders group: "can you fix this"). Same as a Facebook
+       reel: the player card under the words already is the link, so the raw youtube.com address comes out of the words. */
+    if (!photos.length && p.link_preview && ytOf(p.link_preview.url)) text = text.replace(/https?:\/\/(?:[a-z0-9-]+\.)?(?:youtube\.com|youtube-nocookie\.com|youtu\.be)\/[^\s<>"']*/gi, "").replace(/[ \t]+\n/g, "\n").trim();
     if (photos.length === 1 && /^\/assets\/(coins|survival-pile)\//.test(photos[0])) {
       /* a coin or a Survival Pile card someone shared: shown whole, on a spotlight */
       media = '<div class="shared"><img src="' + photos[0] + '" alt="" loading="lazy" data-view="0"></div>';
