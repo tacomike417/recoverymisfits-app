@@ -272,7 +272,7 @@ async function reels(hour: number) {
   } else {
     if (hour < REEL_HOUR) return { posted: 0, why: "before 5pm Eastern", waiting: queue.length };
     const last = Math.max(...done.map((r: any) => Date.parse(r.posted_at || 0) || 0));
-    if (Date.now() - last < 40 * 3600 * 1000) return { posted: 0, why: "not today (every other day)", waiting: queue.length };
+    if (Date.now() - last < 76 * 3600 * 1000) return { posted: 0, why: "not today (every 4th day, halved 16 Dec 2026)", waiting: queue.length };
     const why = await publishReel(queue[0], m.user_id, new Date());
     if (why) out.why = "reel " + queue[0].n + ": " + why; else { out.posted = 1; out.numbers.push(queue[0].n); }
   }
@@ -340,13 +340,13 @@ async function sponsor(day: string, hour: number) {
   return await runList("sponsor", "shitmysponsorsays", items, (p) => String(p.body || ""), 10, hour >= 7 && !off, off ? "day off (two on, one off)" : "before 7am Eastern", hour, 7);
 }
 
-async function spiritualMemes(hour: number) {
+async function spiritualMemes(day: string, hour: number) {
   const r = await fetch(SITE + "/data/spiritual-memes.json", { headers: { "cache-control": "no-cache" } });
   if (!r.ok) return { posted: 0, error: "could not read the meme list (" + r.status + ")" };
   const j = await r.json();
   const items: ListItem[] = (Array.isArray(j.items) ? j.items : []).filter((x: any) => /^[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(String(x.file || "")))
     .map((x: any) => { const path = "/assets/house/spiritualmisfit/" + x.file; return { key: path, row: { body: null, photo_paths: [path] } }; });
-  return await runList("spiritual_memes", PRAYER_HOUSE, items, (p) => String((p.photo_paths || [])[0] || ""), 5, hour >= 12, "before noon Eastern", hour, 12);
+  return await runList("spiritual_memes", PRAYER_HOUSE, items, (p) => String((p.photo_paths || [])[0] || ""), 5, hour >= 12 && daysBetween("2026-01-01", day) % 4 === 0, "before noon Eastern, or not today (every 4th day, halved 16 Dec 2026)", hour, 12);
 }
 
 async function ads(day: string, hour: number) {
@@ -516,7 +516,7 @@ async function sponsorSpins(day: string, hour: number) {
  *   - after that: up to 3 a day, between 7am and 9pm Eastern, at least 4 and a half hours apart
  *   - each runs once, in the order of the list; new ones are added at the END */
 const RIOT = "soberriot";
-const RIOT_PER_DAY = 3;
+const RIOT_PER_DAY = 3;                     // halved 16 Dec 2026 (Mike): 1 on even dates, 2 on odd dates, below
 async function soberRiot(day: string, hour: number) {
   const r = await fetch(SITE + "/data/sober-riot.json", { headers: { "cache-control": "no-cache" } });
   if (!r.ok) return { posted: 0, error: "could not read the meme list (" + r.status + ")" };
@@ -552,7 +552,8 @@ async function soberRiot(day: string, hour: number) {
   const times = [...led.values()].map((t) => Date.parse(t)).filter((t) => t <= Date.now() + 60000);
   const dayOf = (t: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(t));
   const today = times.filter((t) => dayOf(t) === day).length;
-  if (today >= RIOT_PER_DAY) return { posted: 0, why: "today's " + RIOT_PER_DAY + " are up", waiting: left.length };
+  const cap = Number(day.slice(8)) % 2 === 0 ? 1 : 2;
+  if (today >= cap) return { posted: 0, why: "today's " + cap + " are up", waiting: left.length };
   const last = Math.max(...times);
   if (Date.now() - last < 4.5 * 3600 * 1000) return { posted: 0, why: "too soon after the last one", waiting: left.length };
   const err = await put(left[0], new Date());
@@ -605,7 +606,7 @@ Deno.serve(async (req) => {
     try { out.matt = await mattSpins(); } catch (e) { out.matt = { posted: 0, error: String((e as Error).message || e) }; }
     try { out.sponsor = await sponsor(day, hour); } catch (e) { out.sponsor = { posted: 0, error: String((e as Error).message || e) }; }
     try { out.another_day_sober = await ads(day, hour); } catch (e) { out.another_day_sober = { posted: 0, error: String((e as Error).message || e) }; }
-    try { out.spiritual_memes = await spiritualMemes(hour); } catch (e) { out.spiritual_memes = { posted: 0, error: String((e as Error).message || e) }; }
+    try { out.spiritual_memes = await spiritualMemes(day, hour); } catch (e) { out.spiritual_memes = { posted: 0, error: String((e as Error).message || e) }; }
     return json(out);
   } catch (e) {
     return json({ ok: false, error: String((e as Error).message || e) }, 500);
