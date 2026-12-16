@@ -1549,6 +1549,19 @@ html.kb .ctools{display:none}
 .acts2 .an:empty{display:none}
 .acts2 button:disabled{opacity:.38;cursor:default}
 .acts2 button.on{border-color:var(--on);color:var(--on)}
+/* v3.54 (16 Dec 2026, Mike): like and comment on the left, Reshare / Facebook / Send small on the right, one row */
+.arow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 6px 4px}
+.arow .acts{flex:none;padding:4px 0!important}
+.arow .acts2{flex:1;min-width:0;justify-content:flex-end;gap:5px;padding:0}
+.arow .acts2 button{flex:none;min-height:38px;min-width:38px;padding:0 11px;gap:5px;font-size:12px}
+.arow .acts2 .ico{width:17px;height:17px}
+.arow .acts2 .fbf{width:19px;height:19px;font-size:13px}
+.arow .acts2 .lb{display:none}
+.arow .acts2 [data-reshare] .lb,.arow .acts2 [data-respin-post] .lb{display:inline}
+.proj{margin:0 12px 6px;font:400 12px/1.4 "RM Inter",Inter,system-ui,sans-serif;color:var(--muted)}
+.proj b{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--gold2,#e0bd6a);font-weight:600;font-size:11px}
+.sp-hd{margin:0 12px 4px;font:400 12px/1.4 "RM Inter",Inter,system-ui,sans-serif;color:var(--muted)}
+.sp-hd b{color:var(--gold2,#e0bd6a);font-weight:700;margin-right:6px}
 .lp.yt .yt-play{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;background:#0d0c0a;cursor:pointer;overflow:hidden}
 .lp.yt.tall .yt-play{aspect-ratio:9/16;max-height:70vh;margin:0 auto}
 .lp.yt .yt-play img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
@@ -2060,7 +2073,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.53</span>
+  <span class="ver" id="ver">v3.54</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2817,6 +2830,10 @@ html.kb .ch-bar{padding-bottom:8px}
     var m = uid === me.uid && me.member ? me.member : people[uid];
     return !!(m && m.visibility === "public" && !m.away_at);
   }
+  /* v3.54 (16 Dec 2026, Mike approved the mockup): a one-line "what is this" under a project account's name,
+     so a new member can tell it's a project and not a person. Wording is Mike's to approve per account. */
+  var PROJ = { skivvies: "Skivvies gives new underwear to people entering treatment in Stark County. skivvies.org" };
+  function projLine(uid) { var h = people[uid] && people[uid].handle; return h && PROJ[h] ? '<div class="proj"><b>Project</b>' + esc(PROJ[h]) + "</div>" : ""; }
   var name = function (uid) { return (people[uid] && people[uid].handle) || "misfit"; };
   /* WRITE ON SOMEBODY'S PAGE (v248): whose page a share was written on, so their name loads with the writer's */
   function wallIds(list) { return list.map(function (p) { return p.wall_of; }).filter(Boolean); }
@@ -2967,12 +2984,13 @@ html.kb .ch-bar{padding-bottom:8px}
         (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
         (NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
         (isSpin ? "" : '<button type="button" class="more" data-more aria-label="Options">⋯</button>') + "</div>" +
+      projLine(p.user_id) +
       (text ? '<div class="body' + (long ? " clamp" : "") + '">' + linkify(text) + "</div>" +
         (long ? '<button type="button" class="chair" data-read>' + ico("read") + "Pull up a chair · " + mins + " min read</button>" : "") : "") + media +
       gtagHTML(p.tag_group_id) +
       (p.reshare_of ? origHTML(p.reshare_of) : "") +
       (!photos.length && p.link_preview && p.link_preview.url ? linkCardHTML(p.link_preview) : "") +
-      '<div class="acts">' +
+      '<div class="arow"><div class="acts">' +
         '<button type="button" data-react="proud" class="' + (r.proud ? "on" : "") + '" aria-label="Love this">' + ico("proud") + cntHTML(p.id, "h") + '</button>' +
         '<button type="button" data-comments aria-label="Comment">' + ico("comment") + '<i class="an" data-cc="' + p.id + '">' + showN((comments[p.id] || []).length) + '</i></button>' +
         "</div>" +
@@ -2988,9 +3006,9 @@ html.kb .ch-bar{padding-bottom:8px}
           ? '<button type="button" data-respin-post aria-label="Respin this to my Spins"' + (!sv || sv.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + "Respin</button>"
           : '<button type="button" data-reshare aria-label="Reshare this on the Porch"' + (p.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + "Reshare" + cntHTML(p.id, "r") + "</button>") +
         ((!p.group_id || gOpen(p.group_id)) && !p.sample ? (isPub(p.user_id) && (!p.wall_of || isPub(p.wall_of))
-          ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i>Facebook</button>'
-          : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i>Facebook</button>') : "") +
-        '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + "Send</button></div>" +
+          ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>'
+          : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>') : "") +
+        '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + '<span class="lb">Send</span></button></div></div>' +
       '<div class="cm">' + commentsPreview(p.id) + "</div></article>";
   }
   /* LINK PREVIEWS (30 Sep 2026): the first link in a share shows as a card, like Facebook */
@@ -8830,7 +8848,7 @@ html.kb .ch-bar{padding-bottom:8px}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=92" defer></script>
+<script src="/feed/spins/spins.js?v=93" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>

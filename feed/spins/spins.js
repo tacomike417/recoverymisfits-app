@@ -422,6 +422,7 @@
     /* 1 Oct 2026, Mike: shorter, the old gold "Give it a spin" camera first, a play
        button on every Spin, and the name in a little pill */
     return `<section class="sp-rail sp-filmrail" data-sp-rail aria-label="Sober Spins">
+      <p class="sp-hd"><b>Spins</b>Short clips from the community</p>
       <div class="sp-film"><i class="sp-holes t"></i><i class="sp-holes b"></i>
       <div class="sp-row sp-frames">${meId() ? makeStory() : ''}${list.map((l, i) => frameHTML(l, i)).join('')}</div></div></section>`;
   }
