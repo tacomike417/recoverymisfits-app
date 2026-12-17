@@ -408,6 +408,8 @@ html.fullon #main{visibility:hidden}
 .pav .av{width:100%;height:100%;font-size:40px;border:4px solid var(--bg)}
 .pname{padding:8px 16px 0}
 .pname h2{margin:0;font:400 30px/1.05 "RM Head",Impact,sans-serif;letter-spacing:.02em;word-break:break-all}
+.seal{display:inline-block;width:1.05em;height:1.05em;margin-left:.3em;vertical-align:-.14em;flex:none}
+.pname h2 .seal,.pa-nm h2 .seal{width:.8em;height:.8em;margin-left:.25em;vertical-align:-.04em}
 .pname p{margin:6px 0 0;color:var(--soft);font-size:15px;white-space:pre-wrap}
 .pname .none{color:var(--faint)}
 .fol{display:inline-block;margin:10px 0 2px;padding:9px 22px;border-radius:999px;border:0;background:var(--gold2);color:#17130b;font:800 14px Arial,sans-serif;cursor:pointer}
@@ -2085,7 +2087,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.57</span>
+  <span class="ver" id="ver">v3.58</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2847,6 +2849,10 @@ html.kb .ch-bar{padding-bottom:8px}
   var PROJ = { skivvies: "Skivvies gives new underwear to people entering treatment in Stark County. skivvies.org" };
   function projLine(uid) { var h = people[uid] && people[uid].handle; return h && PROJ[h] ? '<div class="proj"><b>Project</b>' + esc(PROJ[h]) + "</div>" : ""; }
   var name = function (uid) { return (people[uid] && people[uid].handle) || "misfit"; };
+  /* Certified Misfit seal (v3.58): the eight influencer house accounts only, one black seal for all (Mike, 17 Dec 2026). */
+  var CERT = ["soberwithchelsea", "coffeinstead", "dryandthriving", "stillheresober", "onedaywithrae", "soberwithattitude", "soberbackroads", "clearmindreps"];
+  var SEAL = '<svg class="seal" viewBox="0 0 24 24" role="img" aria-label="Certified Misfit"><defs><radialGradient id="sealg" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#050505"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#sealg)" stroke="#6a6a6a" stroke-width="1"/><ellipse cx="9.5" cy="6.6" rx="5.6" ry="3" fill="#fff" opacity=".14"/><path d="M7 12.4l3.4 3.4L17.2 8.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function sealOf(h) { return CERT.indexOf(String(h || "").toLowerCase()) >= 0 ? SEAL : ""; }
   /* WRITE ON SOMEBODY'S PAGE (v248): whose page a share was written on, so their name loads with the writer's */
   function wallIds(list) { return list.map(function (p) { return p.wall_of; }).filter(Boolean); }
 
@@ -2992,7 +2998,7 @@ html.kb .ch-bar{padding-bottom:8px}
     var mins = Math.max(1, Math.round(text.split(/\s+/).length / 200));
     var r = mine[p.id] || {};
     return '<article class="post" id="p-' + p.id + '" data-post="' + p.id + '">' +
-      '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + avatar(people[p.user_id]) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + esc(name(p.user_id)) + "</button>" +
+      '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + avatar(people[p.user_id]) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + esc(name(p.user_id)) + sealOf(name(p.user_id)) + "</button>" +
         (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
         (NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
         (isSpin ? "" : '<button type="button" class="more" data-more aria-label="Options">⋯</button>') + "</div>" +
@@ -4558,7 +4564,7 @@ html.kb .ch-bar{padding-bottom:8px}
   async function openProfile(uid) {
     if (!uid) return;
     var m = people[uid] || { handle: "misfit" };
-    $("pfpage").innerHTML = '<div class="pcover">' + BK.replace('class="bk"', 'class="bk over"') + '</div><div class="pav">' + avatar(m) + '</div><div class="pname"><h2>' + esc(m.handle) + "</h2></div>";
+    $("pfpage").innerHTML = '<div class="pcover">' + BK.replace('class="bk"', 'class="bk over"') + '</div><div class="pav">' + avatar(m) + '</div><div class="pname"><h2>' + esc(m.handle) + sealOf(m.handle) + "</h2></div>";
     open("profile"); $("pfpage").scrollTop = 0;
     try {
       if (!isSample(uid)) { var r = await rest("porch_members?user_id=eq." + uid + "&select=*"); if (r[0]) { m = r[0]; people[uid] = Object.assign(people[uid] || {}, m); } }
@@ -4619,7 +4625,7 @@ html.kb .ch-bar{padding-bottom:8px}
       : '<p class="pempty">' + (mineP ? "No photos yet. Share one from the + on the Porch." : "No photos yet.") + "</p>";
     $("pfpage").innerHTML =
       '<div class="pcover pa"' + (m.cover_path ? ' style="background-image:url(\'' + pic(m.cover_path) + '\')"' : "") + '>' + BK.replace('class="bk"', 'class="bk over"') + '</div>' +
-      '<div class="pahead"><div class="pav pa">' + avatar(m) + '</div><div class="pa-nm"><h2>' + esc(m.handle) + "</h2>" + (m.real_name ? '<p class="pa-real">' + esc(m.real_name) + "</p>" : "") +
+      '<div class="pahead"><div class="pav pa">' + avatar(m) + '</div><div class="pa-nm"><h2>' + esc(m.handle) + sealOf(m.handle) + "</h2>" + (m.real_name ? '<p class="pa-real">' + esc(m.real_name) + "</p>" : "") +
         (TEST.indexOf(String(m.handle || "").toLowerCase()) >= 0 ? '<span class="pa-badge">FOUNDING MISFIT</span>' : "") +
         '<p class="pa-act" data-act="' + esc(uid) + '" hidden></p><div class="pa-stats" data-st="' + esc(uid) + '" hidden></div>' + "</div></div>" +
       '<div class="pa-body">' +
