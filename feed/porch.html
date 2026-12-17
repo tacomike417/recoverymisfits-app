@@ -274,6 +274,18 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* ---- posts ---- */
+.bookcard{margin:12px 8px 0;border:1px solid #e2dccf;border-radius:16px;background:#fff;padding:12px 12px 14px;color:#1a1a1a}
+.bookcard .bk-pin{font:800 9px Arial,sans-serif;letter-spacing:.12em;color:#b5541c;margin:0 0 8px}
+.bookcard .bk-row{display:flex;gap:12px;align-items:flex-start}
+.bookcard .bk-cov{width:96px;flex:0 0 96px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.28);display:block}
+.bookcard h3{margin:0 0 6px;font:700 18px/1.15 Georgia,serif}
+.bookcard h3 em{font-style:normal;color:#b5541c}
+.bookcard p{margin:0;font:400 13px/1.4 Arial,sans-serif;color:#444}
+.bookcard .bk-meta{margin-top:8px;font:700 11px Arial,sans-serif;color:#777}
+.bookcard .bk-btn{display:block;margin-top:12px;padding:11px;border-radius:999px;background:#111;color:#fff;text-align:center;font:800 14px Arial,sans-serif;text-decoration:none}
+.bookcard.bk-short .bk-cov{width:48px;flex-basis:48px}
+.bookcard.bk-short h3{font-size:15px;margin-bottom:4px}
+.bookcard.bk-short .bk-btn{margin-top:10px;padding:9px;font-size:13px}
 .post{margin:12px 0 0;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ph{display:flex;align-items:center;gap:10px;padding:11px 8px 9px 12px}
 .ph .who{min-width:0;flex:1}
@@ -2073,7 +2085,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.55</span>
+  <span class="ver" id="ver">v3.56</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3226,7 +3238,7 @@ html.kb .ch-bar{padding-bottom:8px}
       var feed = $("feed");
       feed.querySelectorAll(".skel,.err").forEach(function (x) { x.remove(); });
       if (tab === "following" && list.length && !feed.querySelector(".fstrip")) { var fi = realFriends(); if (fi.length) { await loadPeople(fi); fi = realFriends(); feed.insertAdjacentHTML("beforeend", friendsTopHTML(fi)); } }
-      feed.insertAdjacentHTML("beforeend", list.map(postHTML).join(""));
+      feed.insertAdjacentHTML("beforeend", feedWithBook(list));
       if (!feed.querySelector(".post")) {
         var fids = realFriends();
         if (tab === "following" && fids.length) { await loadPeople(fids); fids = realFriends(); feed.innerHTML = friendsTopHTML(fids) + friendCardsHTML(fids); }
@@ -3241,8 +3253,27 @@ html.kb .ch-bar{padding-bottom:8px}
     }
     loading = false;
   }
+  /* THE BOOK CARD (v3.56, 16 Dec 2026): "Another Day Sober" pinned at the top of Everyone, then a short card about every 20 posts. */
+  var BOOK_URL = "https://a.co/d/0fVLWHoL", bookSeen = 0;
+  function bookCardHTML(short) {
+    return '<aside class="bookcard' + (short ? " bk-short" : "") + '">' + (short ? "" : '<div class="bk-pin">PINNED</div>') +
+      '<div class="bk-row"><img class="bk-cov" src="/assets/book/another-day-sober.webp" alt="Another Day Sober book cover" loading="lazy"><div>' +
+      '<h3>The book that<br><em>started it all.</em></h3>' +
+      (short ? "" : '<p>Written in a van, meeting to meeting. 365 days of no-bullshit step study, in the Recovery Misfits voice.</p><div class="bk-meta">Another Day Sober \u00b7 Paperback \u00b7 $14.99</div>') +
+      '</div></div><a class="bk-btn" href="' + BOOK_URL + '" target="_blank" rel="noopener">Buy on Amazon \u2192</a></aside>';
+  }
+  function feedWithBook(list) {
+    if (tab !== "all") return list.map(postHTML).join("");
+    var out = "";
+    if (!$("feed").querySelector(".bookcard") && !$("feed").querySelector(".post")) out += bookCardHTML(false);
+    list.forEach(function (p) {
+      if (bookSeen && bookSeen % 20 === 0) out += bookCardHTML(true);
+      out += postHTML(p); bookSeen++;
+    });
+    return out;
+  }
   async function reloadFeed() {
-    posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; $("newpill").hidden = true;
+    posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; $("newpill").hidden = true;
     $("feed").innerHTML = '<div class="skel"></div>';
     document.documentElement.classList.toggle("on-groups", tab === "groups");
     document.documentElement.classList.toggle("on-friends", tab === "following");     /* v237: Bob is on Everyone only */
