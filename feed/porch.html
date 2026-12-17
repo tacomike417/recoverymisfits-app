@@ -281,7 +281,13 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .introswipe h4 small{float:right;color:var(--muted);font:600 11px Arial,sans-serif;letter-spacing:0}
 .introswipe .is-row{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}
 .introswipe .is-row::-webkit-scrollbar{display:none}
-.introswipe .is-row>.post{flex:0 0 88%;scroll-snap-align:center;margin-top:8px}
+.introswipe .is-row{gap:10px;padding:8px 10px 4px;cursor:grab}
+.introswipe .is-row.dragging{scroll-snap-type:none;cursor:grabbing}
+.icard{flex:0 0 46%;max-width:230px;scroll-snap-align:start;display:block;padding:0 0 9px;border:2px solid var(--postline,#3a342a);border-radius:14px;overflow:hidden;background:var(--card,#17150f);color:var(--ivory,#f1e9d6);text-align:left;cursor:pointer;font:inherit}
+.icard img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;pointer-events:none}
+.icard .ic-tx{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;padding:12px;font:600 14px/1.35 Arial,sans-serif;text-align:center}
+.icard b{display:block;margin:8px 10px 1px;font:700 14px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icard i{display:block;margin:0 10px;font:600 12px Arial,sans-serif;font-style:normal;color:var(--gold2,#d9b65a)}
 .bookcard{margin:12px 8px 0;border:1px solid #e2dccf;border-radius:16px;background:#fff;padding:12px 12px 14px;color:#1a1a1a}
 .bookcard .bk-pin{font:800 9px Arial,sans-serif;letter-spacing:.12em;color:#b5541c;margin:0 0 8px}
 .bookcard .bk-row{display:flex;gap:12px;align-items:flex-start}
@@ -2112,7 +2118,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.67</span>
+  <span class="ver" id="ver">v3.68</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3371,13 +3377,30 @@ html.kb .ch-bar{padding-bottom:8px}
     if (intros.length > 1) head.push({ intros: intros }); else if (intros.length) head.push(intros[0]);
     return head.concat(top, out);
   }
+  /* v3.68 (Mike: "shrink those hi im new memes to about half the size and make sure they scroll sideways"):
+     in the swipe row each new member is a half-size card: the hello picture, the name, and one line for comments.
+     A tap opens the share itself, where the comments and the reply box are. Counts only show from 2 up. */
+  function introCardHTML(p) {
+    var ph = (p.photo_paths || [])[0], n = (comments[p.id] || []).length, who = name(p.user_id);
+    return '<button type="button" class="icard" data-openpost="' + p.id + '" aria-label="Say hi to ' + esc(who) + '">' +
+      (ph ? '<img src="' + esc(pic(ph)) + '" alt="" loading="lazy" draggable="false">' : '<span class="ic-tx">' + esc(String(p.body || "").slice(0, 90)) + "</span>") +
+      '<b>' + esc(who) + '</b><i>' + (n >= 2 ? n + " said hi \u00b7 " : "") + "Say hi \ud83d\udc4b</i></button>";
+  }
+  /* drag the row sideways with a mouse; a drag is not a tap */
+  (function () {
+    var row = null, x0 = 0, s0 = 0, moved = false;
+    document.addEventListener("mousedown", function (e) { row = e.target.closest && e.target.closest(".is-row"); if (row) { x0 = e.clientX; s0 = row.scrollLeft; moved = false; } });
+    document.addEventListener("mousemove", function (e) { if (!row) return; var d = e.clientX - x0; if (Math.abs(d) > 6) { moved = true; row.classList.add("dragging"); } if (moved) row.scrollLeft = s0 - d; });
+    document.addEventListener("mouseup", function () { if (row) { var r = row; setTimeout(function () { r.classList.remove("dragging"); }, 0); } row = null; });
+    document.addEventListener("click", function (e) { if (moved && e.target.closest && e.target.closest(".is-row")) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  })();
   function planHTML(chunk, list) {
     var by = {}, out = ""; list.forEach(function (p) { by[p.id] = p; });
     chunk.forEach(function (it) {
       if (it.book) { out += bookCardHTML(planBook++ > 0); return; }
       if (it.intros) {
         var ps = it.intros.map(function (r) { return by[r.id]; }).filter(Boolean);
-        if (ps.length > 1) out += '<section class="introswipe"><h4>NEW MISFITS \u00b7 SAY HI <small>swipe \u2192</small></h4><div class="is-row">' + ps.map(postHTML).join("") + "</div></section>";
+        if (ps.length > 1) out += '<section class="introswipe"><h4>NEW MISFITS \u00b7 SAY HI <small>swipe \u2192</small></h4><div class="is-row">' + ps.map(introCardHTML).join("") + "</div></section>";
         else out += ps.map(postHTML).join("");
         return;
       }
