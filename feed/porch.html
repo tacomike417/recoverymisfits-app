@@ -2112,7 +2112,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.66</span>
+  <span class="ver" id="ver">v3.67</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3245,13 +3245,14 @@ html.kb .ch-bar{padding-bottom:8px}
           while (plan.length && took < PAGE) { var it = plan.shift(); chunk.push(it); took += it.intros ? it.intros.length : it.id ? 1 : 0; }
         }
       }
-      if (chunk) {
+      if (chunk) try {
         var want = []; chunk.forEach(function (it) { if (it.intros) it.intros.forEach(function (r) { want.push(r.id); }); else if (it.id) want.push(it.id); });
         list = want.length ? await rest("porch_posts?select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of&id=in.(" + want.join(",") + ")") : [];
         var ord = {}; want.forEach(function (id, i) { ord[id] = i; });
         list.sort(function (a, b) { return ord[a.id] - ord[b.id]; });
         if (!plan.length) { planOver = true; oldestSeen = planOldest; }
-      } else {
+      } catch (pe) { try { console.error("porch plan chunk", pe); } catch (x) {} chunk = null; plan = null; planOver = true; }   /* v3.67: the pattern can never take the Porch down; fall back to newest-first */
+      if (!chunk) {
         list = tab === "following" && !realFollows.length ? [] : await rest(q + (tab === "following" ? "&user_id=in.(" + realFollows.join(",") + ")" : ""));
         if (list.length < PAGE) done = true;
         if (list.length) oldestSeen = list[list.length - 1].created_at;
@@ -3286,7 +3287,8 @@ html.kb .ch-bar{padding-bottom:8px}
       var feed = $("feed");
       feed.querySelectorAll(".skel,.err").forEach(function (x) { x.remove(); });
       if (tab === "following" && list.length && !feed.querySelector(".fstrip")) { var fi = realFriends(); if (fi.length) { await loadPeople(fi); fi = realFriends(); feed.insertAdjacentHTML("beforeend", friendsTopHTML(fi)); } }
-      feed.insertAdjacentHTML("beforeend", chunk ? planHTML(chunk, list) : feedWithBook(list));
+      var fhtml; try { fhtml = chunk ? planHTML(chunk, list) : null; } catch (pe2) { fhtml = null; plan = null; planOver = true; }
+      feed.insertAdjacentHTML("beforeend", fhtml === null ? feedWithBook(list) : fhtml);
       if (!feed.querySelector(".post")) {
         var fids = realFriends();
         if (tab === "following" && fids.length) { await loadPeople(fids); fids = realFriends(); feed.innerHTML = friendsTopHTML(fids) + friendCardsHTML(fids); }
@@ -3297,7 +3299,7 @@ html.kb .ch-bar{padding-bottom:8px}
     } catch (e) {
       try { console.error("porch load", e); } catch (x) {}
       var f = $("feed"); f.querySelectorAll(".skel").forEach(function (x) { x.remove(); });
-      if (!f.querySelector(".err")) f.insertAdjacentHTML("beforeend", '<div class="err">The Porch didn\'t load. Check your signal.<br><br><button type="button" class="gbtn" data-retry>Try again</button></div>');
+      if (!f.querySelector(".err")) f.insertAdjacentHTML("beforeend", '<div class="err">The Porch didn\'t load. Check your signal.<br><br><button type="button" class="gbtn" data-retry>Try again</button><br><small style="opacity:.45;font-size:11px">' + esc(String((e && e.message) || e).slice(0, 90)) + '</small></div>');
     }
     loading = false;
   }
