@@ -2118,7 +2118,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.68</span>
+  <span class="ver" id="ver">v3.69</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3257,7 +3257,7 @@ html.kb .ch-bar{padding-bottom:8px}
         var ord = {}; want.forEach(function (id, i) { ord[id] = i; });
         list.sort(function (a, b) { return ord[a.id] - ord[b.id]; });
         if (!plan.length) { planOver = true; oldestSeen = planOldest; }
-      } catch (pe) { try { console.error("porch plan chunk", pe); } catch (x) {} chunk = null; plan = null; planOver = true; }   /* v3.67: the pattern can never take the Porch down; fall back to newest-first */
+      } catch (pe) { try { console.error("porch plan chunk", pe); } catch (x) {} chunk = null; plan = null; planOver = true; planWhy = "chunk: " + String((pe && pe.message) || pe); }   /* v3.67: the pattern can never take the Porch down; fall back to newest-first */
       if (!chunk) {
         list = tab === "following" && !realFollows.length ? [] : await rest(q + (tab === "following" ? "&user_id=in.(" + realFollows.join(",") + ")" : ""));
         if (list.length < PAGE) done = true;
@@ -3293,8 +3293,10 @@ html.kb .ch-bar{padding-bottom:8px}
       var feed = $("feed");
       feed.querySelectorAll(".skel,.err").forEach(function (x) { x.remove(); });
       if (tab === "following" && list.length && !feed.querySelector(".fstrip")) { var fi = realFriends(); if (fi.length) { await loadPeople(fi); fi = realFriends(); feed.insertAdjacentHTML("beforeend", friendsTopHTML(fi)); } }
-      var fhtml; try { fhtml = chunk ? planHTML(chunk, list) : null; } catch (pe2) { fhtml = null; plan = null; planOver = true; }
+      var fhtml; try { fhtml = chunk ? planHTML(chunk, list) : null; } catch (pe2) { fhtml = null; plan = null; planOver = true; planWhy = "draw: " + String((pe2 && pe2.message) || pe2); }
       feed.insertAdjacentHTML("beforeend", fhtml === null ? feedWithBook(list) : fhtml);
+      /* v3.69: if the pattern had to fall back to newest-first, say why in one tiny gray line so it can be fixed */
+      if (planWhy && tab === "all" && !feed.querySelector(".planwhy")) feed.insertAdjacentHTML("afterbegin", '<p class="planwhy" style="margin:6px 12px 0;font:11px Arial,sans-serif;color:#8a8272">Feed pattern is off here: ' + esc(planWhy.slice(0, 110)) + "</p>");
       if (!feed.querySelector(".post")) {
         var fids = realFriends();
         if (tab === "following" && fids.length) { await loadPeople(fids); fids = realFriends(); feed.innerHTML = friendsTopHTML(fids) + friendCardsHTML(fids); }
@@ -3321,15 +3323,15 @@ html.kb .ch-bar{padding-bottom:8px}
      new members' first posts (two or more ride together in one swipe row); and a post real members are commenting
      on moves up, further the more comments it has. The server says what kind each post is: porch_feed_plan(),
      supabase/porch_120_feed_plan.sql. Friends tab: unchanged, newest first. */
-  var plan = null, planOver = false, planOldest = null, planBook = 0;
+  var plan = null, planOver = false, planOldest = null, planBook = 0, planWhy = "";
   async function buildPlan() {
     try {
       var rows = (await rpc("porch_feed_plan", {})) || [];
-      if (!rows.length) { plan = null; planOver = true; return; }
+      if (!rows.length) { plan = null; planOver = true; planWhy = "plan: empty"; return; }
       planOldest = rows[rows.length - 1].created_at;
       if (!newest || rows[0].created_at > newest) newest = rows[0].created_at;
       plan = planOrder(rows);
-    } catch (e) { try { console.error("porch plan", e); } catch (x) {} plan = null; planOver = true; }
+    } catch (e) { try { console.error("porch plan", e); } catch (x) {} plan = null; planOver = true; planWhy = "plan: " + String((e && e.message) || e); }
   }
   function planOrder(rows) {
     var now = Date.now(), DAY = 86400000, top = [], intros = [], hot = [];
@@ -3428,7 +3430,7 @@ html.kb .ch-bar{padding-bottom:8px}
     return out;
   }
   async function reloadFeed() {
-    posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; plan = null; planOver = false; planOldest = null; planBook = 0; $("newpill").hidden = true;
+    posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; plan = null; planOver = false; planOldest = null; planBook = 0; planWhy = ""; $("newpill").hidden = true;
     $("feed").innerHTML = '<div class="skel"></div>';
     document.documentElement.classList.toggle("on-groups", tab === "groups");
     document.documentElement.classList.toggle("on-friends", tab === "following");     /* v237: Bob is on Everyone only */
