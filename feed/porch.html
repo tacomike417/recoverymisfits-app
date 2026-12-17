@@ -2118,7 +2118,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.69</span>
+  <span class="ver" id="ver">v3.70</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3344,7 +3344,13 @@ html.kb .ch-bar{padding-bottom:8px}
       if (r.cat === "intro") { intros.push(r); return; }
       if (r.rc >= 2 && age < 7 * DAY) { hot.push(r); return; }
       var c = realOne ? "people" : r.cat;
-      r.tier = c === "people" ? ((realOne && age < 3 * DAY ? 0 : 2) + (friends[r.user_id] ? 0 : 1)) : (friends[r.user_id] ? 0 : 1);
+      /* v3.70 (17 Dec, Mike's audit: 11-day-old posts and his own old posts were leading the people slots).
+         Fresh comes first. The boosts only count for posts under 3 days old: a real member (never your own post),
+         then a friend. People slots take a picture post before a text or link post. Anything over 7 days old goes last. */
+      var fresh = age < 3 * DAY, fr = !!friends[r.user_id] && fresh, pic1 = r.ph !== false;
+      if (age > 7 * DAY) r.tier = 9;
+      else if (c === "people") r.tier = realOne && fresh && r.user_id !== me.uid ? (fr ? 0 : 1) : pic1 ? (fr ? 2 : 3) : 4;
+      else r.tier = fr ? 0 : 1;
       (pools[c] || pools.people).push(r);
     });
     var picks = {}, out = [];

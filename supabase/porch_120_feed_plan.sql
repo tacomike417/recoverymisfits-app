@@ -23,8 +23,9 @@ language sql stable security definer set search_path to 'public' as $$
                      'realmrhyde','skivvies','starkrecovery','ohiopeersupporter','burnpad','notbuddha');
 $$;
 
+drop function if exists public.porch_feed_plan();   -- the list of columns changed (ph added 17 Dec)
 create or replace function public.porch_feed_plan()
-returns table(id uuid, user_id uuid, created_at timestamptz, cat text, rc integer)
+returns table(id uuid, user_id uuid, created_at timestamptz, cat text, rc integer, ph boolean)
 language sql stable security invoker set search_path to 'public' as $$
   with k as (select * from porch_feed_kinds()),
   p as (
@@ -54,7 +55,8 @@ language sql stable security invoker set search_path to 'public' as $$
       else 'people'
     end,
     (select count(*)::int from porch_comments c where c.post_id = p.id and c.user_id <> p.user_id
-        and not exists (select 1 from k k2 where k2.user_id = c.user_id))
+        and not exists (select 1 from k k2 where k2.user_id = c.user_id)),
+    p.has_photo   -- ph: the post has a picture (people slots take pictures first)
   from p
   where p.need is distinct from 'moment' or p.is_spin
   order by p.created_at desc
