@@ -276,6 +276,12 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* ---- posts ---- */
+.introswipe{margin:14px 0 0}
+.introswipe h4{margin:0 12px 2px;font:500 12px "RM Rail",Oswald,sans-serif;letter-spacing:.14em;color:var(--gold2)}
+.introswipe h4 small{float:right;color:var(--muted);font:600 11px Arial,sans-serif;letter-spacing:0}
+.introswipe .is-row{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}
+.introswipe .is-row::-webkit-scrollbar{display:none}
+.introswipe .is-row>.post{flex:0 0 88%;scroll-snap-align:center;margin-top:8px}
 .bookcard{margin:12px 8px 0;border:1px solid #e2dccf;border-radius:16px;background:#fff;padding:12px 12px 14px;color:#1a1a1a}
 .bookcard .bk-pin{font:800 9px Arial,sans-serif;letter-spacing:.12em;color:#b5541c;margin:0 0 8px}
 .bookcard .bk-row{display:flex;gap:12px;align-items:flex-start}
@@ -2106,7 +2112,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.65</span>
+  <span class="ver" id="ver">v3.66</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3230,9 +3236,26 @@ html.kb .ch-bar{padding-bottom:8px}
       var q = "porch_posts?select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of&group_id=is.null&order=created_at.desc&limit=" + PAGE +
         (oldest ? "&created_at=lt." + encodeURIComponent(oldest) : "");
       var realFollows = Object.keys(friends).filter(function (k) { return !isSample(k); });
-      var list = tab === "following" && !realFollows.length ? [] : await rest(q + (tab === "following" ? "&user_id=in.(" + realFollows.join(",") + ")" : ""));
-      if (list.length < PAGE) done = true;
-      if (list.length) oldestSeen = list[list.length - 1].created_at;
+      /* THE PORCH PATTERN (v3.66): Everyone runs on Mike's repeating pattern while the plan lasts, then plain newest-first. */
+      var chunk = null, list;
+      if (tab === "all" && !planOver) {
+        if (!plan) await buildPlan();
+        if (plan && plan.length) {
+          chunk = []; var took = 0;
+          while (plan.length && took < PAGE) { var it = plan.shift(); chunk.push(it); took += it.intros ? it.intros.length : it.id ? 1 : 0; }
+        }
+      }
+      if (chunk) {
+        var want = []; chunk.forEach(function (it) { if (it.intros) it.intros.forEach(function (r) { want.push(r.id); }); else if (it.id) want.push(it.id); });
+        list = want.length ? await rest("porch_posts?select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of&id=in.(" + want.join(",") + ")") : [];
+        var ord = {}; want.forEach(function (id, i) { ord[id] = i; });
+        list.sort(function (a, b) { return ord[a.id] - ord[b.id]; });
+        if (!plan.length) { planOver = true; oldestSeen = planOldest; }
+      } else {
+        list = tab === "following" && !realFollows.length ? [] : await rest(q + (tab === "following" ? "&user_id=in.(" + realFollows.join(",") + ")" : ""));
+        if (list.length < PAGE) done = true;
+        if (list.length) oldestSeen = list[list.length - 1].created_at;
+      }
       list = list.filter(function (p) { return !muted[p.user_id] && p.need !== "reflect"; });   /* v267: Reflect threads live on the daily stack, not the feed */
       /* SPINS IN THE FEED (2 Oct 2026, Mike picked mockup B): every Spin already has a
          share row (need "moment"). It shows as a square picture with a play button; a tap
@@ -3245,7 +3268,7 @@ html.kb .ch-bar{padding-bottom:8px}
       if (!list.length && !done) { oldest = oldestSeen; loading = false; return loadMore(); }
       if (list.length) {
         oldest = oldestSeen;
-        if (!newest || list[0].created_at > newest) newest = list[0].created_at;
+        list.forEach(function (p) { if (!newest || p.created_at > newest) newest = p.created_at; });
         var ids = list.map(function (p) { return p.id; });
         var cs = await rest("porch_comments?post_id=in.(" + ids.join(",") + ")&select=id,post_id,user_id,body,created_at,parent_id,edited_at&order=created_at.asc");
         var rs = me.uid ? await rest("porch_reactions?user_id=eq." + me.uid + "&post_id=in.(" + ids.join(",") + ")&select=post_id,kind") : [];
@@ -3263,7 +3286,7 @@ html.kb .ch-bar{padding-bottom:8px}
       var feed = $("feed");
       feed.querySelectorAll(".skel,.err").forEach(function (x) { x.remove(); });
       if (tab === "following" && list.length && !feed.querySelector(".fstrip")) { var fi = realFriends(); if (fi.length) { await loadPeople(fi); fi = realFriends(); feed.insertAdjacentHTML("beforeend", friendsTopHTML(fi)); } }
-      feed.insertAdjacentHTML("beforeend", feedWithBook(list));
+      feed.insertAdjacentHTML("beforeend", chunk ? planHTML(chunk, list) : feedWithBook(list));
       if (!feed.querySelector(".post")) {
         var fids = realFriends();
         if (tab === "following" && fids.length) { await loadPeople(fids); fids = realFriends(); feed.innerHTML = friendsTopHTML(fids) + friendCardsHTML(fids); }
@@ -3277,6 +3300,88 @@ html.kb .ch-bar{padding-bottom:8px}
       if (!f.querySelector(".err")) f.insertAdjacentHTML("beforeend", '<div class="err">The Porch didn\'t load. Check your signal.<br><br><button type="button" class="gbtn" data-retry>Try again</button></div>');
     }
     loading = false;
+  }
+  /* THE PORCH PATTERN (v3.66, 17 Dec 2026, Mike: "i need to redo the porch algorithm, it is too convoluted").
+     The Everyone tab repeats this list:
+       book ad · 3-5 people posts (one Certified Misfit mixed in) · 1 note-pad text post · 2 spins · 1 meme ·
+       2-3 people posts · 1 Certified Misfit · 1 spin · 1 Tape Traders reshare · 1 ad (Ohio Peer Supporter, Skivvies) ·
+       1 meme · 1 note-pad text post · 3 spins.
+     Each slot takes the newest post from a person, and nobody shows twice in one round. A slot with nothing to
+     show is skipped. People slots: a real member's post from the last 3 days goes ahead of house accounts, and a
+     friend goes ahead of a stranger. Daily Facebook reel shares count as spins; the AA crew count as people.
+     On top of the pattern: your own post from the last half hour; a real member having a hard time (last 3 days);
+     new members' first posts (two or more ride together in one swipe row); and a post real members are commenting
+     on moves up, further the more comments it has. The server says what kind each post is: porch_feed_plan(),
+     supabase/porch_120_feed_plan.sql. Friends tab: unchanged, newest first. */
+  var plan = null, planOver = false, planOldest = null, planBook = 0;
+  async function buildPlan() {
+    try {
+      var rows = (await rpc("porch_feed_plan", {})) || [];
+      if (!rows.length) { plan = null; planOver = true; return; }
+      planOldest = rows[rows.length - 1].created_at;
+      if (!newest || rows[0].created_at > newest) newest = rows[0].created_at;
+      plan = planOrder(rows);
+    } catch (e) { try { console.error("porch plan", e); } catch (x) {} plan = null; planOver = true; }
+  }
+  function planOrder(rows) {
+    var now = Date.now(), DAY = 86400000, top = [], intros = [], hot = [];
+    var pools = { people: [], cert: [], note: [], spin: [], meme: [], tape: [], ad: [] };
+    rows.forEach(function (r) {
+      if (muted[r.user_id]) return;
+      var age = now - new Date(r.created_at).getTime(), realOne = r.cat === "real" || r.cat === "help" || r.cat === "intro";
+      if (r.user_id === me.uid && age < 30 * 60000) { top.unshift(r); return; }
+      if (r.cat === "help" && age < 3 * DAY) { top.push(r); return; }
+      if (r.cat === "intro") { intros.push(r); return; }
+      if (r.rc >= 2 && age < 7 * DAY) { hot.push(r); return; }
+      var c = realOne ? "people" : r.cat;
+      r.tier = c === "people" ? ((realOne && age < 3 * DAY ? 0 : 2) + (friends[r.user_id] ? 0 : 1)) : (friends[r.user_id] ? 0 : 1);
+      (pools[c] || pools.people).push(r);
+    });
+    var picks = {}, out = [];
+    function pick(c, used) {
+      var pool = pools[c], best = -1, bk = null, pass, i, r, k;
+      for (pass = 0; pass < 2 && best < 0; pass++) {
+        for (i = 0; i < pool.length; i++) {
+          r = pool[i]; if (!pass && used[r.user_id]) continue;
+          k = r.tier * 1e6 + (picks[r.user_id] || 0) * 1e3 + Math.min(i, 999);
+          if (bk === null || k < bk) { bk = k; best = i; }
+        }
+      }
+      if (best < 0) return null;
+      r = pool.splice(best, 1)[0]; used[r.user_id] = 1; picks[r.user_id] = (picks[r.user_id] || 0) + 1; return r;
+    }
+    for (var n = 0; n < 200; n++) {
+      var a = 3 + (n * 7 + 1) % 3, b = 2 + n % 2, slots = [], i, used = {}, got = 0;
+      for (i = 0; i < a; i++) slots.push(i === n % a ? "cert" : "people");
+      slots.push("note", "spin", "spin", "meme");
+      for (i = 0; i < b; i++) slots.push("people");
+      slots.push("cert", "spin", "tape", "ad", "meme", "note", "spin", "spin", "spin");
+      var round = [];
+      slots.forEach(function (c) { var r = pick(c, used); if (r) { round.push(r); got++; } });
+      if (!got) break;
+      out.push({ book: 1 }); out = out.concat(round);
+    }
+    /* busy posts: 2 real comments lands about 10 posts down, each extra comment moves it up 3 */
+    hot.sort(function (x, y) { return y.rc - x.rc; }).forEach(function (r) { out.splice(Math.min(out.length, Math.max(1, 11 - (r.rc - 2) * 3)), 0, r); });
+    var head = [];
+    if (out.length && out[0].book) head.push(out.shift()); else head.push({ book: 1 });
+    intros = intros.filter(function (r) { return now - new Date(r.created_at).getTime() < 7 * DAY; });
+    if (intros.length > 1) head.push({ intros: intros }); else if (intros.length) head.push(intros[0]);
+    return head.concat(top, out);
+  }
+  function planHTML(chunk, list) {
+    var by = {}, out = ""; list.forEach(function (p) { by[p.id] = p; });
+    chunk.forEach(function (it) {
+      if (it.book) { out += bookCardHTML(planBook++ > 0); return; }
+      if (it.intros) {
+        var ps = it.intros.map(function (r) { return by[r.id]; }).filter(Boolean);
+        if (ps.length > 1) out += '<section class="introswipe"><h4>NEW MISFITS \u00b7 SAY HI <small>swipe \u2192</small></h4><div class="is-row">' + ps.map(postHTML).join("") + "</div></section>";
+        else out += ps.map(postHTML).join("");
+        return;
+      }
+      if (by[it.id]) out += postHTML(by[it.id]);
+    });
+    return out;
   }
   /* THE BOOK CARD (v3.56, 16 Dec 2026): "Another Day Sober" pinned at the top of Everyone, then a short card about every 20 posts. */
   var BOOK_URL = "https://a.co/d/0fVLWHoL", bookSeen = 0;
@@ -3298,7 +3403,7 @@ html.kb .ch-bar{padding-bottom:8px}
     return out;
   }
   async function reloadFeed() {
-    posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; $("newpill").hidden = true;
+    posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; plan = null; planOver = false; planOldest = null; planBook = 0; $("newpill").hidden = true;
     $("feed").innerHTML = '<div class="skel"></div>';
     document.documentElement.classList.toggle("on-groups", tab === "groups");
     document.documentElement.classList.toggle("on-friends", tab === "following");     /* v237: Bob is on Everyone only */
