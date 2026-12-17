@@ -16,6 +16,8 @@ html.skvhop body::before{content:"";position:fixed;inset:0;z-index:19999;backgro
 </style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<script>/* v3.59: a profile link (?u=name) shows nothing of the Porch behind it, so the page never jumps */try{if(/[?&](u|who)=/.test(location.search)){document.documentElement.className+=" rm-dl";setTimeout(function(){document.documentElement.className=document.documentElement.className.replace(" rm-dl","")},6000);}}catch(e){}</script>
+<style>html.rm-dl{background:#0f0e0c}html.rm-dl body{visibility:hidden}html.rm-dl #profile{visibility:visible}</style>
 <title>The Porch · Good people between meetings · Recovery Misfits</title>
 <meta name="theme-color" content="#0e0e10">
 <script>/* 30 Sep 2026: back to the original preview look (Classic). The other looks stay in the CSS, unused. */document.documentElement.classList.add("t-classic");</script>
@@ -1855,6 +1857,9 @@ html.kb .ch-bar{padding-bottom:8px}
    =================================================================================================== */
 #dleft,#dright{display:none}
 @media (min-width:1024px){
+  /* v3.59: a profile on a computer is a wide page with a bigger picture grid, not the phone column */
+  #profile .page{max-width:880px;border-left:1px solid rgba(214,179,106,.18);border-right:1px solid rgba(214,179,106,.18)}
+  #profile .grid{grid-template-columns:repeat(4,1fr);gap:4px}
   :root{--fw:clamp(480px,43.75vw,900px);--sw:clamp(230px,19vw,480px);--gut:clamp(12px,1.25vw,28px);--dtop:64px}
   body{padding-bottom:40px!important}
   #rm-bottom-nav{display:none!important}
@@ -2087,7 +2092,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.58</span>
+  <span class="ver" id="ver">v3.59</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4566,6 +4571,7 @@ html.kb .ch-bar{padding-bottom:8px}
     var m = people[uid] || { handle: "misfit" };
     $("pfpage").innerHTML = '<div class="pcover">' + BK.replace('class="bk"', 'class="bk over"') + '</div><div class="pav">' + avatar(m) + '</div><div class="pname"><h2>' + esc(m.handle) + sealOf(m.handle) + "</h2></div>";
     open("profile"); $("pfpage").scrollTop = 0;
+    document.documentElement.className = document.documentElement.className.replace(" rm-dl", "");
     try {
       if (!isSample(uid)) { var r = await rest("porch_members?user_id=eq." + uid + "&select=*"); if (r[0]) { m = r[0]; people[uid] = Object.assign(people[uid] || {}, m); } }
       var list = await postsFor(uid);

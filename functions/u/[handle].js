@@ -63,6 +63,7 @@ export async function onRequestGet({ params, request }) {
 
 const HEAD = (title, desc, img, origin, url, robots = 'noindex, nofollow') => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<script>try{var a0=JSON.parse(localStorage.getItem('rm_account_v1')||'null');if(a0&&a0.name){document.documentElement.style.background='#0f0e0c';document.documentElement.style.visibility='hidden';location.replace('/feed/porch.html?u='+encodeURIComponent(location.pathname.replace(/^\/(u\/)?/,'').replace(/\/.*$/,'')));}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="robots" content="${robots}">${robots.indexOf('noindex') < 0 ? `\n<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${esc(url)}">` : ''}
