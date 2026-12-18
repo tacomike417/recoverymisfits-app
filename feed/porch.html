@@ -2092,6 +2092,23 @@ html.kb .ch-bar{padding-bottom:8px}
 .post .cm-say > span:last-child{display:block;min-height:0;padding:10px 14px;border:1px solid var(--postline);border-radius:999px;background:var(--bg);color:var(--muted);font:15px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.t-classic article.post .body{font-size:17px;line-height:1.38}
 html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-size:17px}
+/* v3.77: tap-to-vote shares, the Confession Box card, two bubbles when people disagree, the "right now" line */
+.vote:empty{display:none}
+.vote{padding:0 12px 6px}
+.vote button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 8px;padding:13px 14px;border-radius:14px;border:1px solid var(--postline);background:var(--bg);color:var(--cream);font:700 16px Arial,sans-serif;text-align:left;overflow:hidden;cursor:pointer}
+.vote button i{position:absolute;left:0;top:0;bottom:0;background:var(--field);transition:width .4s ease}
+.vote button.mine{border-color:var(--gold2)}
+.vote button.mine i{background:var(--onbg)}
+.vote button span,.vote button b{position:relative}
+.vote button b{color:var(--gold2)}
+.vote small{display:block;padding:0 2px 4px;color:var(--muted);font:13px Arial,sans-serif}
+html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!important;border:1px solid var(--postline)!important;border-radius:18px!important;margin:14px 8px 0!important;overflow:hidden}
+.post.conf .body{font:italic 19px/1.4 Georgia,serif!important;color:#fff}
+.post.conf .confq{background:#000!important;border:1px solid #777;font-size:22px;color:#fff}
+.conf-drop{display:block;width:calc(100% - 20px);margin:2px 10px 10px;padding:11px 12px;border-radius:14px;border:1px dashed var(--postline);background:none;color:var(--gold2);font:700 14px Arial,sans-serif;text-align:center;cursor:pointer}
+#rightnow{display:none}
+#rightnow:not([hidden]){display:block;width:calc(100% - 24px);margin:6px 12px 2px;padding:9px 12px;border-radius:12px;border:1px solid #c4572f;background:#3a1a10;color:#ffd9c2;font:700 14px Arial,sans-serif;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on-groups #rightnow{display:none!important}
 #pchips{display:none}
 @media (max-width:1023px){
   /* every share sits in its own rounded container (Mike: "the posts are in rounded containers"); the pictures keep their shape */
@@ -2177,7 +2194,7 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.76</span>
+  <span class="ver" id="ver">v3.77</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2229,6 +2246,7 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
        the Spins strip, Bob and the brass day counter fold into one row of small chips so the first share sits near
        the top. A tap on a chip opens that piece right under the row; a second tap closes it. Computer: not shown. -->
   <div id="pchips" hidden></div>
+  <button type="button" id="rightnow" hidden></button>   <!-- v3.77: one line, only when a share is heating up -->
   <span id="dstack-home" hidden></span><div id="dstack" hidden></div>   <!-- v264: your daily stack, only you see it (feed/daily-stack.js) -->
   <div id="spinrail"></div>
   <span id="newrail-home" hidden></span><section class="newrail" id="newrail" hidden></section>
@@ -2285,6 +2303,19 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
     <div id="dsrBody"></div>
     <p class="fine" id="dsrSrc" hidden></p>
     <p class="fine" id="dsrInfo" hidden></p>
+  </div>
+</div>
+
+<!-- THE CONFESSION BOX (v3.77, 18 Dec 2026, Mike picked it off the mockup). A member writes one thing a day that
+     goes up under "Confession Box" with no name on it. The dim, the phone's back button and a swipe all close it. -->
+<div id="confess" class="layer" role="dialog" aria-modal="true" aria-label="Confession Box">
+  <div class="dim" data-close></div>
+  <div class="sheet"><div class="g"></div>
+    <h3>Confession Box</h3>
+    <p class="fine">Say the thing you can&rsquo;t say with your name on it. It goes up as Anonymous and nobody on the Porch sees who wrote it. One a day. No names of other people. A moderator can only trace one if it gets reported.</p>
+    <textarea id="confText" maxlength="500" rows="5" placeholder="I&rsquo;ve never told anybody this, but&hellip;" style="width:100%;box-sizing:border-box;margin:10px 0 6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--cream);font:16px/1.4 Arial,sans-serif;resize:vertical"></textarea>
+    <p class="fine" id="confMsg" hidden style="color:#ffb38a"></p>
+    <button type="button" class="btn" id="confGo" style="width:100%;margin-top:8px">Post it with no name</button>
   </div>
 </div>
 
@@ -3091,14 +3122,17 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
     var long = text.length > 420 || text.split("\n").length > 7;
     var mins = Math.max(1, Math.round(text.split(/\s+/).length / 200));
     var r = mine[p.id] || {};
-    return '<article class="post" id="p-' + p.id + '" data-post="' + p.id + '">' +
-      '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + avatar(people[p.user_id]) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + esc(name(p.user_id)) + sealOf(name(p.user_id)) + "</button>" +
-        (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
+    /* v3.77: a share from the Confession Box has no name and no face on it, on a dark card of its own */
+    var isConf = name(p.user_id) === "confessionbox";
+    return '<article class="post' + (isConf ? " conf" : "") + '" id="p-' + p.id + '" data-post="' + p.id + '">' +
+      '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + (isConf ? '<span class="av confq">?</span>' : avatar(people[p.user_id])) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + (isConf ? "Confession Box" : esc(name(p.user_id)) + sealOf(name(p.user_id))) + "</button>" +
+        (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (isConf ? "Anonymous · " : "") + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
         (isHot(p.id) ? '<span class="hot">\ud83d\udd25 Heating up</span>' : NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
         (isSpin ? "" : '<button type="button" class="more" data-more aria-label="Options">⋯</button>') + "</div>" +
       projLine(p.user_id) +
       (text ? '<div class="body' + (long ? " clamp" : "") + '">' + linkify(text) + "</div>" +
         (long ? '<button type="button" class="chair" data-read>' + ico("read") + "Pull up a chair · " + mins + " min read</button>" : "") : "") + media +
+      voteSlot(p.id) +
       gtagHTML(p.tag_group_id) +
       (p.reshare_of ? origHTML(p.reshare_of) : "") +
       (!photos.length && p.link_preview && p.link_preview.url ? linkCardHTML(p.link_preview) : "") +
@@ -3120,6 +3154,7 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
           ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>'
           : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>') : "") +
         '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + '<span class="lb">Send</span></button></div></div>' +
+      (isConf ? '<button type="button" class="conf-drop" data-confess>\ud83e\udd2b Drop your own confession. Nobody sees your name.</button>' : "") +
       '<div class="cm">' + commentsPreview(p.id, p.user_id) + "</div></article>";
   }
   /* LINK PREVIEWS (30 Sep 2026): the first link in a share shows as a card, like Facebook */
@@ -3174,7 +3209,10 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
     var c = list[list.length - 1];
     var head = list.length < 2 ? "" : '<button type="button" class="tk-h" data-comments><span class="tk-faces">' + who.slice(0, 3).map(function (u) { return avatar(people[u]); }).join("") + "</span><b>" +
       (who.length >= 2 ? who.length + " people talking" : list.length + " comments") + "</b><em>See all \u203a</em></button>";
-    return '<div class="cm-paper">' + head +
+    var prev = list.length > 1 ? list[list.length - 2] : null;
+    function bub(c) { return '<div class="cmp" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span></div></div>"; }
+    /* v3.77 (Mike said ok to "arguments in the preview"): when the last two comments are two different people, both show */
+    return '<div class="cm-paper">' + head + (prev && prev.user_id !== c.user_id ? bub(prev) : "") +
       '<div class="cmp" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span></div></div>" +
       seat + "</div>";
   }
@@ -3182,6 +3220,74 @@ html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-s
     var el = document.querySelector("#p-" + id + " .cm"); if (el) el.innerHTML = commentsPreview(id);
     var n = (comments[id] || []).length; document.querySelectorAll('[data-cc="' + id + '"]').forEach(function (i) { i.textContent = showN(n); });
   }
+  /* TAP-TO-VOTE (v3.77, 18 Dec 2026, Mike picked it off the mockup). A share that is a vote gets two buttons under
+     its words. You see the split after you pick a side; the total follows the never-a-zero rule (2 and up).
+     Which shares are votes is looked up a screenful at a time (porch_vote_info), like the heart counts. */
+  var voteOf = {}, voteQ = [], voteT = null;
+  function voteSlot(id) {
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(id))) return "";
+    if (voteOf[id] === undefined) { voteOf[id] = null; voteQ.push(id); clearTimeout(voteT); voteT = setTimeout(voteLoad, 80); }
+    return '<div class="vote" data-vote="' + id + '">' + (voteOf[id] ? voteHTML(voteOf[id]) : "") + "</div>";
+  }
+  function voteHTML(v) {
+    var tot = v.a + v.b, pa = tot ? Math.round(v.a * 100 / tot) : 0, show = !!v.mine && tot >= 2;
+    function b(side, label, pct) { return '<button type="button" data-vside="' + side + '"' + (v.mine === side ? ' class="mine"' : "") + '><i style="width:' + (show ? pct : 0) + '%"></i><span>' + esc(label) + "</span>" + (show ? "<b>" + pct + "%</b>" : "") + "</button>"; }
+    return b(1, v.opt_a, pa) + b(2, v.opt_b, 100 - pa) + "<small>" + (v.mine ? (tot >= 2 ? fmtN(tot) + " votes \u00b7 " : "") + "tap the other side to switch" : "Tap a side to see the split") + "</small>";
+  }
+  function voteFill(v) { voteOf[v.post_id] = v; document.querySelectorAll('[data-vote="' + v.post_id + '"]').forEach(function (el) { el.innerHTML = voteHTML(v); }); }
+  async function voteLoad() {
+    var ids = voteQ.splice(0, 100); if (!ids.length) return;
+    try { ((await rpc("porch_vote_info", { p_ids: ids })) || []).forEach(voteFill); } catch (e) { ids.forEach(function (id) { delete voteOf[id]; }); }
+    if (voteQ.length) voteT = setTimeout(voteLoad, 80);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-vside]"); if (!b) return;
+    var box = b.closest("[data-vote]"), id = box && box.dataset.vote, side = Number(b.dataset.vside); if (!id) return;
+    gate(async function () {
+      try { var r = await rpc("porch_vote", { p_post: id, p_side: side }); if (r && r[0]) voteFill(r[0]); }
+      catch (er) { toast("That vote didn't go through. Try again."); }
+    });
+  });
+
+  /* THE CONFESSION BOX (v3.77): the sheet is #confess; the server puts the share up with no name (porch_confess) */
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("[data-confess]")) return gate(function () { $("confMsg").hidden = true; open("confess"); setTimeout(function () { $("confText").focus(); }, 250); });
+  });
+  $("confGo").addEventListener("click", async function () {
+    var t = $("confText").value.trim(), msg = $("confMsg"), btn = this;
+    var WHY = { length: "Give it at least a sentence, and keep it under 500 letters.", names: "Leave out names, @ and links. This one is about you.",
+      daily: "One a day. Come back tomorrow.", members: "Confirm your email first, then you can drop one.", paused: "Your account is paused right now.", closed: "The box is closed right now.",
+      hard: "That sounds heavy, and a share with no name is one nobody can answer. Share it under your own name so people can reach you, or message someone you trust on here." };
+    btn.disabled = true;
+    try {
+      var r = await rpc("porch_confess", { p_body: t });
+      if (r && r.ok) { $("confText").value = ""; await closeTop(); toast("It's up. Nobody sees your name."); reloadFeed(); }
+      else { msg.textContent = WHY[(r && r.why) || ""] || "That didn't go through. Try again."; msg.hidden = false; }
+    } catch (er) { msg.textContent = "That didn't go through. Try again."; msg.hidden = false; }
+    btn.disabled = false;
+  });
+
+  /* RIGHT NOW (v3.77, Mike said ok to it): one line under the chips, only while a share on the screen is heating up
+     (four comments or more and somebody talked in the last day). A tap opens that share's comments. */
+  var rnId = null;
+  function rightNow() {
+    var el = $("rightnow"); if (!el) return;
+    var best = null, n = 0;
+    document.querySelectorAll("#feed article.post[data-post]").forEach(function (a) {
+      var id = a.dataset.post, l = comments[id] || []; if (!isHot(id) || l.length <= n) return;
+      var seen = {}, k = 0; l.forEach(function (c) { if (!seen[c.user_id]) { seen[c.user_id] = 1; k++; } });
+      if (k >= 2) { best = id; n = l.length; }
+    });
+    rnId = best;
+    if (!best) { el.hidden = true; return; }
+    var seen2 = {}, who = 0; (comments[best] || []).forEach(function (c) { if (!seen2[c.user_id]) { seen2[c.user_id] = 1; who++; } });
+    var p = posts[best], owner = p ? (name(p.user_id) === "confessionbox" ? "a confession" : name(p.user_id) + "'s share") : "a share";
+    el.textContent = "\ud83d\udd25 Right now: " + who + " people are going at it on " + owner;
+    el.hidden = false;
+  }
+  $("rightnow").addEventListener("click", function () { if (rnId) openComments(rnId); });
+  setInterval(rightNow, 4000);
+
   /* THE CHIP ROW (v3.71): see #pchips in the page. Phone only (the CSS hides it at 1024 wide and up). */
   (function () {
     var box = $("pchips"), H = document.documentElement, KEYS = ["days", "stack", "spins", "bob"]; if (!box) return;

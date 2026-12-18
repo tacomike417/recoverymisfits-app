@@ -1,0 +1,12 @@
+-- porch_122_votes_confessions.sql  (RECORD ONLY - already applied live 18 Dec 2026)
+-- Mike picked these off the Porch mockup, 17-18 Dec 2026.
+--   TAP-TO-VOTE: porch_vote_posts (which shares are votes, and the two sides), porch_votes (who picked what),
+--     porch_vote_info(ids) and porch_vote(post, side). A drama thread's question becomes an Agree / Disagree vote
+--     when it goes up (trigger porch_drama_vote), and the house accounts arguing in it have already picked sides.
+--   CONFESSION BOX: a member account "confessionbox" that the server posts as (porch_confess(body)). One a day,
+--     15 to 500 letters, no @ or links. porch_confessions keeps who wrote each one where nobody on the Porch can
+--     read it (for reports). A confession that sounds like a crisis is NOT put up with no name; the person is told
+--     to share it under their own name so somebody can answer them.
+--   THE FEED: vote shares and confessions count as real members' shares in porch_feed_plan (first in the people
+--     slots while they are fresh).
+-- The exact SQL is in the Supabase migration "porch_122_votes_confessions".
