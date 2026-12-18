@@ -2106,6 +2106,17 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
 .post.conf .body{font:italic 19px/1.4 Georgia,serif!important;color:#fff}
 .post.conf .confq{background:#000!important;border:1px solid #777;font-size:22px;color:#fff}
 .conf-drop{display:block;width:calc(100% - 20px);margin:2px 10px 10px;padding:11px 12px;border-radius:14px;border:1px dashed var(--postline);background:none;color:var(--gold2);font:700 14px Arial,sans-serif;text-align:center;cursor:pointer}
+.cvote{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font:700 14px Arial,sans-serif;color:var(--cream);cursor:pointer}
+.cvote small{font-weight:400;color:var(--muted)}
+#cvoteBox:not([hidden]){display:flex;gap:8px;margin:6px 0 4px}
+#cvoteBox input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--cream);font:15px Arial,sans-serif}
+/* v3.80: three more ways to react, in a quiet row of their own; a count shows from 2 up */
+.rxrow{display:flex;gap:6px;padding:0 10px 8px}
+.rxrow button{display:flex;align-items:center;gap:5px;min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:600 13px Arial,sans-serif;cursor:pointer}
+.rxrow button.on{border-color:var(--gold2);background:var(--onbg);color:var(--cream)}
+.rxrow button i{font-style:normal;font-weight:700}
+.rxrow button i:empty{display:none}
+.catchup{display:block;margin:0 12px 8px;padding:0;border:0;background:none;color:var(--gold2);font:700 14px Arial,sans-serif;cursor:pointer;text-align:left}
 #rightnow{display:none}
 #rightnow:not([hidden]){display:block;width:calc(100% - 24px);margin:6px 12px 2px;padding:9px 12px;border-radius:12px;border:1px solid #c4572f;background:#3a1a10;color:#ffd9c2;font:700 14px Arial,sans-serif;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on-groups #rightnow{display:none!important}
@@ -2194,7 +2205,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.79</span>
+  <span class="ver" id="ver">v3.80</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2445,6 +2456,9 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
       <textarea id="cbody" maxlength="2000" placeholder="What's on your mind?"></textarea>
       <div class="atbar" id="atc"></div>
       <div class="count" id="ccount"></div>
+      <!-- v3.80: any member can turn a share into a tap-to-vote (two short sides) -->
+      <label class="cvote"><input type="checkbox" id="cvoteOn"> Make it a vote <small>people tap a side</small></label>
+      <div id="cvoteBox" hidden><input id="cvoteA" maxlength="24" placeholder="Side one (Agree)"><input id="cvoteB" maxlength="24" placeholder="Side two (Disagree)"></div>
       <div id="clive" hidden></div>
       <div class="thumbs" id="thumbs"></div>
       <div id="clp"></div>
@@ -3124,14 +3138,18 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     var r = mine[p.id] || {};
     /* v3.77: a share from the Confession Box has no name and no face on it, on a dark card of its own */
     var isConf = name(p.user_id) === "confessionbox";
+    /* v3.80, RUNNING STORIES: a share whose words start "Part 3:" is one chapter of a story that person is telling */
+    var pm = /^Part (\d{1,2}):/.exec(text || ""), part = pm ? Number(pm[1]) : 0;
     return '<article class="post' + (isConf ? " conf" : "") + '" id="p-' + p.id + '" data-post="' + p.id + '">' +
       '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + (isConf ? '<span class="av confq">?</span>' : avatar(people[p.user_id])) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + (isConf ? "Confession Box" : esc(name(p.user_id)) + sealOf(name(p.user_id))) + "</button>" +
         (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (isConf ? "Anonymous · " : "") + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
-        (isHot(p.id) ? '<span class="hot">\ud83d\udd25 Heating up</span>' : NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
+        (part ? '<span class="tag">PART ' + part + "</span>" : "") +
+        (isHot(p.id) ? '<span class="hot">\ud83d\udd25 Heating up</span>' : part ? "" : NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
         (isSpin ? "" : '<button type="button" class="more" data-more aria-label="Options">⋯</button>') + "</div>" +
       projLine(p.user_id) +
       (text ? '<div class="body' + (long ? " clamp" : "") + '">' + linkify(text) + "</div>" +
         (long ? '<button type="button" class="chair" data-read>' + ico("read") + "Pull up a chair · " + mins + " min read</button>" : "") : "") + media +
+      (part > 1 ? '<button type="button" class="catchup un" data-u="' + p.user_id + '">Missed the start? Catch up on ' + esc(name(p.user_id)) + "'s page \u203a</button>" : "") +
       voteSlot(p.id) +
       gtagHTML(p.tag_group_id) +
       (p.reshare_of ? origHTML(p.reshare_of) : "") +
@@ -3154,6 +3172,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
           ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>'
           : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>') : "") +
         '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + '<span class="lb">Send</span></button></div></div>' +
+      (p.sample ? "" : '<div class="rxrow">' + rxBtn(p.id, "laugh", "\ud83d\ude02", "Funny", r) + rxBtn(p.id, "hug", "\ud83e\udec2", "Hug", r) + rxBtn(p.id, "metoo", "\ud83d\ude4b", "Been there", r) + "</div>") +
       (isConf ? '<button type="button" class="conf-drop" data-confess>\ud83e\udd2b Drop your own confession. Nobody sees your name.</button>' : "") +
       '<div class="cm">' + commentsPreview(p.id, p.user_id) + "</div></article>";
   }
@@ -3220,6 +3239,26 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     var el = document.querySelector("#p-" + id + " .cm"); if (el) el.innerHTML = commentsPreview(id);
     var n = (comments[id] || []).length; document.querySelectorAll('[data-cc="' + id + '"]').forEach(function (i) { i.textContent = showN(n); });
   }
+  /* MORE WAYS TO REACT (v3.80, Mike said ok to "more reactions"): Funny, Hug and Been there under every share.
+     The same tap-on, tap-off as Love (react()). Counts come a screenful at a time and show from 2 up. */
+  var rxc = {}, rxQ = [], rxT = null;
+  function rxBtn(id, kind, face, label, r) {
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(id)) && rxc[id] === undefined) { rxc[id] = null; rxQ.push(id); clearTimeout(rxT); rxT = setTimeout(rxLoad, 90); }
+    return '<button type="button" data-react="' + kind + '"' + (r && r[kind] ? ' class="on"' : "") + ' aria-label="' + label + '">' + face + " " + label + '<i data-rx="' + esc(id) + '" data-rk="' + kind + '">' + (rxc[id] ? showN(rxc[id][kind]) : "") + "</i></button>";
+  }
+  function rxFill(id) { var c = rxc[id]; if (!c) return; document.querySelectorAll('[data-rx="' + id + '"]').forEach(function (i) { i.textContent = showN(c[i.dataset.rk]); }); }
+  async function rxLoad() {
+    var ids = rxQ.splice(0, 100); if (!ids.length) return;
+    try {
+      var rows = (await rpc("porch_rx_counts", { p_ids: ids })) || [];
+      ids.forEach(function (id) { rxc[id] = { laugh: 0, hug: 0, metoo: 0 }; });
+      rows.forEach(function (x) { rxc[x.post_id] = { laugh: x.laugh || 0, hug: x.hug || 0, metoo: x.metoo || 0 }; });
+      ids.forEach(rxFill);
+    } catch (e) { ids.forEach(function (id) { delete rxc[id]; }); }
+    if (rxQ.length) rxT = setTimeout(rxLoad, 90);
+  }
+  $("cvoteOn").addEventListener("change", function () { $("cvoteBox").hidden = !this.checked; });
+
   /* TAP-TO-VOTE (v3.77, 18 Dec 2026, Mike picked it off the mockup). A share that is a vote gets two buttons under
      its words. You see the split after you pick a side; the total follows the never-a-zero rule (2 and up).
      Which shares are votes is looked up a screenful at a time (porch_vote_info), like the heart counts. */
@@ -4412,6 +4451,10 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     if (r.pause) return open("pause");
     if (r.need === "confirm") { pending = function () { openCompose(mode, false); }; await closeTop(); cfReset(); return open("confirm"); }
     if (!r.ok) { $("cerr").textContent = r.error || "That didn't post. Try again."; return; }
+    if (r.id && $("cvoteOn").checked) {          /* v3.80: the share they just made becomes a vote */
+      try { await rpc("porch_vote_make", { p_post: r.id, p_a: $("cvoteA").value, p_b: $("cvoteB").value }); delete voteOf[r.id]; } catch (e) {}
+      $("cvoteOn").checked = false; $("cvoteBox").hidden = true; $("cvoteA").value = ""; $("cvoteB").value = "";
+    }
     try { localStorage.removeItem(DRAFT); } catch (e) {}
     $("cbody").value = ""; photos = []; collage = null; decoOf = {};
     if (composeWall) {           /* written on somebody's page: back to their page, with it on top (v248) */
@@ -4474,6 +4517,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     var on = !mine[id][kind];
     mine[id][kind] = on; btn.classList.toggle("on", on);
     if (kind === "proud" && cnt[id]) { cnt[id].h = Math.max(0, cnt[id].h + (on ? 1 : -1)); cntFill(id); }
+    if (kind !== "proud" && rxc[id]) { rxc[id][kind] = Math.max(0, (rxc[id][kind] || 0) + (on ? 1 : -1)); rxFill(id); }
     if (isSample(id)) return;
     try {
       if (on) await rest("porch_reactions", { method: "POST", body: { post_id: id, user_id: me.uid, kind: kind } });

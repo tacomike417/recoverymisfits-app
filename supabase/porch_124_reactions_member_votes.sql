@@ -1,0 +1,5 @@
+-- porch_124_reactions_member_votes.sql  (RECORD ONLY - already applied live 18 Dec 2026)
+--   porch_reactions.kind now allows 'laugh' and 'hug' beside 'proud' and 'metoo' (Funny, Hug, Been there).
+--   porch_rx_counts(ids): the three extra counts for a screenful of shares.
+--   porch_vote_make(post, side one, side two): a member turns the share they just made (15 minutes) into a vote.
+-- The exact SQL is in the Supabase migration "porch_124_reactions_member_votes".
