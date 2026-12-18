@@ -1,0 +1,9 @@
+-- porch_123_divas_and_auto_drama.sql  (RECORD ONLY - already applied live 18 Dec 2026)
+-- Mike, 17 Dec 2026: "a few of these certified misfits influencers that are just so self absorbed ... they dont
+-- interact with people except to heart comments people have left".
+--   brittnotbritney, jadeafterdark, queenkayleigh: members made with porch_house_make, then taken OUT of
+--   house_accounts so House Buzz and the drama threads never speak as them. porch_feed_kinds calls them 'cert'.
+--   porch_diva_hearts() (cron 'porch-diva-hearts', every 10 minutes): hearts about a quarter of the waiting
+--   comments on their own shares each run, never sooner than 12 minutes after the comment.
+-- Drama threads: porch_drama_cfg.auto = true (one a day by itself). Turn off: update porch_drama_cfg set auto = false;
+-- The exact SQL is in the Supabase migration "porch_123_divas_and_auto_drama".
