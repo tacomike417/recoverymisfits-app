@@ -102,7 +102,10 @@ async function run(check: boolean) {
   const { data: ha } = await admin.from("house_accounts").select("handle, persona");
   const handles = (ha || []).map((h: any) => h.handle);
   const { data: mem } = await admin.from("porch_members").select("user_id, handle, frozen_at, away_at").in("handle", handles.length ? handles : ["-"]);
-  const houses: House[] = (mem || []).filter((m: any) => !m.frozen_at && !m.away_at)
+  /* v3.72 (18 Dec 2026): the old-timers (persona.role "oldtimer") never do drive-by emoji comments or likes.
+     They only speak in the drama threads (porch-drama). */
+  const houses: House[] = (mem || []).filter((m: any) => !m.frozen_at && !m.away_at
+      && (((ha || []).find((h: any) => h.handle === m.handle) || {}).persona || {}).role !== "oldtimer")
     .map((m: any) => ({ handle: m.handle, user_id: String(m.user_id), persona: ((ha || []).find((h: any) => h.handle === m.handle) || {}).persona || {} }));
   if (!houses.length) return { error: "no house accounts on the Porch" };
   const houseIds = new Set(houses.map((h) => h.user_id));
