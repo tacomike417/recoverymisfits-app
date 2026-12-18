@@ -2062,6 +2062,60 @@ html.kb .ch-bar{padding-bottom:8px}
   #dleft .dl-nav svg{width:21px;height:21px}
   #dleft .dl-share{height:42px}
 }
+
+/* ================================================================ THE NEW PORCH LOOK (v3.71, 18 Dec 2026)
+   Mike on the phone mockup: "i like how you put most of everything in rounded containers", "do the comments to
+   invite people in", "i just dont want it to be boring anymore". Bigger names and words, one chip row up top,
+   a "people talking" box under each share with faces, the latest comment and an open seat, and a Heating up tag. */
+.ph .who b{font-size:17px}
+.ph .who small{font-size:13px}
+.ph .av{width:44px;height:44px}
+.body{font-size:17px;line-height:1.38}
+.hot{flex:none;padding:5px 9px;border-radius:999px;border:1px solid #c4572f;background:#3a1a10;color:#ffb38a;font:700 12px Arial,sans-serif;white-space:nowrap}
+.post .cm{padding:2px 10px 10px}
+.post .cm-paper{padding:10px;border-radius:14px;border:1px solid var(--postline);background:var(--btn);color:var(--cream)}
+.post .cm-paper.quiet{padding:0;border:0;background:none}
+.tk-h{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;padding:0;border:0;background:none;cursor:pointer;text-align:left}
+.tk-faces{display:flex;flex:none}
+.tk-faces .av{width:24px;height:24px;font-size:9px;margin-left:-8px;box-shadow:0 0 0 2px var(--btn)}
+.tk-faces .av:first-child{margin-left:0}
+.tk-h b{flex:1;min-width:0;color:var(--gold2);font:700 13px Arial,sans-serif;letter-spacing:.04em}
+.tk-h em{flex:none;font:600 13px Arial,sans-serif;font-style:normal;color:var(--muted)}
+.post .cmp{padding:0 0 10px}
+.post .cmp .av{width:30px;height:30px}
+.post .cmp-b{flex:0 1 auto;border:0;background:var(--field);color:var(--cream);font-size:15px}
+.post .cmp-b b{color:var(--cream)}
+.post .cmp-b a,.post .cmp-b .at{color:var(--gold2)}
+.post .cm-say{margin:0}
+.post .cm-say .av{width:30px;height:30px}
+.post .cm-say .cm-anon{background:var(--line)}
+.post .cm-say > span:last-child{display:block;min-height:0;padding:10px 14px;border:1px solid var(--postline);border-radius:999px;background:var(--bg);color:var(--muted);font:15px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pchips{display:none}
+@media (max-width:1023px){
+  #pchips:not([hidden]){display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #pchips::-webkit-scrollbar{display:none}
+  #pchips button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--postline);background:var(--btn);color:var(--cream);font:700 13.5px Arial,sans-serif;white-space:nowrap;cursor:pointer}
+  #pchips button b{color:var(--gold2)}
+  #pchips button.on{border-color:var(--gold2);background:var(--onbg)}
+  .on-groups #pchips{display:none!important}
+  .on-friends #pchips [data-chip=bob]{display:none}
+  html:not(.pc-stack) #dstack{display:none!important}
+  html:not(.pc-spins) #spinrail{display:none!important}
+  html:not(.pc-bob) #bob{display:none!important}
+  html:not(.pc-days) .rm-rail-fit{display:none!important}
+  /* the logo strip is slimmer on a phone so the first share is closer to the top */
+  #chrome .rm-topbar-inner{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:4px}
+  #chrome .rm-logo{width:auto;height:50px}
+  /* the pinned book card is one slim row */
+  .bookcard:not(.bk-short){display:flex;align-items:center;gap:10px;padding:10px 12px}
+  .bookcard:not(.bk-short) .bk-pin,.bookcard:not(.bk-short) p{display:none}
+  .bookcard:not(.bk-short) .bk-row{flex:1;min-width:0;align-items:center}
+  .bookcard:not(.bk-short) .bk-cov{width:50px;flex-basis:50px}
+  .bookcard:not(.bk-short) h3{margin:0 0 2px;font-size:16px}
+  .bookcard:not(.bk-short) h3 br{display:none}
+  .bookcard:not(.bk-short) .bk-meta{margin-top:0}
+  .bookcard:not(.bk-short) .bk-btn{flex:none;margin:0;padding:10px 13px;font-size:13px}
+}
 </style>
 <link rel="stylesheet" href="/assets/bob/bob.css?v=241">
 <script src="/assets/bob/bob.js?v=241"></script>
@@ -2118,7 +2172,7 @@ html.kb .ch-bar{padding-bottom:8px}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.70</span>
+  <span class="ver" id="ver">v3.71</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2166,6 +2220,10 @@ html.kb .ch-bar{padding-bottom:8px}
     <span>What members share is for members who confirmed an email. One code, and nobody here sees your email.</span>
     <button type="button" class="btn" id="lookgo" style="margin-top:10px;width:100%">Add my email</button>
   </section>
+  <!-- THE CHIP ROW (v3.71, 18 Dec 2026, Mike approved the phone mockup: "i like this"). On a phone the Daily Stack,
+       the Spins strip, Bob and the brass day counter fold into one row of small chips so the first share sits near
+       the top. A tap on a chip opens that piece right under the row; a second tap closes it. Computer: not shown. -->
+  <div id="pchips" hidden></div>
   <span id="dstack-home" hidden></span><div id="dstack" hidden></div>   <!-- v264: your daily stack, only you see it (feed/daily-stack.js) -->
   <div id="spinrail"></div>
   <span id="newrail-home" hidden></span><section class="newrail" id="newrail" hidden></section>
@@ -3031,7 +3089,7 @@ html.kb .ch-bar{padding-bottom:8px}
     return '<article class="post" id="p-' + p.id + '" data-post="' + p.id + '">' +
       '<div class="ph"><button type="button" class="ubtn" data-u="' + p.user_id + '">' + avatar(people[p.user_id]) + '</button><div class="who"><b><button type="button" class="un" data-u="' + p.user_id + '">' + esc(name(p.user_id)) + sealOf(name(p.user_id)) + "</button>" +
         (p.wall_of ? '<i class="crumb" aria-hidden="true">▸</i><button type="button" class="un" data-u="' + p.wall_of + '">' + esc(name(p.wall_of)) + "</button>" : "") + "</b><small>" + (p.reshare_of ? "💛 reshared · " : "") + ago(p.created_at) + (isSpin ? " · Spin" : p.edited_at ? " · edited" : "") + (p.sample ? " · sample" : "") + "</small></div>" +
-        (NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
+        (isHot(p.id) ? '<span class="hot">\ud83d\udd25 Heating up</span>' : NEED[p.need] && p.need !== "talk" && !isSpin ? '<span class="tag ' + p.need + '">' + NEED[p.need] + "</span>" : "") +
         (isSpin ? "" : '<button type="button" class="more" data-more aria-label="Options">⋯</button>') + "</div>" +
       projLine(p.user_id) +
       (text ? '<div class="body' + (long ? " clamp" : "") + '">' + linkify(text) + "</div>" +
@@ -3041,7 +3099,6 @@ html.kb .ch-bar{padding-bottom:8px}
       (!photos.length && p.link_preview && p.link_preview.url ? linkCardHTML(p.link_preview) : "") +
       '<div class="arow"><div class="acts">' +
         '<button type="button" data-react="proud" class="' + (r.proud ? "on" : "") + '" aria-label="Love this">' + ico("proud") + cntHTML(p.id, "h") + '</button>' +
-        '<button type="button" data-comments aria-label="Comment">' + ico("comment") + '<i class="an" data-cc="' + p.id + '">' + showN((comments[p.id] || []).length) + '</i></button>' +
         "</div>" +
       /* THE SHARE ROW (v3.11, 13 Dec 2026, Mike picked mockup C, "C all day long"): labeled pills under the heart and
          comment. v3.12, Mike: "there's always 3 options underneath each post... if it's your own post, obviously it's
@@ -3058,7 +3115,7 @@ html.kb .ch-bar{padding-bottom:8px}
           ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>'
           : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>') : "") +
         '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + '<span class="lb">Send</span></button></div></div>' +
-      '<div class="cm">' + commentsPreview(p.id) + "</div></article>";
+      '<div class="cm">' + commentsPreview(p.id, p.user_id) + "</div></article>";
   }
   /* LINK PREVIEWS (30 Sep 2026): the first link in a share shows as a card, like Facebook */
   /* YOUTUBE PLAYS RIGHT HERE (v183, Mike asked what a YouTube link does in Say something). A YouTube link's card
@@ -3093,18 +3150,69 @@ html.kb .ch-bar{padding-bottom:8px}
      last two comments on a cream card, and a "Say something kind" line with your own
      face on it. Tap a comment to open the comments at that one; tap the line to
      start typing. */
-  function commentsPreview(id) {
-    var list = comments[id] || [];
-    var last = list.slice(-2).map(function (c) {
-      return '<div class="cmp" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span></div></div>";
-    }).join("");
-    return '<div class="cm-paper">' + (list.length > 2 ? '<button type="button" class="all" data-comments>View all ' + list.length + " comments</button>" : "") + last +
-      '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + (list.length ? "Add a comment…" : "Say something kind…") + "</span></button></div>";
+  /* THE TALKING BOX (v3.71, 18 Dec 2026, Mike on the mockup: "do the comments to invite people in"). Faces of the
+     last few people who commented, how many people are talking, the newest comment as a bubble, and an open seat
+     with your own face: "Say something to <them>". A share nobody answered yet says "Be the first". Counts follow
+     the never-a-zero rule: the header only shows from two comments up. */
+  var cmTo = {};
+  function isHot(id) {
+    var l = comments[id] || []; if (l.length < 4) return false;
+    return Date.now() - new Date(l[l.length - 1].created_at).getTime() < 24 * 3600000;
+  }
+  function commentsPreview(id, to) {
+    if (to) cmTo[id] = to; else to = cmTo[id];
+    var list = comments[id] || [], whom = to && people[to] ? " to " + name(to) : "";
+    var seat = '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + esc((list.length ? "Say something" : "Be the first to say something") + whom) + "\u2026</span></button>";
+    if (!list.length) return '<div class="cm-paper quiet">' + seat + "</div>";
+    var who = [], seen = {}, i;
+    for (i = list.length - 1; i >= 0; i--) if (!seen[list[i].user_id]) { seen[list[i].user_id] = 1; who.push(list[i].user_id); }
+    var c = list[list.length - 1];
+    var head = list.length < 2 ? "" : '<button type="button" class="tk-h" data-comments><span class="tk-faces">' + who.slice(0, 3).map(function (u) { return avatar(people[u]); }).join("") + "</span><b>" +
+      (who.length >= 2 ? who.length + " people talking" : list.length + " comments") + "</b><em>See all \u203a</em></button>";
+    return '<div class="cm-paper">' + head +
+      '<div class="cmp" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span></div></div>" +
+      seat + "</div>";
   }
   function refreshComments(id) {
     var el = document.querySelector("#p-" + id + " .cm"); if (el) el.innerHTML = commentsPreview(id);
     var n = (comments[id] || []).length; document.querySelectorAll('[data-cc="' + id + '"]').forEach(function (i) { i.textContent = showN(n); });
   }
+  /* THE CHIP ROW (v3.71): see #pchips in the page. Phone only (the CSS hides it at 1024 wide and up). */
+  (function () {
+    var box = $("pchips"), H = document.documentElement, KEYS = ["days", "stack", "spins", "bob"]; if (!box) return;
+    function railDays() {
+      var r = document.querySelector(".rm-rail"); if (!r || r.classList.contains("no-date")) return "";
+      var t = ""; document.querySelectorAll("#rmRailCount .rm-rail-tile").forEach(function (i) { var m = /tile-(\d)\./.exec(i.getAttribute("src") || ""); if (m) t += m[1]; });
+      return t ? Number(t).toLocaleString("en-US") : "";
+    }
+    function stackLine() {
+      var d = $("dstack"); if (!d || d.hidden) return null;
+      var t = d.textContent || "", m = /(\d+)\s+of\s+(\d+)/.exec(t);
+      return /All \d+ read/.test(t) ? "done \u2713" : m ? m[1] + " of " + m[2] : "";
+    }
+    var last = "";
+    function paint() {
+      var d = railDays(), s = stackLine(), sp = $("spinrail") && $("spinrail").children.length, out = "";
+      function on(k) { return H.classList.contains("pc-" + k) ? ' class="on" aria-expanded="true"' : ' aria-expanded="false"'; }
+      if (d) out += '<button type="button" data-chip="days"' + on("days") + ">\ud83d\udd25 <b>" + d + "</b> days</button>";
+      if (s !== null) out += '<button type="button" data-chip="stack"' + on("stack") + ">\ud83d\udcda Daily Stack" + (s ? " <b>" + s + "</b>" : "") + "</button>";
+      out += '<button type="button" data-chip="bob"' + on("bob") + ">\ud83d\udd90 High five Bob</button>";
+      if (sp) out += '<button type="button" data-chip="spins"' + on("spins") + ">\ud83c\udfac Spins</button>";
+      if (out !== last) { last = out; box.innerHTML = out; }
+      box.hidden = false;
+    }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-chip]"); if (!b) return;
+      var k = b.dataset.chip, was = H.classList.contains("pc-" + k);
+      KEYS.forEach(function (x) { H.classList.remove("pc-" + x); });
+      if (!was) H.classList.add("pc-" + k);
+      paint();
+      if (!was && k === "spins" && window.PorchSpins && window.PorchSpins.paintRail) { try { window.PorchSpins.paintRail(); } catch (er) {} }
+    });
+    paint(); var n = 0, t = setInterval(function () { paint(); if (++n > 20) clearInterval(t); }, 700);
+    try { new MutationObserver(paint).observe($("dstack"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }); } catch (e) {}
+  })();
+
   /* THE NUMBERS (4 Oct 2026, Mike: "views ... heart count, reshare count ... its what makes social media
      social media"). Real counts, shown when there is at least one. Hearts and reshares are looked up a
      screenful at a time and filled in; the comment count is already known. */
@@ -3382,8 +3490,12 @@ html.kb .ch-bar{padding-bottom:8px}
     var head = [];
     if (out.length && out[0].book) head.push(out.shift()); else head.push({ book: 1 });
     intros = intros.filter(function (r) { return now - new Date(r.created_at).getTime() < 7 * DAY; });
+    /* v3.71: the hello row sits under the first share, not over it, so a share is the first thing on the screen
+       (the "Welcome our new folks" faces are already above the feed) */
+    var rest = top.concat(out), lead = [];
+    while (rest.length && lead.length < 1) { var x = rest.shift(); head.push(x); if (!x.book) lead.push(x); }
     if (intros.length > 1) head.push({ intros: intros }); else if (intros.length) head.push(intros[0]);
-    return head.concat(top, out);
+    return head.concat(rest);
   }
   /* v3.68 (Mike: "shrink those hi im new memes to about half the size and make sure they scroll sideways"):
      in the swipe row each new member is a half-size card: the hello picture, the name, and one line for comments.
