@@ -18,7 +18,8 @@
  *   (SQL)      update porch_drama set status = 'approved' where id = N;      -- Mike said yes to that one
  *   tick       every 10 minutes (cron 'porch-drama'): an approved thread goes up (the question is shared, the
  *              comments get their times); a live thread gets its next due comment, one per tick.
- *   porch_drama_cfg: paused = true stops everything. auto = true lets it write and start one a day by itself
+ *   porch_drama_cfg: notes = extra direction for the writer in plain words, changed with SQL, no deploy needed.
+ *              paused = true stops everything. auto = true lets it write and start one a day by itself
  *              (late morning to evening, New York time) with no approval step.
  *
  * Secrets: ANTHROPIC_API_KEY (same key House Buzz uses)
@@ -57,7 +58,7 @@ async function cast() {
   return { all, wise, regular };
 }
 
-async function write(arguers: House[], wise: House[], recent: string[]) {
+async function write(arguers: House[], wise: House[], recent: string[], notes: string) {
   const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return { error: "no ANTHROPIC_API_KEY" };
   const who = (h: House) => { const e = h.persona.editorial_persona || h.persona; return { handle: h.handle, personality: e.personality || e.voice, humor: e.humor, writing_style: e.writing_style, character: e.character }; };
   const prompt = `You write one staged comment thread for Recovery Misfits, a social site for people in recovery from addiction. It is entertainment: a hot take, an argument, then calm.
@@ -69,9 +70,9 @@ THE OLD-TIMERS (fictional house characters who close the thread):
 ${JSON.stringify(wise.map((h) => ({ handle: h.handle, ...h.persona })))}
 
 Write:
-1. "question": one inflammatory question or hot take from the first arguer, in their voice, 8 to 30 words. Everyday recovery life: sponsors, meetings etiquette, dating, coffee, chips and cakes, sharing too long, phones in meetings, 13th stepping as a behavior, old-timers vs newcomers, honesty, service, anonymity online, holidays, money, family. It should make people want to pick a side.
+1. "question": one inflammatory question or hot take from the first arguer, 8 to 30 words. It has to be something THAT person would really post, given their age, sex, personality and life in their notes (Mike, 18 Dec 2026: "really dumb like nobody would do this, maybe some attention whore type girl but not some dude... has to be appropriate"). A blue-collar guy does not start a fight about cake. Pick from what people in recovery actually argue about: a sponsor who oversteps or goes quiet, people who share for twenty minutes, 13th stepping as a behavior, dating in early recovery, old-timers talking down to newcomers, newcomers who know everything, people who only show up for their coin, phones out in meetings, gossip after the meeting, posting your recovery online, making amends to someone who doesn't want it, family who won't forgive, working too much, being told to "just pray about it". It should sting a little and make people pick a side. Not a joke topic, not a bit.
 2. "lines": exactly ${DRAMA_LINES + WISE_LINES} comments, in order.
-   - The first ${DRAMA_LINES} are the ARGUERS only (the asker may jump back in). They disagree with EACH OTHER, pick sides, get heated, sarcastic, a little petty. 4 to 28 words each. Different voices. Jabs go at the take, not at anyone's recovery.
+   - The first ${DRAMA_LINES} are the ARGUERS only (the asker may jump back in). They disagree with EACH OTHER, pick sides, get heated, sarcastic, a little petty, and at least one takes it personally. 3 to 24 words each. They sound like real people typing fast on a phone, not comedy writers: plain words, some lowercase, a missing comma, no polished one-liners, no running gag. Different voices. Jabs go at the take, not at anyone's recovery.
    - The last ${WISE_LINES} are OLD-TIMERS only, one comment each, each in their own voice from their notes. They do not argue and do not pick a side. Simple, kind, and about looking at themselves ("I had to look at my part"), 8 to 40 words. Use a catchphrase only as its "catchphrase_use" note says. If one cites the Big Book, it is a chapter name or a page number in a few words, only one you are certain of, never a quotation.
 
 HARD RULES:
@@ -81,6 +82,7 @@ HARD RULES:
 - Arguers never state their own clean time, sponsor's name or recovery history. Old-timers may speak from the life in their notes.
 - No @names, hashtags, links or emojis-only lines. Salty language is fine; no slurs, and nobody is insulted for who they are.
 - Not one of these recent questions again: ${JSON.stringify(recent)}
+${notes ? "\nMIKE'S NOTES (these win over anything above except the HARD RULES):\n" + notes : ""}
 
 Answer with JSON only:
 {"question":"...","lines":[{"as":"handle","text":"..."}]}`;
@@ -106,10 +108,11 @@ async function make(status: "draft" | "approved") {
   const { count } = await admin.from("porch_drama").select("id", { count: "exact", head: true }).gte("made_at", day);
   if ((count || 0) >= 4) return { error: "4 threads written in the last day already" };
   const { data: old } = await admin.from("porch_drama").select("question").order("id", { ascending: false }).limit(15);
+  const { data: cf } = await admin.from("porch_drama_cfg").select("notes").eq("id", 1).maybeSingle();
   const arguers = pick(regular, 5), olds = pick(wise, WISE_LINES);
   let why = "";
   for (let go = 0; go < 2; go++) {
-    const a: any = await write(arguers, olds, (old || []).map((x: any) => x.question));
+    const a: any = await write(arguers, olds, (old || []).map((x: any) => x.question), String((cf && cf.notes) || ""));
     if (!a || a.error) { why = (a && a.error) || "no answer"; continue; }
     const lines = Array.isArray(a.lines) ? a.lines.map((l: any) => ({ as: String(l.as || "").replace(/^@/, ""), text: String(l.text || "").trim() })) : [];
     const q = String(a.question || "").trim();

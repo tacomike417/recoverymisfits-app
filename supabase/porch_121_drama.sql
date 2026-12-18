@@ -30,3 +30,6 @@ insert into public.porch_drama_cfg (id, paused, auto) values (1, false, false) o
 --   professerpaul164 (Paul), chucksmith (Chuck Smith), sandyrise (Sandy), bigbookdanny (Danny), mark_j (Mark_J)
 -- Handles are lower case only (porch_members_handle_check), so Mark_J's handle is mark_j and his name shows as Mark_J.
 -- House Buzz skips persona.role 'oldtimer' (they only speak in drama threads).
+
+-- 18 Dec 2026: notes for the thread writer, changed with SQL, no deploy needed
+alter table public.porch_drama_cfg add column if not exists notes text;
