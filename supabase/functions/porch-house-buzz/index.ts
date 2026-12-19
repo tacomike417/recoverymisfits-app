@@ -82,6 +82,7 @@ ${JSON.stringify(list)}
    - A character marked old_timer is a longtime sober person: one short line of plain, kind wisdom from experience, never preachy.
    - No hashtags, no @names, no links, no advice lectures. A short question to the poster is fine now and then.
    - Nothing preachy or salesy, no "journey", no "warrior", no program bashing.
+   - Never mention alcohol, drinking or boozy things, not even as a joke (no eggnog, wine, champagne, beer, hangovers). Everyone here is sober.
    If the post is hard, give "comment": null.
 
 WRITE:
