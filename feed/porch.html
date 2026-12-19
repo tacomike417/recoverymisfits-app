@@ -2267,7 +2267,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.95</span>
+  <span class="ver" id="ver">v3.96</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4588,6 +4588,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       $("csend").disabled = true; $("csend").textContent = newPics ? "Checking photos…" : "Saving…";
       var canTag = !ep.group_id && !ep.reshare_of;
       var er = await fn("porch", Object.assign({ action: "edit", post_id: eid, body: body, need: need, card_style: mode === "sign" ? style : undefined, sure: !!sure }, canTag ? { tag_group: tagGroup || "" } : {}, withPics ? { photos: photos.slice(0, 4), faces_ok: true } : {}));
+      if (er && er.ok && mode === "sign" && style > 18) { try { await rpc("porch_set_card", { p_post: eid, p_style: style }); } catch (e) {} }
       sending = false; paintCompose();
       if (er.pause) return open("pause");
       if (!er.ok) { $("cerr").textContent = er.error || "That didn't save. Try again."; return; }
@@ -4616,6 +4617,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (r.pause) return open("pause");
     if (r.need === "confirm") { pending = function () { openCompose(mode, false); }; await closeTop(); cfReset(); return open("confirm"); }
     if (!r.ok) { $("cerr").textContent = r.error || "That didn't post. Try again."; return; }
+    /* v3.96: the new cards (19-23) are set right after posting, so they stick even before the server knows them */
+    if (r.id && mode === "sign" && style > 18) { try { await rpc("porch_set_card", { p_post: r.id, p_style: style }); } catch (e) {} }
     if (r.id && $("cvoteOn").checked) {          /* v3.80: the share they just made becomes a vote */
       try { await rpc("porch_vote_make", { p_post: r.id, p_a: $("cvoteA").value, p_b: $("cvoteB").value }); delete voteOf[r.id]; } catch (e) {}
       $("cvoteOn").checked = false; $("cvoteBox").hidden = true; $("cvoteA").value = ""; $("cvoteB").value = "";
