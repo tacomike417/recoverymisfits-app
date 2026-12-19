@@ -20,6 +20,15 @@
  *
  *   ?check=1   does nothing, shows what it would do
  *
+ * v2 (19 Dec 2026, Mike: "there's supposed to be a lot of people commenting... the AA guys are commenting, the old
+ *   timers are commenting, everybody should be commenting"). Only 3 of the first 11 Porch posts had a comment:
+ *   the old 8-a-day, 1-per-post limits from 14 Dec were starving it. Now:
+ *   - up to 4 house comments a post, 2 at most per run, newest posts first (a fresh post gets talked about
+ *     in its first couple of hours); day total comes from porch_house_buzz.comments_per_day (set to 160)
+ *   - every comment is written by Claude in the character's voice and sees what's already been said, so a
+ *     second or third comment can play off the first; canned lines only if Claude can't be reached
+ *   - the old-timers (persona.role "oldtimer") comment again, now and then, short and wise; still no likes
+ *
  * Secrets: ANTHROPIC_API_KEY (Mike's Claude API key; his Max plan's API credits cover it)
  * Deploy:  npx supabase functions deploy porch-house-buzz --no-verify-jwt --project-ref rlytvfehbglsjfvprtbp --yes
  */
@@ -29,8 +38,8 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d, null, 2), { status, headers: { "Content-Type": "application/json" } });
 const MODEL = "claude-haiku-5-5";
 const HOURS = 16;                                   /* 8 AM through 11 PM: 16 runs a day */
-const MIN_AGE = 30 * 60 * 1000, MAX_AGE = 48 * 3600 * 1000;
-const MAX_LIKES_PER_POST = 3, MAX_COMMENTS_PER_POST = 1;
+const MIN_AGE = 15 * 60 * 1000, MAX_AGE = 48 * 3600 * 1000;
+const MAX_LIKES_PER_POST = 4, MAX_COMMENTS_PER_POST = 4, PER_RUN_PER_POST = 2;
 
 const CANNED = ["🙌", "💪", "❤️", "🔥", "👏", "🙏", "This.", "Proud of you", "Keep going", "Needed this today",
   "Love this", "One day at a time", "Facts", "So real"];
@@ -48,13 +57,14 @@ type Post = { id: string; user_id: string; body: string | null; photo_paths: str
 type House = { handle: string; user_id: string; persona: any };
 
 /* Claude reads the posts: which are hard (skip), which are funny, and writes the few comments asked for */
-async function askClaude(posts: Post[], jobs: { post: Post; house: House }[]) {
+async function askClaude(posts: Post[], jobs: { post: Post; house: House }[], already: Map<string, string[]>) {
   const key = Deno.env.get("ANTHROPIC_API_KEY"); if (!key) return null;
   const list = posts.map((p) => ({ id: p.id, text: String(p.body || "").slice(0, 600), has_picture: !!(p.photo_paths || []).length,
-    link: p.link_preview && p.link_preview.title ? String(p.link_preview.title).slice(0, 120) : undefined, spin: p.need === "moment" || undefined }));
+    link: p.link_preview && p.link_preview.title ? String(p.link_preview.title).slice(0, 120) : undefined, spin: p.need === "moment" || undefined,
+    already_said: (already.get(p.id) || []).slice(-4) }));
   const writers = jobs.map((j) => {
     const e = (j.house.persona && j.house.persona.editorial_persona) || {};
-    return { post_id: j.post.id, as: j.house.handle, personality: e.personality, humor: e.humor, writing_style: e.writing_style,
+    return { post_id: j.post.id, as: j.house.handle, old_timer: j.house.persona && j.house.persona.role === "oldtimer" || undefined, bio: j.house.persona && j.house.persona.bio || undefined, personality: e.personality, humor: e.humor, writing_style: e.writing_style,
       vocabulary: e.common_vocabulary, example_lines: (j.house.persona && j.house.persona.comment_lines || []).slice(0, 12) };
   });
   const prompt = `You help run house accounts on Recovery Misfits, a social site for people in recovery from addiction.
@@ -66,10 +76,12 @@ ${JSON.stringify(list)}
    - "hard": true only if the words or link title show it touches relapse, a slip, using or drinking again, cravings someone is fighting right now, death, loss, grief, illness, crisis, abuse, legal trouble, a breakup, or someone having a rough time. When the words hint at any of that and you are unsure, true. A picture, reel, video or link with no words, or with words that are plainly upbeat, funny or everyday, is NOT hard.
    - "funny": true if it is clearly a joke or meme meant to be laughed at.
 2. For each item in WRITE, if its post is not hard, write ONE comment as that character on that post:
-   - 1 to 8 words. An emoji is fine. Casual, warm, in the character's voice. Like a real person scrolling by.
-   - React to what the post actually says. No hashtags, no questions, no advice, no quotes, no @names.
-   - Never claim the character's own sobriety, clean time, meetings, sponsor or recovery story.
-   - Nothing preachy or salesy, no "journey", no "warrior".
+   - 2 to 18 words. Typed fast on a phone: lowercase is fine, a typo now and then, an emoji only if it fits the character.
+   - React to what the post actually says or shows. If "already_said" has comments, you can play off them (agree, tease, add on) the way friends do in a comment section. Never repeat what was already said.
+   - Every character sounds different: use their personality, humor and example lines. Mix it up: some funny, some warm, some blunt.
+   - A character marked old_timer is a longtime sober person: one short line of plain, kind wisdom from experience, never preachy.
+   - No hashtags, no @names, no links, no advice lectures. A short question to the poster is fine now and then.
+   - Nothing preachy or salesy, no "journey", no "warrior", no program bashing.
    If the post is hard, give "comment": null.
 
 WRITE:
@@ -81,7 +93,7 @@ Answer with JSON only, no other words:
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1500, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content: prompt }] }),
     });
     if (!r.ok) return { error: "Claude said " + r.status + ": " + (await r.text()).slice(0, 200) };
     const j = await r.json();
@@ -104,8 +116,7 @@ async function run(check: boolean) {
   const { data: mem } = await admin.from("porch_members").select("user_id, handle, frozen_at, away_at").in("handle", handles.length ? handles : ["-"]);
   /* v3.72 (18 Dec 2026): the old-timers (persona.role "oldtimer") never do drive-by emoji comments or likes.
      They only speak in the drama threads (porch-drama). */
-  const houses: House[] = (mem || []).filter((m: any) => !m.frozen_at && !m.away_at
-      && (((ha || []).find((h: any) => h.handle === m.handle) || {}).persona || {}).role !== "oldtimer")
+  const houses: House[] = (mem || []).filter((m: any) => !m.frozen_at && !m.away_at)
     .map((m: any) => ({ handle: m.handle, user_id: String(m.user_id), persona: ((ha || []).find((h: any) => h.handle === m.handle) || {}).persona || {} }));
   if (!houses.length) return { error: "no house accounts on the Porch" };
   const houseIds = new Set(houses.map((h) => h.user_id));
@@ -135,8 +146,10 @@ async function run(check: boolean) {
   const nComments = Math.min(around(cfg.comments_per_day / HOURS), Math.max(0, cfg.comments_per_day - doneC));
   if (!nLikes && !nComments) return { done: 0, why: "a quiet hour" };
 
-  /* the posts with the least house attention go first, so it spreads around */
-  posts = shuffle(posts).sort((a, b) => ((liked.get(a.id)?.size || 0) + (said.get(a.id)?.size || 0)) - ((liked.get(b.id)?.size || 0) + (said.get(b.id)?.size || 0)));
+  /* v2: fresh posts first (under 6 hours), then the ones with the fewest house comments */
+  const fresh = (p: Post) => now - new Date(p.created_at).getTime() < 6 * 3600 * 1000 ? 0 : 1;
+  posts = shuffle(posts).sort((a, b) => fresh(a) - fresh(b) || (said.get(a.id)?.size || 0) - (said.get(b.id)?.size || 0));
+  const isOld = (h: House) => h.persona && h.persona.role === "oldtimer";
   const whoCan = (p: Post, done: Map<string, Set<string>>) => shuffle(houses.filter((h) => h.user_id !== p.user_id && !done.get(p.id)?.has(h.user_id)
     && !liked.get(p.id)?.has(h.user_id) && !said.get(p.id)?.has(h.user_id)));
 
@@ -145,22 +158,26 @@ async function run(check: boolean) {
   const plan = (p: Post, h: House) => (planned.get(p.id) || planned.set(p.id, new Set()).get(p.id)!).add(h.user_id);
   for (const p of posts) {
     if (commentJobs.length >= nComments) break;
-    if ((said.get(p.id)?.size || 0) >= MAX_COMMENTS_PER_POST) continue;
-    const h = whoCan(p, planned)[0]; if (!h) continue;
-    /* "Both": a picture-only post gets a canned one; otherwise Claude writes about 4 in 10 */
-    const words = String(p.body || "").trim().length >= 12;
-    commentJobs.push({ post: p, house: h, claude: words && Math.random() < 0.4 }); plan(p, h);
+    let room = Math.min(PER_RUN_PER_POST, MAX_COMMENTS_PER_POST - (said.get(p.id)?.size || 0));
+    while (room-- > 0 && commentJobs.length < nComments) {
+      /* old-timers take about 1 comment in 6 */
+      const can = whoCan(p, planned), old = can.filter(isOld), rest = can.filter((h) => !isOld(h));
+      const h = (old.length && Math.random() < 0.17) ? old[0] : rest[0] || old[0]; if (!h) break;
+      commentJobs.push({ post: p, house: h, claude: true }); plan(p, h);
+    }
   }
   for (const p of posts) {
     if (likeJobs.length >= nLikes) break;
     if ((liked.get(p.id)?.size || 0) >= MAX_LIKES_PER_POST) continue;
-    const h = whoCan(p, planned)[0]; if (!h) continue;
+    const h = whoCan(p, planned).filter((x) => !isOld(x))[0]; if (!h) continue;
     likeJobs.push({ post: p, house: h }); plan(p, h);
   }
 
   /* Claude reads every post about to be touched */
   const touched = [...new Map([...likeJobs, ...commentJobs].map((j) => [j.post.id, j.post])).values()];
-  const ai: any = await askClaude(touched, commentJobs.filter((j) => j.claude));
+  const { data: saidRows } = await admin.from("porch_comments").select("post_id, body, created_at").in("post_id", touched.map((p) => p.id)).order("created_at");
+  const already = new Map<string, string[]>(); (saidRows || []).forEach((r: any) => (already.get(r.post_id) || already.set(r.post_id, []).get(r.post_id)!).push(String(r.body || "").slice(0, 160)));
+  const ai: any = await askClaude(touched, commentJobs.filter((j) => j.claude), already);
   const aiOk = ai && !ai.error && Array.isArray(ai.posts);
   const verdict = new Map<string, any>(); if (aiOk) ai.posts.forEach((x: any) => verdict.set(x.id, x));
   const written = new Map<string, string>();
@@ -182,7 +199,7 @@ async function run(check: boolean) {
     const v = verdict.get(j.post.id) || {};
     let body = j.claude ? written.get(j.post.id + "|" + j.house.handle) || "" : "";
     let how = "claude";
-    if (!body || body.length > 80 || /[@#]|https?:/i.test(body)) { body = v.funny ? pick(FUNNY.concat(["🔥", "Facts"])) : pick(CANNED); how = "canned"; }
+    if (!body || body.length > 140 || /[@#]|https?:/i.test(body)) { body = v.funny ? pick(FUNNY.concat(["🔥", "Facts"])) : pick(CANNED); how = "canned"; }
     if (check) { out.comments.push({ as: j.house.handle, post: j.post.id, body, how }); continue; }
     const { error } = await admin.from("porch_comments").insert({ post_id: j.post.id, user_id: j.house.user_id, body });
     if (error) { out.comments.push({ error: error.message, post: j.post.id }); continue; }

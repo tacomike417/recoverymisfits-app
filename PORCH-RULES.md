@@ -1,0 +1,60 @@
+# THE PORCH RULEBOOK (Recovery Misfits)
+
+Mike's standing rules for running the Porch at recoverymisfits.org. One place, so he never has to repeat himself.
+Whoever runs the Porch (Claude in chat, or the Porch Manager scheduled task) reads this FIRST, every time.
+When Mike gives a new rule, it goes in here the same day. Newest rules win.
+
+Mike designs. Claude codes and runs it. Mike has given Claude full control of the Porch overhaul (18 Dec 2026):
+"you have complete control of the site for this update you do not need to ask me anymore the answer is yes".
+Still ask first for: anything posted outside the site, emails, YouTube titles, new kinds of features (mockup first).
+
+## The goal
+"Sex and drama sells social media." The Porch can never look dead or boring. Mostly pictures of people,
+lots of people talking in the comments, a few wild cards you never know what they'll post, and real recovery
+(not just "sober") in the mix.
+
+## The feed order (first 25 posts every time)
+1 book ad · 2 Certified Misfit picture · 3-5 people pictures · 6 note (Shit My Sponsor Says style) · 7-8 spins ·
+9 meme · 10-11 people pictures · 12 Certified Misfit · 13 spin · 14 Tape Traders talk · 15 ad (Skivvies / OPS) ·
+16 meme · 17 note · 18-20 spins · 21 book ad · 22-25 people pictures (one Certified Misfit) ... repeat.
+- On top: your own new post, a real member asking for help, new members' hello row (under post 2),
+  and posts real members are commenting on move up.
+- People slots are PICTURES only. A reel or link with no picture rides in a spin slot.
+- The Meme of the Day in the right column never also shows in the feed on a computer.
+- Code: porch_feed_plan() in Supabase + planOrder() in feed/porch.html.
+
+## Comments (the "brain hook")
+- Almost every picture post has people talking under it within an hour or two: 2-4 house comments, different voices.
+- AA crew, old-timers, regular house folks all comment. Mix: some funny, some warm, some blunt, some just an emoji
+  or one word. Typed like a phone. They can play off each other.
+- Old-timers (chucksmith, sandyrise, professerpaul164, bigbookdanny, Mark_J): short kind wisdom, never preachy.
+- Certified Misfit flirty girls (brittnotbritney, jadeafterdark, queenkayleigh): NEVER comment. They only heart comments on their own posts.
+- Engine: porch-house-buzz edge function (hourly :41, 8am-11pm NY). Totals in porch_house_buzz (160 comments, 120 likes a day).
+- Look: gold "What people are saying" line, top comment in a big cream speech bubble, newest other comment in a cream bubble.
+
+## Drama
+- One staged drama thread a day (porch-drama, 11am-7pm NY, random time). The question has to fit the person asking it.
+- No bashing each other's programs (no "AA is better than NA"). Inflammatory questions and drama inside are fine.
+- Drama runs about 75% of the comments, then the old-timers come in: keep it simple, keep it kind, self-reflection.
+- Kill a thread if a real member says something hard (relapse, crisis, death).
+
+## Content
+- Pictures: "keeper style" — bad cheap Android phone photos, not polished, not obviously AI. Made in ChatGPT
+  (driven by Claude in Mike's Chrome), never ElevenLabs (those credits are for CEUs).
+- House people: real variety, 4-5 kinds of shots per person, mostly selfies. Up to 10% flirty (swimsuit, gym mirror,
+  date night). Fully clothed, nothing explicit, no feet, no alcohol. Mix in terrible pictures from dudes.
+- Memes: at-a-glance, rough, the kind people tag a friend in. Call out real stuff that happens at meetings.
+  NOT "trying too hard to be cool" jokes about being an addict. (The wolves / "18 months and a vape" meme = the bar.)
+- Rated R is OK. No nudity, no sex acts, no jokes about people dying or overdosing. Never bash anyone's recovery.
+- Reels: about 10 a day from 10 different non-branded house accounts, spread ~105 min apart. Old-timers don't share reels.
+- Dank Recovery content is banned from the site (its style can inspire memes; never copy it).
+
+## Safety (never break these)
+- House accounts never DM or lead on real people.
+- A real member who isn't Public: shows as "(anonymous)" anywhere public, never findable outside the app.
+- Never post on Mike's outside accounts (Facebook, Instagram, YouTube) without his OK on text and place.
+- Hard posts (relapse, loss, crisis) get no house drive-by comments.
+
+## How to talk to Mike
+Short. Numbered bold labels, one item per line, a spacer between, one-line question at the end. Facts, no lectures.
+Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. Say if something only works for him.
