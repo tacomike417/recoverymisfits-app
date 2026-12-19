@@ -58,3 +58,12 @@ lots of people talking in the comments, a few wild cards you never know what the
 ## How to talk to Mike
 Short. Numbered bold labels, one item per line, a spacer between, one-line question at the end. Facts, no lectures.
 Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. Say if something only works for him.
+
+## Added 19 Dec 2026 (Mike: "fix it and make it fixed and keep it fixed")
+- A pasted YouTube link always plays in the post (a link turns any card background off). Facebook reels play on Samsung phones too.
+- Tape Traders: 3-5 tape posts a day in the group; 3 reshares a day to the Porch (cron house-tape-porch-share).
+- AA crew: posts AA content on the Porch and in The Meeting After the Meeting; their words-only posts show in the note slots; they comment.
+- Every refresh shows a different mix; what was on the first screen last time drops back.
+- Your own post from the last day stays near the top of your own feed.
+- Computer: Home button + logo refresh the feed; the share box is first; book ad after the 3rd post; spins are story cards.
+- Book ad shows its description on the phone.
