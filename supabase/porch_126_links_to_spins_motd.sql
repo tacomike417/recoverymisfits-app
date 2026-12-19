@@ -1,0 +1,5 @@
+-- porch_126_links_to_spins_motd.sql  (RECORD ONLY - applied live 19 Dec 2026, early morning)
+-- Mike: post 4 on the Porch was a member's Facebook reel sitting in a "person" slot, and the Meme of the Day showed twice on a computer.
+--   porch_feed_plan: a post with a link or reel and no picture is cat 'link' (the page puts it in a spin slot);
+--   the newest "Meme of the Day" share is cat 'motd' (left out of the feed on a computer, a regular meme on a phone).
+-- The exact SQL is in the Supabase migration "porch_126_links_to_spins_motd".

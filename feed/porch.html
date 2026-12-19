@@ -1886,7 +1886,7 @@ html.kb .ch-bar{padding-bottom:8px}
   #inbox.layer.full .page{max-width:380px!important;margin:0!important}
   #inbox.layer::after{content:"Pick a chat on the left";position:absolute;left:380px;right:0;top:45%;text-align:center;color:#7d7566;font:600 15px Arial,sans-serif}
   #inbox.open~#chat.layer,#inbox.open~#justme.layer,#inbox.open~#jmtool.layer{left:calc(var(--side) + var(--sw) + var(--cg) + 380px);width:calc(var(--fw) + var(--cg) + var(--sw) - 380px)}
-  :root{--fw:clamp(480px,43.75vw,900px);--sw:clamp(230px,19vw,480px);--gut:clamp(12px,1.25vw,28px);--dtop:64px}
+  :root{--fw:clamp(480px,33vw,640px);--sw:clamp(230px,19vw,480px);--gut:clamp(12px,1.25vw,28px);--dtop:64px}
   body{padding-bottom:40px!important}
   #rm-bottom-nav{display:none!important}
   /* ---- the top bar ---- */
@@ -1952,9 +1952,12 @@ html.kb .ch-bar{padding-bottom:8px}
   #spinrail .sp-frame{width:clamp(88px,7.2vw,190px);height:clamp(156px,12.8vw,336px)}
   #spinrail .sp-film .sp-mk{width:clamp(80px,7vw,160px)}
   #spinrail .sp-film .sp-mk .sp-ring{width:clamp(64px,5vw,120px);height:clamp(64px,5vw,120px)}
-  .fsp{width:min(100%,min(78vh,760px));margin-left:auto;margin-right:auto}
-  .pics.n1 img{aspect-ratio:auto;height:auto;max-height:min(80vh,820px);object-fit:contain;background:#0d0c0a}
-  .pics.n2,.pics.n3,.pics.n4{max-height:min(80vh,820px)}
+  /* v3.85 (19 Dec, Mike: "it's just like so huge. It's intimidating"): a narrower feed and shorter pictures,
+     about 3 posts to a screen instead of 1 and a half */
+  .fsp{width:min(100%,min(46vh,420px));margin-left:auto;margin-right:auto}
+  .pics.n1 img{aspect-ratio:auto;height:auto;max-height:min(56vh,520px);object-fit:contain;background:#0d0c0a}
+  .pics.n2,.pics.n3,.pics.n4{max-height:min(56vh,520px);aspect-ratio:auto;height:min(56vh,520px)}
+  .lp.yt.tall .yt-play,.lp.yt.tall iframe{max-height:min(52vh,480px)}
   html.t-classic article.post .body{font-size:clamp(15.5px,.95vw,18px)}
   /* ---- right: new folks, Meme of the Day, Bob, your groups, who's been on ---- */
   html.on-groups #dright #newrail:not([hidden]){display:block!important}
@@ -2205,7 +2208,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.84</span>
+  <span class="ver" id="ver">v3.85</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3601,7 +3604,11 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
       if (r.cat === "help" && age < 3 * DAY) { top.push(r); return; }
       if (r.cat === "intro") { intros.push(r); return; }
       if (r.rc >= 2 && age < 7 * DAY) { hot.push(r); return; }
-      var c = realOne ? "people" : r.cat;
+      /* v3.85 (19 Dec, Mike: post 4 was a Facebook reel in a "person" slot, and the Meme of the Day showed twice on a
+         computer): a link or reel with no picture rides in a spin slot; the Meme of the Day stays out of the feed on a
+         computer, where the right column already shows it, and is a regular meme on a phone */
+      if (r.cat === "motd") { if (window.matchMedia("(min-width:1024px)").matches) return; r.cat = "meme"; }
+      var c = r.cat === "link" ? "spin" : realOne ? "people" : r.cat;
       /* v3.70 (17 Dec, Mike's audit: 11-day-old posts and his own old posts were leading the people slots).
          Fresh comes first. The boosts only count for posts under 3 days old: a real member (never your own post),
          then a friend. People slots take a picture post before a text or link post. Anything over 7 days old goes last. */
