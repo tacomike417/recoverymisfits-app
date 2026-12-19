@@ -2134,6 +2134,21 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
 #cvoteBox:not([hidden]){display:flex;gap:8px;margin:6px 0 4px}
 #cvoteBox input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--cream);font:15px Arial,sans-serif}
 /* v3.80: three more ways to react, in a quiet row of their own; a count shows from 2 up */
+/* v3.90 one action row: heart, Funny, Hug on the left; Reshare, Facebook, Send on the right */
+html article.post .arow .acts{display:flex;gap:6px!important;flex-wrap:nowrap!important}
+html.t-classic article.post .acts>[data-react]{padding:0 11px!important;gap:5px!important}
+html.t-classic article.post .acts>[data-react]:not([data-react=proud]){font-size:13px!important}
+html.t-classic article.post .acts>[data-react].on:not([data-react=proud]){background:rgba(230,177,60,.2)!important;color:#f4f0e5!important}
+html article.post .acts>[data-react] i:empty{display:none}
+html article.post .acts>[data-react] i{font-style:normal;font-weight:700}
+@media (max-width:1023px){.arow .acts2 [data-reshare] .lb,.arow .acts2 [data-respin-post] .lb{display:none!important}.arow .acts2 button{padding:0 9px!important}}
+/* v3.90 the comments window matches the cream bubbles under the posts (Mike: "keep it all kind of uniform") */
+html #comments .c1 .bub{background:#fffdf7!important;border:0!important;color:#1b1a17!important}
+html #comments .c1 .bub *{color:#1b1a17}
+html #comments .c1 .bub a,html #comments .c1 .bub .at{color:#9c7428!important}
+html #comments .c1 .bub b .un{color:#1b1a17!important}
+html.t-classic #comments #cin{background:#fffdf7!important;color:#1b1a17!important;border:1.5px solid #cfc5ad!important}
+html.t-classic #comments #cin::placeholder{color:#6e675b}
 /* v3.89 who reacted: emoji + faces + names over the buttons */
 .rxfaces{display:flex;align-items:center;gap:8px;padding:8px 12px 0;min-height:0;color:var(--muted);font:600 13.5px "RM Inter",Inter,Arial,sans-serif}
 .rxfaces:empty{display:none}
@@ -2238,7 +2253,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.89</span>
+  <span class="ver" id="ver">v3.90</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3190,6 +3205,9 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
       (p.sample ? "" : rfSlot(p.id)) +
       '<div class="arow"><div class="acts">' +
         '<button type="button" data-react="proud" class="' + (r.proud ? "on" : "") + '" aria-label="Love this">' + ico("proud") + cntHTML(p.id, "h") + '</button>' +
+        /* v3.90 (19 Dec 2026, Mike: "everything underneath the picture in one line, like the heart, funny, hug ... then a
+           little space, and you get the respin, the Facebook, and the send"; Been there dropped, Hug covers it) */
+        (p.sample ? "" : rxBtn(p.id, "laugh", "\ud83d\ude02", "Funny", r) + rxBtn(p.id, "hug", "\ud83e\udec2", "Hug", r)) +
         "</div>" +
       /* THE SHARE ROW (v3.11, 13 Dec 2026, Mike picked mockup C, "C all day long"): labeled pills under the heart and
          comment. v3.12, Mike: "there's always 3 options underneath each post... if it's your own post, obviously it's
@@ -3200,13 +3218,12 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
          still only get Send. Facebook stays grayed out when the poster's profile isn't Public. */
       '<div class="acts2">' +
         (p.group_id && !gOpen(p.group_id) ? "" : isSpin
-          ? '<button type="button" data-respin-post aria-label="Respin this to my Spins"' + (!sv || sv.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + "Respin</button>"
-          : '<button type="button" data-reshare aria-label="Reshare this on the Porch"' + (p.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + "Reshare" + cntHTML(p.id, "r") + "</button>") +
+          ? '<button type="button" data-respin-post aria-label="Respin this to my Spins"' + (!sv || sv.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + '<span class="lb">Respin</span></button>'
+          : '<button type="button" data-reshare aria-label="Reshare this on the Porch"' + (p.user_id === me.uid ? " disabled" : "") + ">" + ico("reshare") + '<span class="lb">Reshare</span>' + cntHTML(p.id, "r") + "</button>") +
         ((!p.group_id || gOpen(p.group_id)) && !p.sample ? (isPub(p.user_id) && (!p.wall_of || isPub(p.wall_of))
           ? '<button type="button" data-fbshare aria-label="Share this on Facebook"><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>'
           : '<button type="button" disabled aria-label="This can\'t be shared to Facebook. The profile is Members only."><i class="fbf" aria-hidden="true">f</i><span class="lb">Facebook</span></button>') : "") +
         '<button type="button" data-send aria-label="Send this share to somebody">' + ico("send") + '<span class="lb">Send</span></button></div></div>' +
-      (p.sample ? "" : '<div class="rxrow">' + rxBtn(p.id, "laugh", "\ud83d\ude02", "Funny", r) + rxBtn(p.id, "hug", "\ud83e\udec2", "Hug", r) + rxBtn(p.id, "metoo", "\ud83d\ude4b", "Been there", r) + "</div>") +
       (isConf ? '<button type="button" class="conf-drop" data-confess>\ud83e\udd2b Drop your own confession. Nobody sees your name.</button>' : "") +
       '<div class="cm">' + commentsPreview(p.id, p.user_id) + "</div></article>";
   }
@@ -3276,7 +3293,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
   function commentsPreview(id, to) {
     if (to) cmTo[id] = to; else to = cmTo[id];
     var list = comments[id] || [], whom = to && people[to] ? " to " + name(to) : "";
-    var seat = '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + esc((list.length ? "Say something" : "Be the first to say something") + whom) + "\u2026</span></button>";
+    var seat = '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + esc(list.length ? "Say something\u2026" : "Be the first to say something\u2026") + "</span></button>";
     if (!list.length) return '<div class="cm-paper cm2 quiet">' + seat + "</div>";
     chWant(id, list.slice(-30));
     var top = list[list.length - 1], best = 0, i, n;

@@ -189,9 +189,9 @@ async function run(check: boolean) {
   for (const j of likeJobs) {
     if (!okPost(j.post)) { out.likes.push({ skipped: "hard", post: j.post.id }); continue; }
     /* v2.1 (19 Dec 2026, Mike: "I want the house to use new reactions too. Hell yeah"): mostly hearts, Funny on
-       the funny ones, Hug and Been there now and then */
+       the funny ones, Hug now and then (Been there was dropped 19 Dec) */
     const fv = verdict.get(j.post.id) || {}, roll = Math.random();
-    const kind = fv.funny ? (roll < 0.6 ? "laugh" : "proud") : roll < 0.62 ? "proud" : roll < 0.81 ? "hug" : "metoo";
+    const kind = fv.funny ? (roll < 0.6 ? "laugh" : "proud") : roll < 0.7 ? "proud" : "hug";
     if (check) { out.likes.push({ as: j.house.handle, post: j.post.id, kind }); continue; }
     const { error } = await admin.from("porch_reactions").insert({ post_id: j.post.id, user_id: j.house.user_id, kind });
     if (error) { out.likes.push({ error: error.message, post: j.post.id }); continue; }
