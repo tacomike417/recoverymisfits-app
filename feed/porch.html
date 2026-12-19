@@ -2152,6 +2152,16 @@ html #comments .c1 .bub a,html #comments .c1 .bub .at{color:#9c7428!important}
 html #comments .c1 .bub b .un{color:#1b1a17!important}
 html.t-classic #comments #cin{background:#fffdf7!important;color:#1b1a17!important;border:1.5px solid #cfc5ad!important}
 html.t-classic #comments #cin::placeholder{color:#6e675b}
+/* v3.94 backgrounds under the words, Facebook style */
+.cbgs{display:flex;gap:8px;padding:10px 12px 4px;overflow-x:auto;scrollbar-width:none}
+.cbgs[hidden]{display:none}
+.cbgs::-webkit-scrollbar{display:none}
+.cbgs button{flex:none;width:38px;height:38px;border-radius:10px;border:2px solid rgba(255,255,255,.18);cursor:pointer;font:600 15px "RM Hand",cursive;overflow:hidden;padding:0}
+.cbgs button[data-bg=off]{background:#2a2620;color:#f4f0e5;font:700 14px Arial,sans-serif}
+.cbgs button.on{border-color:#e6b13c;box-shadow:0 0 0 2px #e6b13c}
+.ccard #cbody.oncard{padding:56px 24px!important;text-align:center;border-radius:14px!important;margin:6px 10px 0!important;width:calc(100% - 20px)!important;caret-color:currentColor}
+.ccard #cbody.oncard.oc-type{text-align:left;-webkit-text-stroke:.7px currentColor;letter-spacing:.02em}
+#cbody.oncard::placeholder{color:inherit;opacity:.55}
 /* v3.89 who reacted: emoji + faces + names over the buttons */
 .rxfaces{display:flex;align-items:center;gap:8px;padding:8px 12px 0;min-height:0;color:var(--muted);font:600 13.5px "RM Inter",Inter,Arial,sans-serif}
 .rxfaces:empty{display:none}
@@ -2256,7 +2266,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.93</span>
+  <span class="ver" id="ver">v3.94</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2506,6 +2516,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       <div class="cwho"><span id="cav"></span><div><b id="cname"></b><small>Everyone on the Porch will see this</small></div><span class="tag" id="cpill" hidden></span></div>
       <textarea id="cbody" maxlength="2000" placeholder="What's on your mind?"></textarea>
       <div class="atbar" id="atc"></div>
+      <!-- v3.94 (19 Dec 2026, Mike: "It just needs to work like how Facebook works. Just make it simple"): the
+           backgrounds sit right under the words. Tap one and the box you are typing in IS the card. -->
+      <div class="cbgs" id="cbgs"></div>
       <div class="count" id="ccount"></div>
       <!-- v3.80: any member can turn a share into a tap-to-vote (two short sides) -->
       <label class="cvote"><input type="checkbox" id="cvoteOn"> Make it a vote <small>people tap a side</small></label>
@@ -4169,7 +4182,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      Post a Saying = the short handwritten card; Share a Photo = photos. */
   var MODE = {
     say:  { title: "SAY SOMETHING", holder: "What's on your mind? Say as much as you want." },
-    sign: { title: "MAKE A CARD",   holder: "Short and loud. What do you want the Porch to see?" },
+    sign: { title: "SAY SOMETHING", holder: "Short and loud. Type right here." },
     snap: { title: "SHARE PHOTOS",      holder: "Say something about it (optional)" }
   };
   var HOLDER = { experience: "What happened, and what did you learn?", strength: "What's keeping you going?", hope: "What's getting better?", question: "Ask the Porch anything." };
@@ -4178,6 +4191,14 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   (function () {
     var one = function (i) { var c = CARDS[i]; return '<button type="button" data-style="' + i + '" style="background:' + c.bg + ";color:" + c.ink + (c.font ? ";font:" + CARD_FONT[c.font].replace("{s}", 20) : "") + '" aria-label="Card ' + (i + 1) + '">Aa</button>'; };
     /* v3.91: 8 cards in 3 short rows (Mike picked them 19 Dec 2026) */
+    var flat = []; CARD_PICK.forEach(function (r) { flat = flat.concat(r[1]); });
+    $("cbgs").innerHTML = '<button type="button" data-bg="off" aria-label="No background">Aa</button>' + flat.map(function (i) { return one(i).replace("data-style=", "data-bg="); }).join("");
+    $("cbgs").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-bg]"); if (!b) return;
+      if (b.dataset.bg === "off") mode = "say";
+      else { if ($("cbody").value.trim().length > SIGN_MAX) return toast("Backgrounds are for short ones: " + SIGN_MAX + " letters or less."); mode = "sign"; style = +b.dataset.bg; }
+      paintCompose(); $("cbody").focus();
+    });
     $("styles").innerHTML = CARD_PICK.map(function (r) { return '<p class="srow-t">' + r[0] + '</p><div class="srow">' + r[1].map(one).join("") + "</div>"; }).join("");
   })();
   document.querySelectorAll("[data-ico]").forEach(function (el) { el.innerHTML = ico(el.dataset.ico); });
@@ -4193,7 +4214,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       var d = null; try { d = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (e) {}
       if (d && d.mode && !m) m = d.mode;
       mode = m || "say";
-      need = (d && d.need) || "talk"; style = d && d.style != null ? d.style : Math.floor(Math.random() * 10);
+      need = (d && d.need) || "talk"; style = d && d.style != null ? d.style : 22;
       $("cbody").value = (d && d.body) || ""; photos = []; collage = null; decoOf = {}; wantCollage = true; adding = false; filt = "none"; filtCache = {}; cfFor = "";
       if (d && d.body) toast("Your draft is back.");
     }
@@ -4210,7 +4231,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     $("cstart").classList.toggle("busy", adding); $("cstarthint").textContent = adding ? "Getting your picture ready…" : "You'll see it before anybody else does.";
     if (!sending) { $("csend").textContent = editingPost ? "Save" : "Share"; $("csendk").textContent = $("csend").textContent; }
     $("cbody").maxLength = mode === "sign" ? SIGN_MAX : 2000;
-    $("cbody").style.minHeight = mode === "say" ? "150px" : mode === "sign" ? "70px" : "54px";
+    $("cbody").style.minHeight = mode === "say" ? "150px" : mode === "sign" ? "250px" : "54px";
     document.querySelectorAll("#needs [data-need]").forEach(function (b) { b.classList.toggle("on", b.dataset.need === need); });
     document.querySelectorAll("#styles [data-style]").forEach(function (b) { b.classList.toggle("on", +b.dataset.style === style); });
     $("cbody").placeholder = (mode === "say" && HOLDER[need]) || M.holder;
@@ -4229,8 +4250,19 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     /* the post they are building: the tag pill, the card (when it is one), the group button */
     var pill = $("cpill"), showNeed = NEED[need] && need !== "talk";
     pill.hidden = !showNeed; pill.className = "tag " + need; pill.textContent = showNeed ? NEED[need] : "";
-    $("clive").hidden = mode !== "sign";
-    $("clive").innerHTML = mode === "sign" ? handHTML(t || "Your words go on the card.", style) : "";
+    $("clive").hidden = true; $("clive").innerHTML = "";
+    /* v3.94: the typing box IS the card */
+    var cb = $("cbody"), bgs = $("cbgs"), onCard = mode === "sign", cc = CARDS[style % CARDS.length];
+    bgs.hidden = mode === "snap" || !!photos.length || (!!editingPost && !onCard);
+    bgs.querySelectorAll("[data-bg]").forEach(function (b) { b.classList.toggle("on", onCard ? +b.dataset.bg === style : b.dataset.bg === "off"); b.hidden = b.dataset.bg === "off" && !!editingPost; });
+    cb.classList.toggle("oncard", onCard); cb.classList.toggle("oc-type", onCard && cc.font === "type");
+    ["background", "color", "font", "text-shadow"].forEach(function (p) { cb.style.removeProperty(p); });
+    if (onCard) {
+      var hs = handSize(t || "x");
+      cb.style.setProperty("background", cc.bg, "important"); cb.style.setProperty("color", cc.ink, "important");
+      cb.style.setProperty("font", cc.font ? CARD_FONT[cc.font].replace("{s}", Math.round(hs * (cc.font === "block" ? 0.92 : 1))) : '600 ' + hs + 'px/1.15 "RM Hand",cursive', "important");
+      var ts = /text-shadow:([^;]+)/.exec(cc.fx || ""); if (ts) cb.style.setProperty("text-shadow", ts[1]);
+    }
     var tg = !composeGroup && tagGroup && tagG[tagGroup];
     $("cgt").innerHTML = tg ? '<span class="gtag">' + gtagInner(tg) + "</span>" : "";
     $("chint").textContent = "Tap a card.";
@@ -4277,7 +4309,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     set("stickers", !ed && fun && mode !== "sign" && photos.length > 0, false, sc > 0, sc);      /* only once there's a picture: room for Share */
     set("filters", !ed && mode !== "sign" && photos.length > 0, false, filtOn());
     set("collage", !ed && fun && !!collage, false, true);      /* "Look": only while it IS a collage; the switch under the picture turns one on */
-    set("card", !photos.length && (!ed || mode === "sign"), false, mode === "sign");
+    set("card", false, false, false);      /* v3.94: the backgrounds are under the words now */
     set("tags", true, false, tags > 0, tags);
   }
   /* one sheet for whatever the button is about */
