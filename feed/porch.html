@@ -2084,6 +2084,26 @@ html.kb .ch-bar{padding-bottom:8px}
 .tk-faces .av:first-child{margin-left:0}
 .tk-h b{flex:1;min-width:0;color:var(--gold2);font:700 13px Arial,sans-serif;letter-spacing:.04em}
 .tk-h em{flex:none;font:600 13px Arial,sans-serif;font-style:normal;color:var(--muted)}
+/* v3.86 comments: A + C from the mockup (cream bubbles, gold label, a big Top comment bubble). Every theme. */
+html article.post .cm-paper.cm2{background:transparent!important;border:0!important;padding:10px 12px 12px!important;color:#1b1a17}
+html article.post .cm2 .tk-h{margin:0 0 6px}
+html article.post .cm2 .tk-h b{color:#e6b13c!important;font:800 13.5px "RM Inter",Inter,Arial,sans-serif!important;letter-spacing:.02em}
+html article.post .cm2 .tk-h em{color:#e6b13c!important;font:700 13.5px "RM Inter",Inter,Arial,sans-serif!important}
+html article.post .cm2 .cmp{gap:9px;padding:4px 0}
+html article.post .cm2 .cmp .av{width:32px;height:32px;font-size:12px}
+html article.post .cm2 .cmp-b{background:#fffdf7!important;border:0!important;border-radius:16px;padding:8px 12px!important;color:#1b1a17!important;font:15.5px/1.35 "RM Inter",Inter,Arial,sans-serif!important}
+html article.post .cm2 .cmp-b b,html article.post .cm2 .cmp-b .un{color:#1b1a17!important}
+html article.post .cm2 .cmp-b span{color:#1b1a17!important}
+html article.post .cm2 .cmp-b a,html article.post .cm2 .cmp-b .at{color:#9c7428!important}
+html article.post .cm2 .cmtop{padding:2px 0 8px}
+html article.post .cm2 .cmtop .av{width:38px;height:38px;font-size:14px}
+html article.post .cm2 .cmtop .cmp-b{position:relative;border-radius:18px;padding:10px 14px 12px!important;font-size:17.5px!important;font-weight:600}
+html article.post .cm2 .cmtop .cmp-b span{-webkit-line-clamp:4}
+html article.post .cm2 .cmtop .cmp-b:before{content:"";position:absolute;left:-6px;top:14px;width:14px;height:14px;background:#fffdf7;transform:rotate(45deg)}
+html article.post .cm2 .cmtop .cmp-b b{display:flex;align-items:center;gap:8px;font-size:14.5px;margin-bottom:2px}
+html article.post .cm2 .tbadge{margin-left:auto;padding:3px 9px;border-radius:10px;background:#f3e2b8;color:#6b4e12;font:800 11.5px "RM Inter",Inter,Arial,sans-serif;font-style:normal;white-space:nowrap}
+html article.post .cm2 .cm-say{background:none!important;border:0!important;margin-top:6px}
+html article.post .cm2 .cm-say span:last-child{background:#fffdf7!important;border:1.5px solid #cfc5ad!important;color:#6e675b!important;font:15px "RM Inter",Inter,Arial,sans-serif!important}
 .post .cmp{padding:0 0 10px}
 .post .cmp .av{width:30px;height:30px}
 .post .cmp-b{flex:0 1 auto;border:0;background:var(--field);color:var(--cream);font-size:15px}
@@ -2208,7 +2228,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.85</span>
+  <span class="ver" id="ver">v3.86</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3221,22 +3241,44 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     var l = comments[id] || []; if (l.length < 4) return false;
     return Date.now() - new Date(l[l.length - 1].created_at).getTime() < 24 * 3600000;
   }
+  /* v3.86 (19 Dec 2026, Mike picked A + C off the comments mockup: "the comment section is kind of like the call to ...
+     the little brain hook ... it blends in with everything else"). Under every share: a gold "What people are saying"
+     line with See all, then the TOP comment (the most loved one; the newest when none is loved) in a big cream speech
+     bubble, then the newest other comment in a regular cream bubble, then the seat. Loves on comments load a screenful
+     at a time; the "Top comment" tag only shows once a comment has 2 or more. */
+  var chQ = [], chPosts = {}, chT = null;
+  function chWant(id, list) {
+    var need = list.filter(function (c) { return cHearts[c.id] === undefined && !isSample(c.id) && /^[0-9a-f-]{36}$/.test(c.id); });
+    if (!need.length) return;
+    need.forEach(function (c) { cHearts[c.id] = null; chQ.push(c); });
+    chPosts[id] = 1; clearTimeout(chT); chT = setTimeout(chLoad, 120);
+  }
+  async function chLoad() {
+    var batch = chQ.splice(0, 80), posts = chPosts; chPosts = {};
+    batch.forEach(function (c) { delete cHearts[c.id]; });
+    await loadCHearts(batch);
+    batch.forEach(function (c) { if (!cHearts[c.id]) cHearts[c.id] = {}; });
+    Object.keys(posts).forEach(refreshComments);
+    if (chQ.length) chT = setTimeout(chLoad, 120);
+  }
+  function chN(c) { var h = cHearts[c.id]; return h ? Object.keys(h).length : 0; }
   function commentsPreview(id, to) {
     if (to) cmTo[id] = to; else to = cmTo[id];
     var list = comments[id] || [], whom = to && people[to] ? " to " + name(to) : "";
     var seat = '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + esc((list.length ? "Say something" : "Be the first to say something") + whom) + "\u2026</span></button>";
-    if (!list.length) return '<div class="cm-paper quiet">' + seat + "</div>";
-    var who = [], seen = {}, i;
-    for (i = list.length - 1; i >= 0; i--) if (!seen[list[i].user_id]) { seen[list[i].user_id] = 1; who.push(list[i].user_id); }
-    var c = list[list.length - 1];
-    var head = list.length < 2 ? "" : '<button type="button" class="tk-h" data-comments><span class="tk-faces">' + who.slice(0, 3).map(function (u) { return avatar(people[u]); }).join("") + "</span><b>" +
-      (who.length >= 2 ? who.length + " people talking" : list.length + " comments") + "</b><em>See all \u203a</em></button>";
-    var prev = list.length > 1 ? list[list.length - 2] : null;
-    function bub(c) { return '<div class="cmp" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span></div></div>"; }
-    /* v3.77 (Mike said ok to "arguments in the preview"): when the last two comments are two different people, both show */
-    return '<div class="cm-paper">' + head + (prev && prev.user_id !== c.user_id ? bub(prev) : "") +
-      '<div class="cmp" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span></div></div>" +
-      seat + "</div>";
+    if (!list.length) return '<div class="cm-paper cm2 quiet">' + seat + "</div>";
+    chWant(id, list.slice(-30));
+    var top = list[list.length - 1], best = 0, i, n;
+    for (i = list.length - 1; i >= 0; i--) { n = chN(list[i]); if (n > best) { best = n; top = list[i]; } }
+    var other = null;
+    for (i = list.length - 1; i >= 0; i--) if (list[i] !== top) { other = list[i]; break; }
+    function bub(c, big) {
+      return '<div class="cmp' + (big ? " cmtop" : "") + '" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) +
+        '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button>" +
+        (big && best >= 2 ? '<i class="tbadge">Top comment \u00b7 \u2665 ' + best + "</i>" : "") + "</b><span>" + linkify(c.body) + "</span></div></div>";
+    }
+    var head = '<button type="button" class="tk-h" data-comments><b>What people are saying</b>' + (list.length >= 2 ? "<em>See all " + list.length + " \u203a</em>" : "") + "</button>";
+    return '<div class="cm-paper cm2">' + head + bub(top, true) + (other ? bub(other, false) : "") + seat + "</div>";
   }
   function refreshComments(id) {
     var el = document.querySelector("#p-" + id + " .cm"); if (el) el.innerHTML = commentsPreview(id);
