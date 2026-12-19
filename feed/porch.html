@@ -2295,7 +2295,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.99</span>
+  <span class="ver" id="ver">v4.00</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3784,18 +3784,26 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
          Fresh comes first. The boosts only count for posts under 3 days old: a real member (never your own post),
          then a friend. People slots take a picture post before a text or link post. Anything over 7 days old goes last. */
       var fresh = age < 3 * DAY, fr = !!friends[r.user_id] && fresh, pic1 = r.ph !== false;
+      /* v4.00 (19 Dec, Mike: "that chill and sober thing that I posted is like long gone"): your own share from the last
+         day stays near the top for you (it was a text card, so it sank under every house picture post) */
       if (age > 7 * DAY) r.tier = 9;
+      else if (c === "people" && r.user_id === me.uid && age < DAY) r.tier = 1;
       else if (c === "people") r.tier = realOne && fresh && r.user_id !== me.uid ? (fr ? 0 : 1) : pic1 ? (fr ? 2 : 3) : 4;
       else r.tier = fr ? 0 : 1;
       (pools[c] || pools.people).push(r);
     });
+    /* v4.00 (19 Dec, Mike: "I keep seeing the same pictures over and over and over again"): the order used to come
+       out the same on every refresh. Now each refresh shuffles inside each tier (newer still leans first), and what
+       was on your first screen last time drops back this time. */
+    var lastTop = {}; try { (JSON.parse(localStorage.getItem("rm_porch_lasttop") || "[]")).forEach(function (x) { lastTop[x] = 1; }); } catch (e) {}
+    Object.keys(pools).forEach(function (c) { pools[c].forEach(function (r, i) { r.rk = i * (0.4 + Math.random() * 1.2) + (lastTop[r.id] ? 60 : 0); }); });
     var picks = {}, out = [];
     function pick(c, used) {
       var pool = pools[c], best = -1, bk = null, pass, i, r, k;
       for (pass = 0; pass < 2 && best < 0; pass++) {
         for (i = 0; i < pool.length; i++) {
           r = pool[i]; if (!pass && used[r.user_id]) continue;
-          k = r.tier * 1e6 + (picks[r.user_id] || 0) * 1e3 + Math.min(i, 999);
+          k = r.tier * 1e6 + (picks[r.user_id] || 0) * 1e3 + Math.min(r.rk, 999);
           if (bk === null || k < bk) { bk = k; best = i; }
         }
       }
@@ -3831,6 +3839,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       for (var q = 0; q < all.length; q++) { if (!all[q].book && ++seen === 3) { at = q + 1; break; } }
       all.splice(at, 0, bk);
     }
+    try { localStorage.setItem("rm_porch_lasttop", JSON.stringify(all.filter(function (x) { return x.id && x.user_id !== me.uid; }).slice(0, 12).map(function (x) { return x.id; }))); } catch (e) {}
     return all;
   }
   /* v3.68 (Mike: "shrink those hi im new memes to about half the size and make sure they scroll sideways"):
