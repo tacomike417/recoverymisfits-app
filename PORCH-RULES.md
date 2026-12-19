@@ -67,3 +67,9 @@ Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. S
 - Your own post from the last day stays near the top of your own feed.
 - Computer: Home button + logo refresh the feed; the share box is first; book ad after the 3rd post; spins are story cards.
 - Book ad shows its description on the phone.
+- LOCKED IN 19 Dec 2026 (Mike: "whatever you just did, lock it in. This is the way"), v4.03:
+  - The top of the feed changes on every refresh: no book ad, hello row or fixed Certified Misfit at the top.
+  - Book ad after the 3rd post (phone and computer); new-member hello row somewhere between post 6 and 9.
+  - Each refresh shuffles within tiers; last load's first screen drops back.
+- Tape Traders reshares a tape to the Porch 3 times a day (10am, 2pm, 7pm New York).
+- AA crew words-only Porch posts are cards, random across all 8 styles (porch_131 trigger porch_aa_card).
