@@ -750,6 +750,20 @@ html.fullon #main{visibility:hidden}
    new people, etc on there"). The Spins row and the new folks strip stay on the other tabs. */
 .on-groups #spinrail,.on-groups #newrail{display:none!important}
 .ft-home,.dbox,.spc-row{display:none}
+/* v4.04: a group reshare on the Porch, mockup C1 "Porch gold" */
+article.post.gshare{background:#1b1915!important;border:1.5px solid #e6b13c!important;border-radius:18px!important;overflow:hidden;padding:0}
+.gshare .gs-hd{padding:11px 12px 4px;color:#e6b13c;font:800 11.5px Arial,sans-serif;letter-spacing:.08em}
+.gshare .gs-gn{display:flex;align-items:center;gap:10px;width:100%;padding:4px 12px 10px;border:0;background:none;color:#f4f0e5;text-align:left;cursor:pointer}
+.gshare .gs-badge{flex:none;width:46px;height:46px;border-radius:12px;background:#e6b13c;color:#141311;display:grid;place-items:center;font:900 18px Arial,sans-serif}
+.gshare .gs-tx{min-width:0;flex:1}.gshare .gs-tx b{display:block;font:900 18px Arial,sans-serif}
+.gshare .gs-tx small{display:block;color:#c9bfae;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gshare .gs-faces{display:flex;flex:none;margin-left:auto}.gshare .gs-faces .av{width:26px;height:26px;font-size:10px;margin-left:-9px;box-shadow:0 0 0 2px #1b1915}
+.gshare .gs-words{padding:0 12px 10px;color:#f4f0e5;font-size:15px;line-height:1.4}
+.gshare .gs-med{display:block;width:100%;padding:0;border:0;background:#0d0c0a;cursor:pointer}
+.gshare .gs-pic{width:100%;display:block;max-height:min(70vh,640px);object-fit:contain}
+.gshare .gs-sub{padding:10px 12px 8px;color:#c9bfae;font:600 13.5px Inter,Arial,sans-serif}
+.gshare .gs-go{display:block;width:calc(100% - 24px);margin:0 12px 12px;border:0;border-radius:999px;padding:13px;background:#e6b13c;color:#141311;font:900 14.5px Arial,sans-serif;cursor:pointer}
+
 /* ===== THE DAILY STACK ON THE PORCH (v264, Mike). Only the owner ever sees it. feed/daily-stack.js draws it. ===== */
 .on-groups #dstack{display:none!important}
 #dstack[hidden]{display:none}
@@ -2295,7 +2309,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.03</span>
+  <span class="ver" id="ver">v4.04</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3202,14 +3216,52 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (origAsk[id]) return; origAsk[id] = 1;
     setTimeout(async function () {
       try {
-        var r = await rest("porch_posts?id=eq." + id + "&select=id,user_id,need,body,photo_paths,card_style,created_at");
+        var r = await rest("porch_posts?id=eq." + id + "&select=id,user_id,need,body,photo_paths,card_style,created_at,group_id");
         origs[id] = r[0] || false;
         if (r[0]) await loadPeople([r[0].user_id]);
+        if (r[0] && r[0].group_id) await gshareLoad(r[0].group_id);
       } catch (e) { delete origAsk[id]; return; }
+      if (origs[id] && origs[id].group_id && gshare[origs[id].group_id]) {
+        Object.keys(posts).forEach(function (pid) {
+          if (posts[pid].reshare_of !== id) return;
+          document.querySelectorAll('article.post[data-post="' + pid + '"]').forEach(function (el) { el.outerHTML = postHTML(posts[pid]); });
+        });
+      }
       document.querySelectorAll('.rs-card[data-rs="' + id + '"]').forEach(function (el) { el.outerHTML = origHTML(id); });
     }, 0);
   }
+  /* A GROUP RESHARE (v4.04, 19 Dec 2026, Mike picked mockup C1 "Porch gold"): a share that came out of a group shows on the
+     Porch as a "group you might like" card: the group's badge, name and a few faces, the share itself, a line about how
+     much more is inside, and a gold Join button (Open group once you're in). Tap the picture to open the group. */
+  var gshare = {};
+  async function gshareLoad(gid) {
+    if (gshare[gid]) return;
+    try {
+      var g = (await rest("porch_groups?id=eq." + gid + "&select=*"))[0]; if (!g) return;
+      var mem = []; try { mem = await rest("porch_group_members?group_id=eq." + gid + "&select=user_id&limit=3"); } catch (e) {}
+      var n = 0; try { n = (await rest("porch_posts?group_id=eq." + gid + "&reshare_of=is.null&hidden_at=is.null&select=id&limit=999")).length; } catch (e) {}
+      var faces = mem.map(function (m) { return m.user_id; }); if (faces.length) await loadPeople(faces);
+      gshare[gid] = { g: g, faces: faces, n: n };
+    } catch (e) {}
+  }
+  function gshareHTML(p) {
+    var o = origs[p.reshare_of], x = gshare[o.group_id], g = x.g;
+    var ph = o.photo_paths || [], tx = o.body || "", med = "";
+    if (ph.length) med = '<img class="gs-pic" src="' + (/^\/assets\//.test(ph[0]) ? ph[0] : pic(ph[0])) + '" alt="" loading="lazy">';
+    else if (o.card_style != null && fitsCard(tx)) { med = handHTML(tx, o.card_style); tx = ""; }
+    if (tx.length > 280) tx = tx.slice(0, 277).replace(/\s+\S*$/, "") + "…";
+    var badge = g.avatar_path ? gTile(g, 46) : '<span class="gs-badge">' + esc(String(g.name || "?").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase()) + "</span>";
+    var more = x.n > 2 ? (x.n - 1) + " more where that came from." : "There's more where that came from.";
+    var btn = myGroups[g.id] ? '<button type="button" class="gs-go" data-g="' + g.id + '">Open ' + esc(g.name) + "</button>" : '<button type="button" class="gs-go" data-gjoin="' + g.id + '">' + (g.kind === "ask" ? "Ask to join" : "Join group") + "</button>";
+    return '<article class="post gshare" id="p-' + p.id + '" data-post="' + p.id + '"><div class="gs-hd">A GROUP YOU MIGHT LIKE</div>' +
+      '<button type="button" class="gs-gn" data-g="' + g.id + '">' + badge + '<span class="gs-tx"><b>' + esc(g.name) + "</b><small>" + esc(g.about || "A group on the Porch") + '</small></span><span class="gs-faces">' +
+      x.faces.map(function (u) { return avatar(people[u]); }).join("") + "</span></button>" +
+      (tx ? '<div class="gs-words">' + esc(tx) + "</div>" : "") +
+      (med ? '<button type="button" class="gs-med" data-g="' + g.id + '">' + med + "</button>" : "") +
+      '<div class="gs-sub">This one came from inside the group. ' + esc(more) + "</div>" + btn + "</article>";
+  }
   function postHTML(p) {
+    if (p.reshare_of && origs[p.reshare_of] && origs[p.reshare_of].group_id && gshare[origs[p.reshare_of].group_id]) return gshareHTML(p);
     var media = "", text = p.body || "", photos = p.photo_paths || [];
     /* A FACEBOOK REEL POST (v3.05, 13 Dec 2026). The raw Facebook link comes out of the words. The bar under the
        player already opens the reel on Facebook, so there is no second link (v3.04 had an F pill by the name;
