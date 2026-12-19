@@ -132,7 +132,7 @@ async function run(check: boolean) {
 
   /* what the house has already done on them */
   const [{ data: rx }, { data: cm }] = await Promise.all([
-    admin.from("porch_reactions").select("post_id, user_id").in("post_id", ids).eq("kind", "proud"),
+    admin.from("porch_reactions").select("post_id, user_id").in("post_id", ids),
     admin.from("porch_comments").select("post_id, user_id").in("post_id", ids),
   ]);
   const liked = new Map<string, Set<string>>(), said = new Map<string, Set<string>>();
@@ -188,11 +188,15 @@ async function run(check: boolean) {
   const out: any = { hour, likes: [], comments: [], claude: aiOk ? "ok" : (ai && ai.error) || "no key" };
   for (const j of likeJobs) {
     if (!okPost(j.post)) { out.likes.push({ skipped: "hard", post: j.post.id }); continue; }
-    if (check) { out.likes.push({ as: j.house.handle, post: j.post.id }); continue; }
-    const { error } = await admin.from("porch_reactions").insert({ post_id: j.post.id, user_id: j.house.user_id, kind: "proud" });
+    /* v2.1 (19 Dec 2026, Mike: "I want the house to use new reactions too. Hell yeah"): mostly hearts, Funny on
+       the funny ones, Hug and Been there now and then */
+    const fv = verdict.get(j.post.id) || {}, roll = Math.random();
+    const kind = fv.funny ? (roll < 0.6 ? "laugh" : "proud") : roll < 0.62 ? "proud" : roll < 0.81 ? "hug" : "metoo";
+    if (check) { out.likes.push({ as: j.house.handle, post: j.post.id, kind }); continue; }
+    const { error } = await admin.from("porch_reactions").insert({ post_id: j.post.id, user_id: j.house.user_id, kind });
     if (error) { out.likes.push({ error: error.message, post: j.post.id }); continue; }
     await admin.from("porch_house_buzz_log").insert({ handle: j.house.handle, post_id: j.post.id, kind: "like" });
-    out.likes.push({ as: j.house.handle, post: j.post.id });
+    out.likes.push({ as: j.house.handle, post: j.post.id, kind });
   }
   for (const j of commentJobs) {
     if (!aiOk || !okPost(j.post)) { out.comments.push({ skipped: aiOk ? "hard" : "no Claude, likes only", post: j.post.id }); continue; }

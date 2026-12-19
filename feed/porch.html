@@ -2134,6 +2134,16 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
 #cvoteBox:not([hidden]){display:flex;gap:8px;margin:6px 0 4px}
 #cvoteBox input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--cream);font:15px Arial,sans-serif}
 /* v3.80: three more ways to react, in a quiet row of their own; a count shows from 2 up */
+/* v3.89 who reacted: emoji + faces + names over the buttons */
+.rxfaces{display:flex;align-items:center;gap:8px;padding:8px 12px 0;min-height:0;color:var(--muted);font:600 13.5px "RM Inter",Inter,Arial,sans-serif}
+.rxfaces:empty{display:none}
+.rxfaces .rf-em{display:flex;flex:none}
+.rxfaces .rf-em span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:-6px;border-radius:50%;background:#26221b;box-shadow:0 0 0 2px var(--card,#171511);font-size:12.5px}
+.rxfaces .rf-em span:first-child{margin-left:0}
+.rxfaces .rf-av{display:flex;flex:none}
+.rxfaces .rf-av .av{width:24px;height:24px;font-size:10px;margin-left:-7px;box-shadow:0 0 0 2px var(--card,#171511)}
+.rxfaces .rf-av .av:first-child{margin-left:0}
+.rxfaces b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#d8cfbd}
 .rxrow{display:flex;gap:6px;padding:0 10px 8px}
 .rxrow button{display:flex;align-items:center;gap:5px;min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:600 13px Arial,sans-serif;cursor:pointer}
 .rxrow button.on{border-color:var(--gold2);background:var(--onbg);color:var(--cream)}
@@ -2228,7 +2238,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.88</span>
+  <span class="ver" id="ver">v3.89</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3177,6 +3187,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
       gtagHTML(p.tag_group_id) +
       (p.reshare_of ? origHTML(p.reshare_of) : "") +
       (!photos.length && p.link_preview && p.link_preview.url ? linkCardHTML(p.link_preview) : "") +
+      (p.sample ? "" : rfSlot(p.id)) +
       '<div class="arow"><div class="acts">' +
         '<button type="button" data-react="proud" class="' + (r.proud ? "on" : "") + '" aria-label="Love this">' + ico("proud") + cntHTML(p.id, "h") + '</button>' +
         "</div>" +
@@ -3433,6 +3444,45 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
       window.addEventListener("pagehide", vwFlush);
     }
   } catch (e) {}
+  /* WHO REACTED (v3.89, 19 Dec 2026, Mike: "that Facebook thing where you put the little profile pictures on there
+     that shows who's liked and reacted ... so it looks like activity"). Over the buttons: the reaction faces used,
+     up to 3 overlapping profile pictures (newest first) and the names: "Kev", "Kev and Sandy", "Kev, Sandy and Leon",
+     "Kev, Sandy and 12 others". Numbers only from 2 up. Loaded a screenful at a time. */
+  var rf = {}, rfQ = [], rfT = null, RFE = { proud: "\u2764\ufe0f", laugh: "\ud83d\ude02", hug: "\ud83e\udec2", metoo: "\ud83d\ude4b" };
+  function rfSlot(id) {
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(id))) return "";
+    if (rf[id] === undefined) { rf[id] = null; rfQ.push(id); clearTimeout(rfT); rfT = setTimeout(rfLoad, 80); }
+    return '<div class="rxfaces" data-rf="' + esc(id) + '">' + rfInner(id) + "</div>";
+  }
+  function rfInner(id) {
+    var x = rf[id]; if (!x || !x.who.length) return "";
+    var who = x.who, n = who.length, nm = who.slice(0, 3).map(function (u) { return esc(u === me.uid ? "You" : name(u)); }), txt;
+    if (n === 1) txt = nm[0]; else if (n === 2) txt = nm[0] + " and " + nm[1]; else if (n === 3) txt = nm[0] + ", " + nm[1] + " and " + nm[2];
+    else txt = nm[0] + ", " + nm[1] + " and " + (n - 2) + " others";
+    var em = ["proud", "laugh", "hug", "metoo"].filter(function (k) { return x.kinds[k]; }).map(function (k) { return "<span>" + RFE[k] + "</span>"; }).join("");
+    return '<span class="rf-em">' + em + '</span><span class="rf-av">' + who.slice(0, 3).map(function (u) { return avatar(u === me.uid && me.member ? me.member : people[u]); }).join("") + "</span><b>" + txt + "</b>";
+  }
+  function rfFill(id) { document.querySelectorAll('[data-rf="' + id + '"]').forEach(function (el) { el.innerHTML = rfInner(id); }); }
+  async function rfLoad() {
+    var ids = rfQ.splice(0, 60); if (!ids.length) return;
+    try {
+      var rows = await rest("porch_reactions?post_id=in.(" + ids.join(",") + ")&select=post_id,user_id,kind,created_at&order=created_at.desc&limit=4000");
+      ids.forEach(function (id) { rf[id] = { who: [], kinds: {} }; });
+      rows.forEach(function (r) { var x = rf[r.post_id]; if (!x) return; x.kinds[r.kind] = 1; if (x.who.indexOf(r.user_id) < 0) x.who.push(r.user_id); });
+      var need = []; ids.forEach(function (id) { rf[id].who.slice(0, 3).forEach(function (u) { need.push(u); }); });
+      try { await loadPeople(need); } catch (e) {}
+      ids.forEach(rfFill);
+    } catch (e) { ids.forEach(function (id) { delete rf[id]; }); }
+    if (rfQ.length) rfT = setTimeout(rfLoad, 80);
+  }
+  function rfMine(id, kind, on) {
+    var x = rf[id]; if (!x) return;
+    var mk = mine[id] || {}, any = ["proud", "laugh", "hug", "metoo"].some(function (k) { return mk[k]; });
+    var i = x.who.indexOf(me.uid);
+    if (any && i < 0) x.who.unshift(me.uid); else if (!any && i >= 0) x.who.splice(i, 1);
+    if (on) x.kinds[kind] = 1;
+    rfFill(id);
+  }
   var cnt = {}, cntQ = [], cntT = null;
   function cntHTML(id, k) {
     var ok = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(id)), c = cnt[id];
@@ -4567,6 +4617,7 @@ html article.post.conf,html.t-classic article.post.conf{background:#0a0a0a!impor
     mine[id][kind] = on; btn.classList.toggle("on", on);
     if (kind === "proud" && cnt[id]) { cnt[id].h = Math.max(0, cnt[id].h + (on ? 1 : -1)); cntFill(id); }
     if (kind !== "proud" && rxc[id]) { rxc[id][kind] = Math.max(0, (rxc[id][kind] || 0) + (on ? 1 : -1)); rxFill(id); }
+    rfMine(id, kind, on);
     if (isSample(id)) return;
     try {
       if (on) await rest("porch_reactions", { method: "POST", body: { post_id: id, user_id: me.uid, kind: kind } });
