@@ -1,0 +1,7 @@
+-- porch_125_vote_fix_pictures_first.sql  (RECORD ONLY - already applied live 18 Dec 2026, evening)
+-- Mike: "There's a lot of questions and not a lot of pictures ... And the voting thing doesn't work."
+--   porch_vote: the save failed on every tap (the result column post_id clashed with the table's post_id in
+--     ON CONFLICT). Now uses the primary key by name. Tested as a member inside a rolled-back transaction.
+--   porch_feed_plan: vote shares, Confession Box shares and Certified Misfit shares with no picture now ride in
+--     the one text ("note") slot of each round instead of the people slots, so the top of the feed leads with pictures.
+-- The exact SQL is in the Supabase migration "porch_125_vote_fix_pictures_first".
