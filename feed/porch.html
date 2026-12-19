@@ -749,6 +749,7 @@ html.fullon #main{visibility:hidden}
 /* THE GROUPS TAB IS JUST GROUPS (4 Oct 2026, Mike: "clean when you click groups ... not show welcome
    new people, etc on there"). The Spins row and the new folks strip stay on the other tabs. */
 .on-groups #spinrail,.on-groups #newrail{display:none!important}
+.ft-home,.dbox,.spc-row{display:none}
 /* ===== THE DAILY STACK ON THE PORCH (v264, Mike). Only the owner ever sees it. feed/daily-stack.js draws it. ===== */
 .on-groups #dstack{display:none!important}
 #dstack[hidden]{display:none}
@@ -1952,6 +1953,38 @@ html.kb .ch-bar{padding-bottom:8px}
   #dleft #dstack .dsoffer,#dleft #dstack .dsstrip{margin:0}
   /* ---- the feed, wider ---- */
   .joinbar,#lookbar{margin-left:0!important;margin-right:0!important}
+  /* v3.97 (19 Dec 2026, Mike approved the mockup: "just mimic what Facebook has"): a Home button, the "What's on
+     your mind?" box first in the feed, and Spins as Facebook-style story cards */
+  .ft-home{display:flex;position:absolute;top:calc((var(--dtop) - 44px) / 2);left:calc(50% - clamp(300px,27vw,700px) / 2 - 126px);height:44px;align-items:center;gap:8px;padding:0 18px;border-radius:12px;background:rgba(230,177,60,.16);border:1.5px solid #e6b13c;color:#e6b13c;font:800 15px Inter,Arial,sans-serif;cursor:pointer}
+  .ft-home:hover{background:rgba(230,177,60,.28)}
+  .ft-home svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+  #chrome .rm-logo{cursor:pointer}
+  .dbox{display:block;margin:0 0 14px;padding:14px 16px 8px;border-radius:16px;background:rgba(20,19,17,.92);border:1px solid #3a342a}
+  .on-groups .dbox{display:none}
+  .dbox-row{display:flex;align-items:center;gap:12px}
+  .dbox-row .av{width:44px;height:44px;flex:none;font-size:16px}
+  .dbox-in{flex:1;height:48px;border-radius:24px;border:0;background:#fffdf7;color:#6e675b;text-align:left;padding:0 20px;font:500 17px Inter,Arial,sans-serif;cursor:pointer}
+  .dbox-in:hover{background:#fff6e2}
+  .dbox-btns{display:flex;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #3a342a}
+  .dbox-btns button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:10px;background:none;color:#f4f0e5;font:700 14.5px Inter,Arial,sans-serif;cursor:pointer}
+  .dbox-btns button:hover{background:rgba(255,255,255,.06)}
+  .dbox-btns b{font-size:19px}
+  #spinrail .sp-filmrail .sp-hd,#spinrail .sp-filmrail .sp-film{display:none}
+  #spinrail .spc-row{display:flex;gap:8px;margin:0 0 14px}
+  .spc{position:relative;flex:1 1 0;min-width:0;aspect-ratio:9/16;max-height:240px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#222;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+  .spc>img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+  .spc:hover>img{transform:scale(1.04)}
+  .spc::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.75));pointer-events:none}
+  .spc .spc-who{position:absolute;top:8px;left:8px;z-index:2}
+  .spc .spc-who .av{width:36px;height:36px;font-size:13px;box-shadow:0 0 0 3px #e6b13c}
+  .spc .spc-nm{position:absolute;left:8px;right:6px;bottom:8px;z-index:2;color:#fff;font:700 12.5px Inter,Arial,sans-serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spc-mk{display:flex;flex-direction:column;background:#1c1a16}
+  .spc-mk::after{display:none}
+  .spc-mk .spc-top{height:72%;overflow:hidden}
+  .spc-mk .spc-top .av{width:100%;height:100%;border-radius:0;font-size:42px;display:flex;align-items:center;justify-content:center}
+  .spc-mk .spc-top .av img{width:100%;height:100%;object-fit:cover}
+  .spc-mk .spc-pl{position:absolute;left:50%;top:72%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#e6b13c;color:#141311;font:800 26px/33px Arial;border:4px solid #1c1a16;z-index:2}
+  .spc-mk .spc-tx{margin-top:auto;padding:0 0 12px;color:#f4f0e5;font:700 13px Inter,Arial,sans-serif}
   #spinrail .sp-frame{width:clamp(88px,7.2vw,190px);height:clamp(156px,12.8vw,336px)}
   #spinrail .sp-film .sp-mk{width:clamp(80px,7vw,160px)}
   #spinrail .sp-film .sp-mk .sp-ring{width:clamp(64px,5vw,120px);height:clamp(64px,5vw,120px)}
@@ -2255,6 +2288,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       <!-- YOUR FACE, TOP LEFT (3 Oct 2026, Mike: "it's very hard to get to your own profile ... do exactly
            what Facebook does"): one tap = your own profile. Your face bottom right is still your menu. -->
       <button type="button" class="ft-me" id="topme" data-myprofile aria-label="Your profile"></button>
+      <!-- v3.97 (19 Dec 2026, Mike: "to get back home and refresh the feed ... not everybody's going to know that"):
+           a Home button next to the search box, computer only. The logo does the same thing. -->
+      <button type="button" class="ft-home" data-dhome aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
       <button type="button" class="ft-search" data-search aria-label="Search the Porch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search the Porch</span></button>
       <span class="ticons">
       <!-- GAMES (v242, 14 Oct 2026, Mike): one tap to the games, right next to Messages -->
@@ -2267,7 +2303,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.96</span>
+  <span class="ver" id="ver">v3.97</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2321,6 +2357,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   <div id="pchips" hidden></div>
   <button type="button" id="rightnow" hidden></button>   <!-- v3.77: one line, only when a share is heating up -->
   <span id="dstack-home" hidden></span><div id="dstack" hidden></div>   <!-- v264: your daily stack, only you see it (feed/daily-stack.js) -->
+  <!-- v3.97 (19 Dec 2026, Mike: "to share something needs to be like front and center ... just mimic what Facebook
+       has"): on a computer the first thing in the feed is Facebook's "What's on your mind?" box. Phone: not shown. -->
+  <div class="dbox" id="dbox"><div class="dbox-row"><span id="dbox-av"></span><button type="button" class="dbox-in" data-dbox="say" id="dbox-in">What's on your mind?</button></div>
+    <div class="dbox-btns"><button type="button" data-dbox="snap"><b>📷</b>Photo</button><button type="button" data-dbox="spin"><b>🎬</b>Spin</button><button type="button" data-dbox="sign"><b>🅰️</b>Card</button></div></div>
   <div id="spinrail"></div>
   <span id="newrail-home" hidden></span><section class="newrail" id="newrail" hidden></section>
   <!-- HIGH FIVE, BOB (v238, 14 Oct 2026, Mike: the approved art). Everyone tab only. One counted high
@@ -3791,7 +3831,15 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var rest = top.concat(out), lead = [];
     while (rest.length && lead.length < 1) { var x = rest.shift(); head.push(x); if (!x.book) lead.push(x); }
     if (intros.length > 1) head.push({ intros: intros }); else if (intros.length) head.push(intros[0]);
-    return head.concat(rest);
+    var all = head.concat(rest);
+    /* v3.97 (19 Dec, Mike: "move that book ad down to like after the second or third post"): on a computer the
+       share box is first, and the book ad comes after the 3rd post. Phone: unchanged. */
+    if (window.matchMedia("(min-width:1024px)").matches && all.length && all[0].book) {
+      var bk = all.shift(), seen = 0, at = all.length;
+      for (var q = 0; q < all.length; q++) { if (!all[q].book && ++seen === 3) { at = q + 1; break; } }
+      all.splice(at, 0, bk);
+    }
+    return all;
   }
   /* v3.68 (Mike: "shrink those hi im new memes to about half the size and make sure they scroll sideways"):
      in the swipe row each new member is a half-size card: the hello picture, the name, and one line for comments.
@@ -7898,6 +7946,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var inn = signedIn();
     b.hidden = !inn; j.hidden = inn; y.hidden = !inn;
     if (inn) b.innerHTML = avatar(me.member || { handle: A.name() }) + "<span>" + esc((me.member && me.member.handle) || A.name() || "You") + "</span>";
+    var bav = $("dbox-av"), bin = $("dbox-in");
+    if (bav) bav.innerHTML = avatar(inn ? me.member || { handle: A.name() } : { handle: "?" });
+    if (bin) bin.textContent = inn ? "What's on your mind, " + ((me.member && me.member.handle) || A.name() || "friend") + "?" : "What's on your mind?";
   }
   /* MEME OF THE DAY: the house account's own "Meme of the Day" share, the newest one. Love it and Share are
      the same heart and the same reshare sheet that share has in the feed. */
@@ -8068,6 +8119,21 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     coins.textContent = st ? st.coins + " earned" : "Set your date to start";
   }
   function deskData() { if (!deskReady || !deskOn()) return; deskMe(); deskMeme(); deskGroups(true); deskLately(); deskCorner(); }
+  /* v3.97: the share box, the Home button and the logo (computer) */
+  function deskHome() {
+    Promise.resolve(stack.length ? closeAll() : null).then(function () {
+      var tb = document.querySelector('#ftabs [data-tab="all"]');
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (tb && tab !== "all") tb.click(); else reloadFeed();
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-dbox],[data-dhome],#chrome .rm-logo"); if (!t) return;
+    if (t.classList.contains("rm-logo") && !deskOn()) return;
+    e.preventDefault();
+    if (t.hasAttribute("data-dbox")) return dialGo(t.getAttribute("data-dbox"));
+    deskHome();
+  });
   /* the left menu's Porch and Groups: the same two tabs as the row over the feed */
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-dl]"); if (!b) return;
@@ -9479,7 +9545,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=93" defer></script>
+<script src="/feed/spins/spins.js?v=94" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>

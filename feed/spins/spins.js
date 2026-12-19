@@ -405,6 +405,17 @@
   const camBtn = (cls, label) => `<button type="button" class="sp-cambtn ${cls}" data-sp-make aria-label="Give it a spin"><span class="sp-ring"><span class="sp-cam">${CAM_ICO}${/\bsp-mk\b/.test(cls) ? SELFIE : ''}</span><i class="sp-badge-plus">+</i></span>${label ? `<span class="sp-nm">${label}</span>` : ''}</button>`;
   const makeStory = () => `<button type="button" class="sp-story sp-mk" data-sp-make aria-label="Give it a spin"><span class="sp-ring"><span class="sp-cam">${CAM_ICO}<img class="sp-selfie" src="/assets/spins/selfie-misfit.webp" alt="" aria-hidden="true"></span><i class="sp-badge-plus">+</i></span><span class="sp-nm">Give it a spin</span></button>`;
 
+  /* v3.97 (19 Dec 2026, Mike approved the mockup: "just mimic what Facebook has"): on a computer the Spins are
+     Facebook-style story cards. Your own face with a gold + is the first card ("Make a spin"), then 4 Spins, each
+     with the poster's face in a gold ring and their name. The phone keeps the film strip (CSS picks one). */
+  function cardsHTML(list) {
+    const mine = meId() && P().me ? (P().me.member || { handle: P().name(meId()) }) : null;
+    const mk = mine ? `<button type="button" class="spc spc-mk" data-sp-make aria-label="Make a spin"><span class="spc-top">${P().avatar(mine)}</span><span class="spc-pl">+</span><span class="spc-tx">Make a spin</span></button>` : '';
+    return `<div class="spc-row">${mk}${list.slice(0, mine ? 4 : 5).map((l, i) => {
+      const who = l.respunBy || l.user_id;
+      return `<button type="button" class="spc" data-sp-open="rail" data-sp-i="${i}" aria-label="Spin by ${esc(at(l.user_id))}"><img src="${esc(thumbFor(l))}" alt="" loading="lazy"><span class="spc-who">${P().avatar(P().people[who])}</span><span class="spc-nm">${l.respunBy ? '↻ ' : ''}${esc(P().name(who))}</span></button>`;
+    }).join('')}</div>`;
+  }
   async function railHTML() {
     let list = [];
     try { list = await latest(RAIL_N); } catch (_) { return ''; }
@@ -424,7 +435,8 @@
     return `<section class="sp-rail sp-filmrail" data-sp-rail aria-label="Sober Spins">
       <p class="sp-hd"><b>Spins</b>Short clips from the community</p>
       <div class="sp-film"><i class="sp-holes t"></i><i class="sp-holes b"></i>
-      <div class="sp-row sp-frames">${meId() ? makeStory() : ''}${list.map((l, i) => frameHTML(l, i)).join('')}</div></div></section>`;
+      <div class="sp-row sp-frames">${meId() ? makeStory() : ''}${list.map((l, i) => frameHTML(l, i)).join('')}</div></div>
+      ${cardsHTML(list)}</section>`;
   }
   async function paintRail() {
     const host = document.getElementById('spinrail'); if (!host) return;
