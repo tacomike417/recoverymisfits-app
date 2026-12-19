@@ -654,10 +654,26 @@
         if (!box.querySelector('.sp-fbcover')) { const cv = document.createElement('div'); cv.className = 'sp-fbcover'; box.appendChild(cv); }
         fbSound(inst);
         try { inst.play(); } catch (_) {}
+        fbWatch(inst, () => item.classList.contains('fbon'), () => { const cv = box.querySelector('.sp-fbcover'); if (cv) cv.remove(); });
       }
       try { inst.subscribe('finishedPlaying', () => { try { inst.seek(0); inst.play(); countView(l, item); } catch (_) {} }); } catch (_) {}
     });
     try { F.XFBML.parse(wrap); } catch (_) { clearTimeout(t); fbWait.delete(id); wrap.remove(); item.classList.remove('fbfull'); fbPlain(item, l); }
+  }
+  /* SOME PHONES WON'T LET US START IT (v3.99, 19 Dec 2026, Mike: Creeper on a Samsung Galaxy "could see the picture
+     and the play button, but when he clicked it, it wouldn't work"). Samsung Internet, and some other phone browsers,
+     won't let a page start Facebook's player with the sound on from outside it, so the reel sat still while our clear
+     cover caught every tap. Now: if it hasn't started in 2.5 seconds, it tries again with the sound off (every phone
+     allows that; our sound button or Facebook's turns it on). If that doesn't start it either, the cover comes off so
+     the tap lands on Facebook's own play button. */
+  function fbWatch(inst, alive, uncover) {
+    let started = false;
+    try { inst.subscribe('startedPlaying', () => { started = true; }); } catch (_) {}
+    setTimeout(() => {
+      if (started || !alive()) return;
+      try { inst.mute(); inst.play(); } catch (_) {}
+      setTimeout(() => { if (!started && alive()) uncover(); }, 2500);
+    }, 2500);
   }
   /* A FACEBOOK REEL INSIDE A POST (v3.17, 13 Dec 2026, Mike: "when I shared the reel as a post, it doesn't auto
      start the sound"). The post used Facebook's plain player, which a phone always starts silent and which we
@@ -1382,5 +1398,5 @@
     refreshRows();
   }
 
-  window.PorchSpins = { paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
+  window.PorchSpins = { fbWatch, paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
 })();
