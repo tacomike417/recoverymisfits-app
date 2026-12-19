@@ -2295,7 +2295,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.00</span>
+  <span class="ver" id="ver">v4.01</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3780,6 +3780,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
          computer, where the right column already shows it, and is a regular meme on a phone */
       if (r.cat === "motd") { if (window.matchMedia("(min-width:1024px)").matches) return; r.cat = "meme"; }
       var c = r.cat === "link" ? "spin" : realOne ? "people" : r.cat;
+      /* v4.01 (19 Dec, Mike: "the AA people aren't ... making posts about AA anymore"): they were, but a house account's
+         words-only share (the AA crew's quotes and reflections) sank under every house picture post. Words-only house
+         shares ride in the note slots now, which come up twice every round. */
+      if (c === "people" && !realOne && r.ph === false && r.user_id !== me.uid) c = "note";
       /* v3.70 (17 Dec, Mike's audit: 11-day-old posts and his own old posts were leading the people slots).
          Fresh comes first. The boosts only count for posts under 3 days old: a real member (never your own post),
          then a friend. People slots take a picture post before a text or link post. Anything over 7 days old goes last. */
@@ -4274,6 +4278,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (mode !== "snap") setTimeout(function () { $("cbody").focus(); }, 60);
   }
   function paintCompose() {
+    if (mode === "sign" && !editingPost && firstUrl($("cbody").value)) mode = "say";      /* v4.01: a link turns the card background off */
     var M = MODE[mode];
     $("ctitle").textContent = editingPost ? "EDIT SHARE" : M.title;      /* v171, Mike: "clear headers at the top ... to let them know where they are at" */
     var start = mode === "snap" && !photos.length && !editingPost;
@@ -4302,8 +4307,12 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     pill.hidden = !showNeed; pill.className = "tag " + need; pill.textContent = showNeed ? NEED[need] : "";
     $("clive").hidden = true; $("clive").innerHTML = "";
     /* v3.94: the typing box IS the card */
+    /* v4.01 (19 Dec 2026, Mike: "when somebody pastes in a YouTube link, it just pastes in the YouTube link"): a card
+       background turned a pasted link into words on a card, with no player. A link turns the background off and hides
+       the backgrounds, like Facebook does, so YouTube plays and other links get their preview card. */
+    var hasLink = !!firstUrl(t);
     var cb = $("cbody"), bgs = $("cbgs"), onCard = mode === "sign", cc = CARDS[style % CARDS.length];
-    bgs.hidden = mode === "snap" || !!photos.length || (!!editingPost && !onCard);
+    bgs.hidden = mode === "snap" || !!photos.length || (!!editingPost && !onCard) || (hasLink && !onCard);
     bgs.querySelectorAll("[data-bg]").forEach(function (b) { b.classList.toggle("on", onCard ? +b.dataset.bg === style : b.dataset.bg === "off"); b.hidden = b.dataset.bg === "off" && !!editingPost; });
     cb.classList.toggle("oncard", onCard); cb.classList.toggle("oc-type", onCard && cc.font === "type");
     ["background", "color", "font", "text-shadow"].forEach(function (p) { cb.style.removeProperty(p); });

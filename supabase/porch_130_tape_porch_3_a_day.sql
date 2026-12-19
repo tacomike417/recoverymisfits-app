@@ -1,0 +1,3 @@
+-- porch_130 (19 Dec 2026). RECORD ONLY, already applied live.
+-- Tape Traders reshares a group tape to the Porch 3 times a day (cron house-tape-porch-share at 00:08, 15:08, 19:08 UTC =
+-- 7pm, 10am, 2pm New York), at most one every 4 hours, from the group's posts of the last 4 days (newest first).
