@@ -1,0 +1,5 @@
+-- porch_132 (19 Dec 2026). RECORD ONLY, already applied live.
+-- Mike: "move the Sober Riot stuff into the Sober Riot group and have them reshare and slow that shit down".
+-- * trigger porch_riot_to_group: anything soberriot posts (not a reshare) goes into the SOBER RIOT group.
+-- * the 220 soberriot posts that were on the Porch moved into the group.
+-- * house_riot_porch_share(): one SOBER RIOT meme reshared to the Porch every 2 days (cron house-riot-porch-share, 12:20pm NY).
