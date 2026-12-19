@@ -2219,7 +2219,6 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 @media (max-width:1023px){
   /* every share sits in its own rounded container (Mike: "the posts are in rounded containers"); the pictures keep their shape */
   html article.post,html.t-classic article.post{margin:14px 8px 0!important;border:1px solid var(--postline)!important;border-radius:18px!important;overflow:hidden;background:var(--card)!important}
-  .bookcard:not(.bk-short) .bk-btn{white-space:nowrap}
   #pchips:not([hidden]){display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   #pchips::-webkit-scrollbar{display:none}
   #pchips button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--postline);background:var(--btn);color:var(--cream);font:700 13.5px Arial,sans-serif;white-space:nowrap;cursor:pointer}
@@ -2234,15 +2233,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* the logo strip is slimmer on a phone so the first share is closer to the top */
   #chrome .rm-topbar-inner{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:4px}
   #chrome .rm-logo{width:auto;height:50px}
-  /* the pinned book card is one slim row */
-  .bookcard:not(.bk-short){display:flex;align-items:center;gap:10px;padding:10px 12px}
-  .bookcard:not(.bk-short) .bk-pin,.bookcard:not(.bk-short) p{display:none}
-  .bookcard:not(.bk-short) .bk-row{flex:1;min-width:0;align-items:center}
-  .bookcard:not(.bk-short) .bk-cov{width:50px;flex-basis:50px}
-  .bookcard:not(.bk-short) h3{margin:0 0 2px;font-size:16px}
-  .bookcard:not(.bk-short) h3 br{display:none}
-  .bookcard:not(.bk-short) .bk-meta{margin-top:0}
-  .bookcard:not(.bk-short) .bk-btn{flex:none;margin:0;padding:10px 13px;font-size:13px}
+  /* v3.98 (19 Dec 2026, Mike: "the book ad just says the book that started it all. It doesn't give any description"):
+     the slim one-row book card is gone on a phone; it shows the description like the computer does */
 }
 </style>
 <link rel="stylesheet" href="/assets/bob/bob.css?v=241">
@@ -2303,7 +2295,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v3.97</span>
+  <span class="ver" id="ver">v3.98</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3878,7 +3870,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     return '<aside class="bookcard' + (short ? " bk-short" : "") + '">' + (short ? "" : '<div class="bk-pin">PINNED</div>') +
       '<div class="bk-row"><img class="bk-cov" src="/assets/book/another-day-sober.webp" alt="Another Day Sober book cover" loading="lazy"><div>' +
       '<h3>The book that <br><em>started it all.</em></h3>' +
-      (short ? "" : '<p>One short reading a day for 365 days. Real step study from real rooms across America. Honest, funny, and bullshit-free.</p><div class="bk-meta">Another Day Sober \u00b7 Paperback \u00b7 $14.99</div>') +
+      (short ? '<p>One short reading a day for 365 days. Honest, funny, and bullshit-free.</p>' : '<p>One short reading a day for 365 days. Real step study from real rooms across America. Honest, funny, and bullshit-free.</p><div class="bk-meta">Another Day Sober \u00b7 Paperback \u00b7 $14.99</div>') +
       '</div></div><a class="bk-btn" href="' + BOOK_URL + '" target="_blank" rel="noopener">Get It on Amazon \u2192</a></aside>';
   }
   function feedWithBook(list) {
