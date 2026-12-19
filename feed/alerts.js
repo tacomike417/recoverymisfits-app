@@ -26,7 +26,7 @@
   const pic = (p) => (String(p).charAt(0) === '/' ? p : `${DB}/storage/v1/object/public/porch/${p}`);
   const WORDS = {
     comment: 'commented on your share', reply: 'replied to your comment', proud: 'loved your share',
-    metoo: 'said Me too', follow: 'started following you', friend_request: 'sent you a friend request',
+    metoo: 'said Been there', laugh: 'laughed at your share', hug: 'sent you a hug', follow: 'started following you', friend_request: 'sent you a friend request',
     friend_accept: 'accepted your friend request', respin: 'respun your Spin', comment_love: 'loved your comment', reshare: 'reshared your share',
     group_cokeeper: 'asked you to co-keep a group', group_review: 'applied to start a group. Take a look.', group_ask: 'asked to join your group',
     report: 'was reported. Take a look.',
@@ -93,7 +93,7 @@
     return `<span class="av" style="background:${COLORS[n % COLORS.length]}">${m && m.avatar_path ? `<img src="${esc(pic(m.avatar_path))}" alt="">` : esc(initials(h))}</span>`;
   }
   const KCOLOR = { comment: '#2d88ff', reply: '#2d88ff', proud: '#e52e71', comment_love: '#e52e71', mention: '#8a3ffc', dm: '#0a84ff',
-    follow: '#31a24c', friend_request: '#31a24c', friend_accept: '#31a24c', respin: '#c9922b', metoo: '#c9922b', report: '#c4563c' };
+    follow: '#31a24c', friend_request: '#31a24c', friend_accept: '#31a24c', respin: '#c9922b', metoo: '#c9922b', laugh: '#c9922b', hug: '#e52e71', report: '#c4563c' };
   let shown = null;
   function show(item) {
     css();
