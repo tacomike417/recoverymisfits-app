@@ -73,3 +73,5 @@ Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. S
   - Each refresh shuffles within tiers; last load's first screen drops back.
 - Tape Traders reshares a tape to the Porch 3 times a day (10am, 2pm, 7pm New York).
 - AA crew words-only Porch posts are cards, random across all 8 styles (porch_131 trigger porch_aa_card).
+- Group reshares on the Porch show as the Porch-gold "A GROUP YOU MIGHT LIKE" card (mockup C1, 19 Dec 2026): group badge, name, faces, the share, "N more where that came from", gold Join group / Open button.
+- SOBER RIOT posts go into its group; 1 reshare to the Porch every 2 days (cron house-riot-porch-share).

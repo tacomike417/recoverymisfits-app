@@ -761,6 +761,7 @@ article.post.gshare{background:#1b1915!important;border:1.5px solid #e6b13c!impo
 .gshare .gs-words{padding:0 12px 10px;color:#f4f0e5;font-size:15px;line-height:1.4}
 .gshare .gs-med{display:block;width:100%;padding:0;border:0;background:#0d0c0a;cursor:pointer}
 .gshare .gs-pic{width:100%;display:block;max-height:min(70vh,640px);object-fit:contain}
+.gshare .gs-lk .lp{margin:0 12px}
 .gshare .gs-sub{padding:10px 12px 8px;color:#c9bfae;font:600 13.5px Inter,Arial,sans-serif}
 .gshare .gs-go{display:block;width:calc(100% - 24px);margin:0 12px 12px;border:0;border-radius:999px;padding:13px;background:#e6b13c;color:#141311;font:900 14.5px Arial,sans-serif;cursor:pointer}
 
@@ -2309,7 +2310,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.04</span>
+  <span class="ver" id="ver">v4.05</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3216,7 +3217,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (origAsk[id]) return; origAsk[id] = 1;
     setTimeout(async function () {
       try {
-        var r = await rest("porch_posts?id=eq." + id + "&select=id,user_id,need,body,photo_paths,card_style,created_at,group_id");
+        var r = await rest("porch_posts?id=eq." + id + "&select=id,user_id,need,body,photo_paths,card_style,created_at,group_id,link_preview");
         origs[id] = r[0] || false;
         if (r[0]) await loadPeople([r[0].user_id]);
         if (r[0] && r[0].group_id) await gshareLoad(r[0].group_id);
@@ -3249,6 +3250,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var ph = o.photo_paths || [], tx = o.body || "", med = "";
     if (ph.length) med = '<img class="gs-pic" src="' + (/^\/assets\//.test(ph[0]) ? ph[0] : pic(ph[0])) + '" alt="" loading="lazy">';
     else if (o.card_style != null && fitsCard(tx)) { med = handHTML(tx, o.card_style); tx = ""; }
+    var lk = !ph.length && o.link_preview && o.link_preview.url ? linkCardHTML(o.link_preview) : "";      /* a Tape Traders talk plays right here */
+    if (lk) tx = tx.replace(/https?:\/\/\S+/g, "").trim();
     if (tx.length > 280) tx = tx.slice(0, 277).replace(/\s+\S*$/, "") + "…";
     var badge = g.avatar_path ? gTile(g, 46) : '<span class="gs-badge">' + esc(String(g.name || "?").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase()) + "</span>";
     var more = x.n > 2 ? (x.n - 1) + " more where that came from." : "There's more where that came from.";
@@ -3257,7 +3260,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       '<button type="button" class="gs-gn" data-g="' + g.id + '">' + badge + '<span class="gs-tx"><b>' + esc(g.name) + "</b><small>" + esc(g.about || "A group on the Porch") + '</small></span><span class="gs-faces">' +
       x.faces.map(function (u) { return avatar(people[u]); }).join("") + "</span></button>" +
       (tx ? '<div class="gs-words">' + esc(tx) + "</div>" : "") +
-      (med ? '<button type="button" class="gs-med" data-g="' + g.id + '">' + med + "</button>" : "") +
+      (med ? '<button type="button" class="gs-med" data-g="' + g.id + '">' + med + "</button>" : "") + (lk ? '<div class="gs-lk">' + lk + "</div>" : "") +
       '<div class="gs-sub">This one came from inside the group. ' + esc(more) + "</div>" + btn + "</article>";
   }
   function postHTML(p) {
