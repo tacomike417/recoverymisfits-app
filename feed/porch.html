@@ -2295,7 +2295,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.02</span>
+  <span class="ver" id="ver">v4.03</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3816,9 +3816,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       if (best < 0) return null;
       r = pool.splice(best, 1)[0]; used[r.user_id] = 1; picks[r.user_id] = (picks[r.user_id] || 0) + 1; return r;
     }
+    var seed = Math.floor(Math.random() * 3);      /* v4.03: where the first Certified Misfit lands changes every refresh */
     for (var n = 0; n < 200; n++) {
-      var a = 3 + (n * 7 + 1) % 3, b = 2 + n % 2, slots = [], i, used = {}, got = 0;
-      for (i = 0; i < a; i++) slots.push(i === n % a ? "cert" : "people");
+      var a = 3 + (n * 7 + 1 + seed) % 3, b = 2 + (n + seed) % 2, slots = [], i, used = {}, got = 0;
+      for (i = 0; i < a; i++) slots.push(i === (n + seed) % a ? "cert" : "people");
       slots.push("note", "spin", "spin", "meme");
       for (i = 0; i < b; i++) slots.push("people");
       slots.push("cert", "spin", "tape", "ad", "meme", "note", "spin", "spin", "spin");
@@ -3829,22 +3830,16 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     }
     /* busy posts: 2 real comments lands about 10 posts down, each extra comment moves it up 3 */
     hot.sort(function (x, y) { return y.rc - x.rc; }).forEach(function (r) { out.splice(Math.min(out.length, Math.max(1, 11 - (r.rc - 2) * 3)), 0, r); });
-    var head = [];
-    if (out.length && out[0].book) head.push(out.shift()); else head.push({ book: 1 });
+    /* v4.03 (19 Dec, Mike: "I just refreshed the porch, and it is ... doing the exact same thing"): the top of the
+       feed was nailed down: book ad, then a Certified Misfit, then the same new-member hello row, every single time.
+       Now the first screen is all shares: the book ad comes after the 3rd post (phone and computer), and the hello
+       row lands somewhere between post 6 and post 9. */
+    if (out.length && out[0].book) out.shift();
     intros = intros.filter(function (r) { return now - new Date(r.created_at).getTime() < 7 * DAY; });
-    /* v3.71: the hello row sits under the first share, not over it, so a share is the first thing on the screen
-       (the "Welcome our new folks" faces are already above the feed) */
-    var rest = top.concat(out), lead = [];
-    while (rest.length && lead.length < 1) { var x = rest.shift(); head.push(x); if (!x.book) lead.push(x); }
-    if (intros.length > 1) head.push({ intros: intros }); else if (intros.length) head.push(intros[0]);
-    var all = head.concat(rest);
-    /* v3.97 (19 Dec, Mike: "move that book ad down to like after the second or third post"): on a computer the
-       share box is first, and the book ad comes after the 3rd post. Phone: unchanged. */
-    if (window.matchMedia("(min-width:1024px)").matches && all.length && all[0].book) {
-      var bk = all.shift(), seen = 0, at = all.length;
-      for (var q = 0; q < all.length; q++) { if (!all[q].book && ++seen === 3) { at = q + 1; break; } }
-      all.splice(at, 0, bk);
-    }
+    var all = top.concat(out);
+    function afterPost(k, item) { var seen = 0, at = all.length; for (var q = 0; q < all.length; q++) { if (!all[q].book && !all[q].intros && ++seen === k) { at = q + 1; break; } } all.splice(at, 0, item); }
+    if (intros.length > 1) afterPost(6 + Math.floor(Math.random() * 4), { intros: intros }); else if (intros.length) afterPost(6 + Math.floor(Math.random() * 4), intros[0]);
+    afterPost(3, { book: 1 });
     try { localStorage.setItem("rm_porch_lasttop", JSON.stringify(all.filter(function (x) { return x.id && x.user_id !== me.uid; }).slice(0, 12).map(function (x) { return x.id; }))); } catch (e) {}
     return all;
   }
