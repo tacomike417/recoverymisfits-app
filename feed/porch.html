@@ -2295,7 +2295,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.01</span>
+  <span class="ver" id="ver">v4.02</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3142,9 +3142,11 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   var NEED = { talk: "JUST TALKING", experience: "EXPERIENCE", strength: "STRENGTH", hope: "HOPE", question: "A QUESTION", moment: "A MOMENT", win: "A WIN" };
   /* what a card can SHOW. People still write 150 at most (SIGN_MAX); the house account's
      daily prayer runs a little longer (2 Oct 2026). */
-  var CARD_MAX = 200;
-  function fitsCard(t) { return t && t.length <= CARD_MAX && t.split("\n").length <= 8; }
-  function handSize(t) { var n = t.length; return n <= 40 ? 36 : n <= 90 ? 31 : n <= 140 ? 27 : n <= 160 ? 24 : 22; }
+  /* v4.02 (19 Dec 2026, Mike: "Make the AA guys card posts"): the AA crew's posts run longer, so a card shows up to
+     320 letters and 10 lines, in smaller writing past 200 */
+  var CARD_MAX = 320;
+  function fitsCard(t) { return t && t.length <= CARD_MAX && t.split("\n").length <= 10; }
+  function handSize(t) { var n = t.length; return n <= 40 ? 36 : n <= 90 ? 31 : n <= 140 ? 27 : n <= 160 ? 24 : n <= 200 ? 22 : n <= 260 ? 20 : 18; }
   function handHTML(t, style) {
     var c = CARDS[(style == null ? 0 : style) % CARDS.length];
     var sz = handSize(t), ft = c.font ? ";font:" + CARD_FONT[c.font].replace("{s}", Math.round(sz * (c.font === "block" ? 0.92 : 1))) : ";font-size:" + sz + "px";

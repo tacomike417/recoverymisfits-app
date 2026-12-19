@@ -101,7 +101,7 @@ const RULES = `You write for ONE member of Recovery Misfits, a recovery social n
 
 Hard rules:
 - Sound like a real person, not a writer. Plain words. Uneven. No polish.
-- Length varies a lot. Most posts are 1 to 3 sentences. Some are one line. A few run 4 to 6 sentences.
+- Length varies a lot. Most posts are 1 to 3 sentences. Some are one line. Porch posts go on a colored card, so a Porch post (not a reading, not a photo caption, not a group thread) stays under 280 characters.
 - Never open two posts the same way. Do not open with any of the "openers already used" you are given.
 - No hashtags. No em dashes. No "journey", "grateful heart", "blessed", "vibes", "unpack". No therapy talk. No greeting like "Hey friends".
 - Never put down any way of getting sober (NA, church, SMART, medication, counseling). Never mean to anyone.
