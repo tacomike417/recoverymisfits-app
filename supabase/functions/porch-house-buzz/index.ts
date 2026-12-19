@@ -90,18 +90,27 @@ ${JSON.stringify(writers)}
 
 Answer with JSON only, no other words:
 {"posts":[{"id":"...","hard":false,"funny":false}],"comments":[{"post_id":"...","as":"...","comment":"..."}]}`;
-  try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content: prompt }] }),
-    });
-    if (!r.ok) return { error: "Claude said " + r.status + ": " + (await r.text()).slice(0, 200) };
-    const j = await r.json();
-    const t = String((j.content || []).map((c: any) => c.text || "").join("")).trim();
-    const m = t.match(/\{[\s\S]*\}/); if (!m) return { error: "Claude's answer wasn't JSON" };
-    return JSON.parse(m[0]);
-  } catch (e) { return { error: String((e as Error).message || e) }; }
+  /* v2.2 (19 Dec 2026, Porch Manager): about half the hourly runs wrote zero comments because Claude's JSON came back
+     broken (a stray quote or a missing comma). Now: tidy the usual slips, and if it still won't parse, ask once more. */
+  let last = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content: prompt + (attempt ? "\n\nYour last answer was not valid JSON. Use plain double quotes only around keys and values, never inside a comment, and put a comma between every item." : "") }] }),
+      });
+      if (!r.ok) { last = "Claude said " + r.status + ": " + (await r.text()).slice(0, 200); continue; }
+      const j = await r.json();
+      const t = String((j.content || []).map((c: any) => c.text || "").join("")).trim();
+      const m = t.match(/\{[\s\S]*\}/); if (!m) { last = "Claude's answer wasn't JSON"; continue; }
+      try { return JSON.parse(m[0]); } catch (pe) {
+        const fixed = m[0].replace(/\}\s*\{/g, "},{").replace(/,\s*([\]\}])/g, "$1");
+        try { return JSON.parse(fixed); } catch (pe2) { last = String((pe as Error).message || pe); }
+      }
+    } catch (e) { last = String((e as Error).message || e); }
+  }
+  return { error: last || "Claude didn't answer" };
 }
 
 async function run(check: boolean) {
