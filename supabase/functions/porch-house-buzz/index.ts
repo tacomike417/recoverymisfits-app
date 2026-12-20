@@ -88,20 +88,31 @@ ${JSON.stringify(list)}
 WRITE:
 ${JSON.stringify(writers)}
 
-Answer with JSON only, no other words:
+Answer in this shape:
 {"posts":[{"id":"...","hard":false,"funny":false}],"comments":[{"post_id":"...","as":"...","comment":"..."}]}`;
   /* v2.2 (19 Dec 2026, Porch Manager): about half the hourly runs wrote zero comments because Claude's JSON came back
      broken (a stray quote or a missing comma). Now: tidy the usual slips, and if it still won't parse, ask once more. */
+  /* v2.3 (20 Dec 2026, Porch Manager): v2.2's tidy-up wasn't enough: 3 of 6 runs this morning still wrote zero
+     comments ("Expected ',' or ']' after array element": a quote inside a comment). Claude now answers through a
+     tool, whose input always comes back as real JSON, so a quote in a comment can't break it. */
+  const ANSWER_TOOL = { name: "answer", description: "Your verdicts on the posts and the comments you wrote.",
+    input_schema: { type: "object", properties: {
+      posts: { type: "array", items: { type: "object", properties: { id: { type: "string" }, hard: { type: "boolean" }, funny: { type: "boolean" } }, required: ["id", "hard", "funny"] } },
+      comments: { type: "array", items: { type: "object", properties: { post_id: { type: "string" }, as: { type: "string" }, comment: { type: ["string", "null"] } }, required: ["post_id", "as", "comment"] } } },
+      required: ["posts", "comments"] } };
   let last = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: "user", content: prompt + (attempt ? "\n\nYour last answer was not valid JSON. Use plain double quotes only around keys and values, never inside a comment, and put a comma between every item." : "") }] }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 3000, tools: [ANSWER_TOOL], tool_choice: { type: "tool", name: "answer" },
+          messages: [{ role: "user", content: prompt + "\n\nGive your answer by calling the answer tool." }] }),
       });
       if (!r.ok) { last = "Claude said " + r.status + ": " + (await r.text()).slice(0, 200); continue; }
       const j = await r.json();
+      const tu = (j.content || []).find((c: any) => c.type === "tool_use" && c.input && Array.isArray(c.input.posts));
+      if (tu) return tu.input;
       const t = String((j.content || []).map((c: any) => c.text || "").join("")).trim();
       const m = t.match(/\{[\s\S]*\}/); if (!m) { last = "Claude's answer wasn't JSON"; continue; }
       try { return JSON.parse(m[0]); } catch (pe) {
