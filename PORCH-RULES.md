@@ -89,3 +89,16 @@ Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. S
   - Scratches: 1 free a day, 1 for posting, extra on sober milestones (30, 60, 90 days, 1 year...).
   - Badge ideas: Keep Coming Back, Coffee Maker, Chair Stacker, Back Row Regular, Big Book Thumper, Sponsor Material, One Day at a Time.
 - The takeover itself: Mike and Claude work it out together later.
+
+## LOCKED IN 20 Dec 2026: the Porch spins reel rotation
+- About 75% our own reels, about 25% Facebook reel reshares (Bill Wilson Tho, 12 Steps Crashers).
+- Our own, ready now (files in ~/Videos/misfits-post/posted): 30 Big Book quote reels, 15 Shit My Sponsor Says, 9 Old-Timer in the Wild / Sober Firsts, 15 old spins, 9 Recovery Misfits promos (only ones that don't say beta or Oct 20).
+- Left out: the 2 Stark Recovery videos (never on Recovery Misfits).
+- New series to make (ChatGPT writes and draws, ElevenLabs voice, Claude assembles; Bob and Bill exactly as they are in the app):
+  1. Until next meeting: Bob drops a hard truth on newcomers, cackles "Until next meeting!" and runs off, then the recoverymisfits.org logo. Mimic the villain-exit bit only, nothing pointing to He-Man/Skeletor.
+  2. Tell me you're in recovery without telling me (rapid fire).
+  3. More will be revealed (wait-for-it bit).
+  4. Hits different sober (grounded, not goofy).
+  5. How it started / How it's going.
+  6. Silent stare ("When someone says 'I can drink normally now.'").
+- Idea bank kept for later: Drake no/yes, change my mind, two buttons, expanding brain, this is fine, it's raw, oh no...anyway.
