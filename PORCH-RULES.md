@@ -76,3 +76,16 @@ Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. S
 - Group reshares on the Porch show as the Porch-gold "A GROUP YOU MIGHT LIKE" card (mockup C1, 19 Dec 2026): group badge, name, faces, the share, "N more where that came from", gold Join group / Open button.
 - SOBER RIOT posts go into its group; 1 reshare to the Porch every 2 days (cron house-riot-porch-share).
 - Only SOBER RIOT and Tape Traders reshare to the Porch for now (Mike, 19 Dec 2026). The Meeting After the Meeting stays inside its group.
+
+## PLANNED, NOT BUILT: the AA takeover (Mike, 20 Dec 2026) — build nothing until Mike says go
+- "The new way": the Porch goes AA-heavy; the AA crew posts the most. Same feed algorithm, just more AA.
+- Media first: build all of it before anything turns on.
+  - Our own new AA reels (not Facebook shares).
+  - More slogans: card posts (bold, handwriting, typewriter) and ChatGPT slogan memes (keeper style).
+- Like a real meeting: recovery, lust, gambling. Honest and raw, never explicit, never selling the thing itself.
+- Scratch the Itch (scratch-off card):
+  - Free, no money, no buying scratches; looks like recovery, not a lottery ticket.
+  - Prizes: a profile badge, or a slogan / Big Book quote (nobody walks away empty).
+  - Scratches: 1 free a day, 1 for posting, extra on sober milestones (30, 60, 90 days, 1 year...).
+  - Badge ideas: Keep Coming Back, Coffee Maker, Chair Stacker, Back Row Regular, Big Book Thumper, Sponsor Material, One Day at a Time.
+- The takeover itself: Mike and Claude work it out together later.
