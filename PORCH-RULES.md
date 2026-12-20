@@ -102,3 +102,9 @@ Mockups before new looks. Bump the v3.xx pill and sw.js VERSION on every push. S
   5. How it started / How it's going.
   6. Silent stare ("When someone says 'I can drink normally now.'").
 - Idea bank kept for later: Drake no/yes, change my mind, two buttons, expanding brain, this is fine, it's raw, oh no...anyway.
+
+## 20 Dec 2026: Pass it on + Big Book reels come back
+- PASS IT ON (v4.08): our own reels (porch_spins.passable = true: recoverymisfits, spiritualmisfit, realmrhyde, shitmysponsorsays, welcomematt, and Glen's Big Book reposts) get a glowing teal "Pass it on" button. It sends the reel in Messages with "Thought of you." first. Facebook reels never get it.
+- Pass counts (porch_spin_pass_counts) show from 2 up. Padding: house accounts pass reels to OTHER HOUSE ACCOUNTS only (cron 'house-spin-pass', :37 hourly). Never to real members. Who passed to whom stays private.
+- New reels of ours: set passable = true when they go up.
+- BIG BOOK REELS RECYCLE: the 30 Big Book reels (first posted by @realmrhyde) go up again as FRESH posts under AA crew guy Glen R. (@glenr64), ONE A DAY at 8:14am (cron 'house-bigbook-repost', 21 Dec 2026 to about 19 Jan 2027). The spin moves to Glen with today's date; the old @realmrhyde post is hidden. Mike: no landslide of posts, the algorithm is working; more updates per day are coming later.
