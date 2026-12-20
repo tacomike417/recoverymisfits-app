@@ -1,0 +1,7 @@
+-- porch_137 (20 Dec 2026): the 30 Big Book reels come back as FRESH posts under Glen R. (@glenr64).
+-- Already applied by Claude; kept as the record.
+-- house_bigbook_repost: the 30 reels from @realmrhyde, posted_at filled as each goes up.
+-- house_bigbook_repost_tick(): one a day (skips if one went up in the last 20h). A video can only be on one
+--   spin, so it MOVES the spin to Glen with a new post and today's date, and hides the old @realmrhyde post.
+--   Hashtags are stripped from the caption. Pass it on still works on them.
+-- cron 'house-bigbook-repost' at 13:14 UTC (8:14am Eastern) daily; first one 21 Dec 2026, last about 19 Jan 2027.
