@@ -1,0 +1,7 @@
+-- porch_136 (20 Dec 2026): PASS IT ON. Already applied by Claude; kept here as the record.
+-- porch_spins.passable (our own reels: recoverymisfits, spiritualmisfit, realmrhyde, shitmysponsorsays, welcomematt)
+-- porch_spin_passes (spin_id, from_id, to_id) with RLS: you see/record only your own passes
+-- porch_spin_pass_counts view: counts only (who passed to whom stays private)
+-- house_spin_pass_tick(): house accounts pass reels to OTHER HOUSE ACCOUNTS, cron 'house-spin-pass' at :37 every hour
+-- Starting history: each of our reels got 0-14 back-dated house passes.
+-- New reels of ours: set passable = true when they go up.

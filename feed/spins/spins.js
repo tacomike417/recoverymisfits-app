@@ -39,7 +39,7 @@
     return longInfo;
   }
   const RAIL_N = 14;
-  const COLS = 'id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views,fb_id,thumb_url';
+  const COLS = 'id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views,fb_id,thumb_url,passable';
 
   const P = () => window.Porch;
   const back = () => window.PorchBack;
@@ -222,6 +222,11 @@
 .sp-side .on.re svg{fill:none;stroke:#e0bd6a}
 .sp-side .on{color:#f6e3a8}
 .sp-side button:active{transform:scale(.9)}
+/* PASS IT ON (v4.08, 20 Dec 2026, Mike): our own reels only. Glowing teal button. */
+.sp-side .pass i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#3fe0c5;box-shadow:0 0 0 4px rgba(63,224,197,.25),0 0 22px rgba(63,224,197,.55);animation:spPassGlow 1.8s ease-in-out infinite}
+.sp-side .pass svg{width:26px;height:26px;stroke:#04201b;filter:none}
+.sp-side .pass span{color:#3fe0c5}
+@keyframes spPassGlow{50%{box-shadow:0 0 0 7px rgba(63,224,197,.12),0 0 30px rgba(63,224,197,.75)}}
 .sp-snd{position:absolute;z-index:3;top:calc(8px + env(safe-area-inset-top,0px));right:10px;height:44px;padding:0 14px 0 10px;border:2px solid rgba(255,255,255,.9);border-radius:999px;background:#dc2626;color:#fff;display:flex;align-items:center;gap:6px;cursor:pointer;font:900 14px/1 Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .sp-snd svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .sp-snd .on{display:none}
@@ -487,7 +492,7 @@
   const saveSound = () => { try { localStorage.setItem('rm-spin-sound', soundOn ? 'on' : 'off'); } catch (_) {} };
   let sp = null, spList = [], io = null, spMore = [];
   const BATCH = 40;
-  const proud = new Set(), respun = new Set(), talkN = new Map(), reN = new Map(), loveN = new Map();
+  const proud = new Set(), respun = new Set(), talkN = new Map(), reN = new Map(), loveN = new Map(), passN = new Map();
   /* the Respin button shows how many people respun it (1 Oct 2026, Mike) */
   /* hearts show how many people loved it, same as Respins (1 Oct 2026, Mike) */
   /* VIEWS (4 Oct 2026, Mike: "do the most liberal counting method"). Every play counts and every loop
@@ -507,6 +512,8 @@
   const talkLabel = (l) => { const n = talkN.get(l.post_id) || 0; return n >= 2 ? fmtN(n) : 'Talk'; };
   const loveLabel = (l) => { const n = loveN.get(l.post_id) || 0; return n >= 2 ? fmtN(n) : 'Love'; };
   const reLabel = (l) => { const n = reN.get(l.id) || 0; return n >= 2 ? fmtN(n) : (l.user_id === meId() ? '' : 'Respin'); };
+  const passLabel = (l) => { const n = passN.get(l.id) || 0; return n >= 2 ? fmtN(n) : 'Pass it on'; };
+  const PASS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12"/><path d="M12 6l6 6-6 6"/><path d="M20 5v14"/></svg>';
   const paintSound = () => { if (sp) sp.classList.toggle('sound', soundOn); };
 
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/></svg>';
@@ -554,6 +561,7 @@
         <button type="button" data-sp-talk aria-label="Comments">${TALK}<span class="n">${talkLabel(l)}</span></button>
         ${own ? `<button type="button" class="re sp-recount" aria-label="Respins">${RESPIN}<span>${reLabel(l)}</span></button>`
               : `<button type="button" data-sp-respin class="re${isRe ? ' on' : ''}" aria-label="Respin to my Spins">${RESPIN}<span>${reLabel(l)}</span></button>`}
+        ${l.passable ? `<button type="button" class="pass" data-sp-pass aria-label="Pass it on"><i>${PASS}</i><span>${passLabel(l)}</span></button>` : ''}
         <button type="button" data-sp-share aria-label="Share">${SHARE}<span>Share</span></button>
         <button type="button" data-sp-more aria-label="More">${MORE}</button>
       </div></section>`;
@@ -717,6 +725,8 @@
         if (meId()) rows.forEach((r) => { if (r.user_id === meId()) respun.add(r.spin_id); });
       }));
     }
+    const pk = list.filter((l) => l.passable).map((l) => l.id);
+    if (pk.length) jobs.push(P().rest('porch_spin_pass_counts?spin_id=in.(' + pk.join(',') + ')&select=spin_id,n').then((rows) => { pk.forEach((k) => passN.set(k, 0)); rows.forEach((r) => passN.set(r.spin_id, r.n)); }));
     await Promise.all(jobs.map((j) => j.catch(() => {})));
   }
   /* a Spin can be in the list twice (theirs + somebody's Respin of it): repaint every copy */
@@ -728,6 +738,7 @@
     el.querySelector('[data-sp-talk] .n').textContent = talkLabel(l);
     const r = el.querySelector('[data-sp-respin]');
     if (r) { r.classList.toggle('on', respun.has(l.id)); r.querySelector('span').textContent = reLabel(l); }
+    const ps = el.querySelector('[data-sp-pass] span'); if (ps) ps.textContent = passLabel(l);
   }
   function current() { if (!sp) return -1; const list = sp.querySelector('.sp-list'); return Math.round(list.scrollTop / Math.max(1, list.clientHeight)); }
   async function addMore() {
@@ -843,6 +854,7 @@
     if (e.target.closest('[data-sp-proud]')) { return P().gate(() => toggleProud(i)); }
     if (e.target.closest('[data-sp-talk]')) { if (l.post_id) P().openCommentsFor(l.post_id, () => { talkN.set(l.post_id, P().commentCount(l.post_id)); paintSame(l); }); return; }
     if (e.target.closest('[data-sp-respin]')) { return P().gate(() => toggleRespin(i)); }
+    if (e.target.closest('[data-sp-pass]')) { P().gate(() => P().passItOn(l.id, linkFor(l), { title: at(l.user_id), text: l.caption || 'Sober Spin', thumb: thumbFor(l) })); return; }
     if (e.target.closest('[data-sp-share]')) { share(l); return; }
     if (e.target.closest('[data-sp-more]')) { openMenu(i); return; }
     if (e.target.closest('.sp-side, .sp-foot')) return;
@@ -1398,5 +1410,5 @@
     refreshRows();
   }
 
-  window.PorchSpins = { fbWatch, paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
+  window.PorchSpins = { bumpPass: (id) => { passN.set(id, (passN.get(id) || 0) + 1); if (sp) spList.forEach((x, k) => { if (x.id === id) paintSide(k); }); }, fbWatch, paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
 })();

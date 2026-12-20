@@ -1811,6 +1811,9 @@ html.kb .ch-bar{padding-bottom:8px}
 /* a shared Spin or post inside a chat: a preview you tap, not a link */
 .dm-card{display:block;position:relative;width:190px;max-width:70%;padding:0;border:0;border-radius:18px;overflow:hidden;background:#15130e;color:#fff;text-align:left;cursor:pointer;box-shadow:0 0 0 1px #2a261d}
 .dm-card.spin{aspect-ratio:9/16}
+/* PASS IT ON under one of our reels in a chat (v4.08) */
+.dm-pass{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 12px;border:1px solid #3fe0c5;border-radius:999px;background:none;color:#3fe0c5;font:800 12.5px Arial,sans-serif;cursor:pointer}
+.bm.me .dm-pass{margin-left:auto}
 .dm-card.spin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dm-card.spin .dc-play{position:absolute;left:50%;top:44%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center}
 .dm-card.spin .dc-play svg{width:24px;height:24px;margin-left:3px;fill:#fff}
@@ -2310,7 +2313,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.07</span>
+  <span class="ver" id="ver">v4.08</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -7161,14 +7164,15 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       return '<button type="button" class="th-row" data-dm="' + u + '"><span class="th-av" data-u="' + u + '">' + avatar(people[u]) + '</span><span class="tw"><b>' + esc(name(u)) + "</b><small>Say hi 👋</small></span></button>";
     }).join("") + "</div>";
   }
-  var dmPrefill = "", pkSent = {}, pkCard = null;
+  var dmPrefill = "", pkSent = {}, pkCard = null, pkPass = null;
   /* SHARING TO MESSAGES, like Facebook (1 Oct 2026, Mike): what you're sending up top,
      an optional message, then every friend with their own Send button. Send to as
      many as you like; each one turns into "Sent". A plain New message still opens a chat. */
-  function openPick(prefill, card) {
+  function openPick(prefill, card, passId) {
     dmPrefill = typeof prefill === "string" ? prefill : "";
-    pkSent = {}; pkCard = dmPrefill ? (card || {}) : null;
-    $("pkh").textContent = dmPrefill ? "Send to" : "New message";
+    pkSent = {}; pkCard = dmPrefill ? (card || {}) : null; pkPass = dmPrefill && passId ? passId : null;
+    $("pkh").textContent = pkPass ? "Pass it on" : dmPrefill ? "Send to" : "New message";
+    $("pkmsg").placeholder = pkPass ? "Thought of you. Add a line (optional)" : "Write a message (optional)";
     $("pkshare").hidden = !dmPrefill; $("pkmsg").value = "";
     if (dmPrefill) {
       var c = pkCard;
@@ -7200,7 +7204,15 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (pkSent[u] || !dmPrefill) return;
     pkSent[u] = "busy"; btn.disabled = true; btn.textContent = "…";
     var msg = $("pkmsg").value.trim();
-    var r = await fn("porch", { action: "dm_send", to: u, body: (msg ? msg + "\n" : "") + dmPrefill, photos: [], sure: false });
+    /* PASS IT ON (v4.08, 20 Dec 2026, Mike): "Thought of you." always goes first, then your line */
+    var body = pkPass ? "Thought of you." + (msg ? "\n" + msg : "") + "\n" + dmPrefill : (msg ? msg + "\n" : "") + dmPrefill;
+    var r = await fn("porch", { action: "dm_send", to: u, body: body, photos: [], sure: false });
+    if (r.ok && pkPass) {
+      var sid = pkPass;
+      rest("porch_spin_passes", { method: "POST", body: { spin_id: sid, from_id: me.uid, to_id: u } }).then(function () {
+        try { window.PorchSpins && window.PorchSpins.bumpPass(sid); } catch (e) {}
+      }, function () {});
+    }
     if (r.pause) { delete pkSent[u]; btn.disabled = false; btn.textContent = "Send"; return toast("Take a breath. Maybe reword that message?"); }
     if (r.ok) { pkSent[u] = 1; btn.textContent = "Sent"; btn.classList.add("sent"); checkDms(); return; }
     delete pkSent[u]; btn.disabled = false; btn.textContent = "Send";
@@ -7241,7 +7253,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var sp = [], po = [];
     msgs.forEach(function (m) { var s = !m.unsent_at && shareOf(m.body); if (!s) return; if (s.spin && !("s:" + s.spin in dmShare)) sp.push(s.spin); if (s.post && !("p:" + s.post in dmShare)) po.push(s.post); });
     var who = [];
-    try { if (sp.length) { sp.forEach(function (i) { dmShare["s:" + i] = false; }); (await rest("porch_spins?id=in.(" + sp.join(",") + ")&select=id,user_id,video_guid,caption,fb_id,thumb_url")).forEach(function (x) { dmShare["s:" + x.id] = x; who.push(x.user_id); }); } } catch (e) {}
+    try { if (sp.length) { sp.forEach(function (i) { dmShare["s:" + i] = false; }); (await rest("porch_spins?id=in.(" + sp.join(",") + ")&select=id,user_id,video_guid,caption,fb_id,thumb_url,passable")).forEach(function (x) { dmShare["s:" + x.id] = x; who.push(x.user_id); }); } } catch (e) {}
     try { if (po.length) { po.forEach(function (i) { dmShare["p:" + i] = false; }); (await rest("porch_posts?id=in.(" + po.join(",") + ")&select=id,user_id,body,photo_paths")).forEach(function (x) { dmShare["p:" + x.id] = x; who.push(x.user_id); }); } } catch (e) {}
     if (who.length) { try { await loadPeople(who); } catch (e) {} }
   }
@@ -7252,7 +7264,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       if (l === false) return '<div class="dm-card gone">This Spin is gone.</div>';
       if (!l) return '<button type="button" class="dm-card spin" data-spinlink="' + s.spin + '">' + PLAY + "</button>";
       return '<button type="button" class="dm-card spin" data-spinlink="' + s.spin + '" aria-label="Watch the Spin">' + (l.fb_id ? (l.thumb_url ? '<img src="' + esc(l.thumb_url) + '" alt="" loading="lazy">' : "") : '<img src="' + SPIN_CDN + "/" + esc(l.video_guid) + '/thumbnail.jpg" alt="" loading="lazy">') + PLAY +
-        '<span class="dc-foot"><span class="dc-k">SOBER SPIN</span><span class="dc-by ul" data-u="' + l.user_id + '">@' + esc(name(l.user_id)) + "</span>" + (l.caption ? '<span class="dc-cap">' + esc(l.caption) + "</span>" : "") + "</span></button>";
+        '<span class="dc-foot"><span class="dc-k">SOBER SPIN</span><span class="dc-by ul" data-u="' + l.user_id + '">@' + esc(name(l.user_id)) + "</span>" + (l.caption ? '<span class="dc-cap">' + esc(l.caption) + "</span>" : "") + "</span></button>" +
+        (l.passable ? '<button type="button" class="dm-pass" data-passon="' + l.id + '">➜ Pass it on</button>' : "");
     }
     var p = dmShare["p:" + s.post];
     if (p === false) return '<div class="dm-card gone">That share is gone.</div>';
@@ -7722,6 +7735,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (t.closest("[data-msgs]")) return gate(openInbox);
     if (t.closest("[data-spins]")) { if (window.PorchSpins) window.PorchSpins.openLatest(); else toast("Spins are loading. Try again in a sec."); return; }
     if (t.closest("[data-newdm]")) return openPick();
+    var pon = t.closest("[data-passon]"); if (pon) return gate(function () {      /* Pass it on from inside a chat (v4.08) */
+      var pl = dmShare["s:" + pon.dataset.passon] || {};
+      return (function () { openPick(location.origin + "/s/" + pon.dataset.passon, { title: name(pl.user_id), text: pl.caption || "Sober Spin", thumb: pl.fb_id ? (pl.thumb_url || "") : SPIN_CDN + "/" + pl.video_guid + "/thumbnail.jpg" }, pon.dataset.passon); })();
+    });
     var pks = t.closest("[data-pksend]"); if (pks) return pkSend(pks.dataset.pksend, pks);
     var shp = t.closest("[data-sharepost]"); if (shp) { var shId = shp.dataset.sharepost, inChat = shp.classList.contains("dm-card"); return openNoteTarget(shId).then(function () { if (inChat) sgFeed(shId); }); }
     var pk = t.closest("[data-dmpick]"); if (pk) {
@@ -8348,6 +8365,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     openTag: openTag, openGroup: function (id) { return openGroup(id); }, watchAt: watchAt, myOpenGroups: myOpenGroups, gtagHTML: gtagHTML,
     openCommentsFor: openCommentsFor, isMuted: function (u) { return !!muted[u]; }, toggleMute: toggleMute, commentCount: function (id) { return (comments[id] || []).length; },
     pickFriendToSend: function (text, card) { openPick(text, card); },
+    passItOn: function (spinId, url, card) { openPick(url, card, spinId); },
     isPub: function (uid) { return isPub(uid); },
     /* for the tour (feed/tour.js): the real screens behind its "do it now" buttons */
     setup: function () { openSetup(); }, closeAll: closeAll,
@@ -9609,7 +9627,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=95" defer></script>
+<script src="/feed/spins/spins.js?v=96" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
