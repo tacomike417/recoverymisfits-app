@@ -1,4 +1,4 @@
--- porch_140 (21 Dec 2026 7:46am run, Porch Manager). NOT RUN YET: waiting on Mike's approval of the database change.
+-- porch_140 (21 Dec 2026 7:46am run, Porch Manager). NOT RUN YET: the database asks Mike to confirm this change (1:46pm run tried; nobody answered).
 -- Rulebook: "Old-timers don't share reels." Third time the Facebook-reel sharer (it rotates through house accounts,
 -- outside this repo) put reels under old-timers: chucksmith, bigbookdanny, mark_j, sandyrise, professerpaul164
 -- (20-21 Dec overnight). Fixed for good with a guard: any Facebook reel Spin that lands on an old-timer moves at
@@ -51,6 +51,7 @@ begin
       and not exists (select 1 from porch_spins s where s.user_id = m.user_id and s.fb_id is not null
                       and s.created_at > now() - interval '4 days')
     order by random() limit 1;
+    continue when new_uid is null;
     update porch_posts set user_id = new_uid where id = r.post_id;
     update porch_spins set user_id = new_uid where id = r.id;
   end loop;
