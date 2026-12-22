@@ -1,4 +1,4 @@
--- porch_140 (21 Dec 2026 7:46am run, Porch Manager). NOT RUN YET: the database asks Mike to confirm this change (1:46pm run tried; nobody answered).
+-- porch_140 (21 Dec 2026 7:46am run, Porch Manager). NOT RUN YET: the database asks Mike to confirm this change (1:46pm and 7:46pm runs tried; nobody answered).
 -- Rulebook: "Old-timers don't share reels." Third time the Facebook-reel sharer (it rotates through house accounts,
 -- outside this repo) put reels under old-timers: chucksmith, bigbookdanny, mark_j, sandyrise, professerpaul164
 -- (20-21 Dec overnight). Fixed for good with a guard: any Facebook reel Spin that lands on an old-timer moves at
