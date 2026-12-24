@@ -7,8 +7,10 @@
      * ONLY THE NEWEST CARD. Somebody with years of history gets their newest
        one and nothing else -- no "41 cards added". The rest are sitting in
        the pile for them to find.
-     * Under the card: the milestone, then the date. An X to close. That is
-       all -- they can screenshot it, or save it properly from the pile.
+     * Under the card: the milestone, then the date. An X to close.
+     * v4.17 (24 Dec 2026, Mike): under that, a box with one sentence saying
+       what the card is, then Share to the Porch and Share this card
+       (Facebook symbol; it opens the one share sheet).
      * COINS OWN THEIR DAY. If a coin popped up today, the card waits until
        they open the app on a later day. The two never share a moment.
      * CARD 000 NEVER POPS. Day one belongs to the 24 Hours coin -- "That
@@ -111,6 +113,18 @@
       ".rm-pr-ms{position:relative;margin:22px 0 0;text-align:center;font-weight:800;font-size:22px;line-height:1.2;color:#f6ecd6}",
       ".rm-pr-when{position:relative;margin:6px 0 0;text-align:center;font-weight:700;font-size:12px;letter-spacing:1.6px;",
         "text-transform:uppercase;color:#d7b253}",
+      /* v4.17 (24 Dec 2026, Mike): a box saying what the card is, then the share buttons */
+      ".rm-pr-what{position:relative;width:min(84vw,420px);box-sizing:border-box;margin:16px 0 0;padding:13px 16px;border-radius:12px;",
+        "background:rgba(215,178,83,.08);border:1px solid rgba(215,178,83,.3);color:#ece2cb;font-size:15px;line-height:1.45;text-align:center}",
+      ".rm-pr-acts{position:relative;width:min(84vw,420px);display:flex;flex-direction:column;gap:10px;margin:14px 0 0}",
+      ".rm-pr-b{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;border-radius:999px;cursor:pointer;",
+        "font-family:inherit;font-weight:800;font-size:14.5px;letter-spacing:1.4px;text-transform:uppercase}",
+      ".rm-pr-b svg{width:19px;height:19px}",
+      ".rm-pr-gold{border:0;background:#d7b253;color:#17130b}",
+      ".rm-pr-out{background:transparent;border:1.4px solid rgba(215,178,83,.5);color:#f6ecd6}",
+      ".rm-pr-say{position:relative;margin:8px 0 0;min-height:16px;text-align:center;font-size:12px;color:#cfc6b4}",
+      ".rm-pr{overflow-y:auto;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}",
+      "@media (max-height:740px){.rm-pr{justify-content:flex-start}.rm-pr-card{width:min(64vw,320px)}}",
       ".rm-pr-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:2;display:grid;place-items:center;",
         "width:44px;height:44px;border-radius:50%;border:1px solid rgba(215,178,83,.45);background:rgba(14,14,13,.9);",
         "color:#f6ecd6;font-size:22px;cursor:pointer}",
@@ -136,6 +150,37 @@
       }
     }
     box.innerHTML = h;
+  }
+
+  /* ---- v4.17: what the card is, and the picture that gets shared ---------------- */
+  function what(e) {
+    var c = e.card, nm = c.name || "Survival Pile";
+    return "This is your " + nm + " card, a Survival Pile card for the little milestones between the big coins.";
+  }
+  function cardJpg(c) {
+    return new Promise(function (ok, bad) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var cv = document.createElement("canvas");
+          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+          var g = cv.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
+          cv.toBlob(function (b) { b ? ok(b) : bad(); }, "image/jpeg", 0.92);
+        } catch (err) { bad(err); }
+      };
+      im.onerror = bad;
+      im.src = ART + c.code + ".webp";
+    });
+  }
+  function needShare() {
+    if (window.RMShare) return Promise.resolve(window.RMShare);
+    return new Promise(function (ok) {
+      var s = document.createElement("script");
+      s.src = "/assets/share-sheet.js";
+      s.onload = function () { ok(window.RMShare || null); };
+      s.onerror = function () { ok(null); };
+      document.head.appendChild(s);
+    });
   }
 
   /* ---- open / close ---------------------------------------------------------- */
@@ -166,7 +211,13 @@
       '<div class="rm-pr-card"><img src="' + ART + esc(c.code) + '.webp" alt="' + esc(c.name || "") + '">' +
         (badge != null ? '<span class="rm-pr-badge">' + esc(badge) + '</span>' : "") + '</div>' +
       '<p class="rm-pr-ms">' + esc(milestone(e)) + '</p>' +
-      '<p class="rm-pr-when">' + esc(P.fmt(e.date)) + '</p>';
+      '<p class="rm-pr-when">' + esc(P.fmt(e.date)) + '</p>' +
+      '<div class="rm-pr-what">' + esc(what(e)) + '</div>' +
+      '<div class="rm-pr-acts">' +
+        '<button type="button" class="rm-pr-b rm-pr-gold" data-a="porch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10.5 12 4l9.5 6.5"/><path d="M5 9.5V20M19 9.5V20M2.5 20h19"/><path d="M8.5 15h7M8.5 15v5M15.5 15v5"/></svg>Share to the Porch</button>' +
+        '<button type="button" class="rm-pr-b rm-pr-out" data-a="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.4V14h2.8v8h3.3z"/></svg>Share this card</button>' +
+      '</div>' +
+      '<p class="rm-pr-say" role="status" aria-live="polite"></p>';
     sparkles(el.querySelector(".rm-pr-sp"));
 
     document.body.appendChild(el);
@@ -175,6 +226,28 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
 
     el.querySelector(".rm-pr-x").addEventListener("click", close);
+    var say = el.querySelector(".rm-pr-say");
+    el.querySelector('[data-a="porch"]').addEventListener("click", function () {
+      say.textContent = "Getting it ready…";
+      cardJpg(c).then(function (blob) {
+        /* no close() here: its history.back() would race the trip to the Porch */
+        if (window.RMToPorch) return window.RMToPorch({ blob: blob, name: "survival-pile-" + c.code + ".jpg" });
+        location.href = "/feed/porch.html";
+      }, function () { say.textContent = "Couldn't get the picture. Try again."; });
+    });
+    el.querySelector('[data-a="share"]').addEventListener("click", function () {
+      needShare().then(function (S) {
+        if (!S) { say.textContent = "Sharing isn't ready. Open it from your Survival Pile."; return; }
+        S.open({
+          title: c.name || "The Survival Pile", sub: "The Survival Pile",
+          thumb: ART + c.code + ".webp",
+          picture: function () { return cardJpg(c); },
+          name: "survival-pile-" + c.code + ".jpg",
+          link: "https://recoverymisfits.org/pile/" + encodeURIComponent(c.code) + "/",
+          text: "The Survival Pile — Recovery Misfits"
+        });
+      });
+    });
     /* Tapping the dark closes it; tapping the card does not. */
     el.addEventListener("click", function (ev) { if (ev.target === el) close(); });
 
