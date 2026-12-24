@@ -1411,6 +1411,7 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 .ccard .thumbs.one img{height:auto;max-height:64vh;object-fit:contain;background:#000}
 .ccard .thumbs button{top:8px;right:8px;width:34px;height:34px;font-size:16px}
 .ccard .thumbs button.deco{top:auto;right:auto;left:8px;bottom:8px;width:40px;height:40px;font-size:19px}
+.cpic{display:block;width:100%;max-width:240px;margin-top:6px;border-radius:12px;object-fit:cover}
 .ccard .thumbs button.pedit{top:auto;right:auto;left:8px;bottom:8px;width:auto;height:auto;padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:800 14px Arial,sans-serif}
 .thumbs button.pedit{top:auto;right:auto;left:4px;bottom:4px;width:auto;padding:4px 8px;border-radius:999px;font-size:12px}
 #cgt .gtag{margin:10px 14px 12px;cursor:default}
@@ -2332,7 +2333,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.19</span>
+  <span class="ver" id="ver">v4.20</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3192,6 +3193,17 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var sz = handSize(t), ft = c.font ? ";font:" + CARD_FONT[c.font].replace("{s}", Math.round(sz * (c.font === "block" ? 0.92 : 1))) : ";font-size:" + sz + "px";
     return '<div class="hand' + (c.font ? " hf-" + c.font : "") + '" style="background:' + c.bg + ";color:" + c.ink + ft + (c.fx ? ";" + c.fx : "") + '">' + esc(t) + "</div>";
   }
+  /* v4.20 PICTURES IN COMMENTS (24 Dec 2026, Mike: girls posting their Christmas selfies in the comments).
+     A comment can end with a line [pic:/assets/house/...]; it shows as a picture under the words. Only our own
+     /assets/house/ pictures, so nothing from outside ever loads here. */
+  var CPIC = /\n?\[pic:(\/assets\/house\/[A-Za-z0-9_\/.-]+\.(?:webp|jpg|jpeg|png))\]\s*$/;
+  function cmBody(b) {
+    b = String(b || ""); var m = b.match(CPIC);
+    if (!m) return linkify(b);
+    var t = b.replace(CPIC, "").trim();
+    return (t ? linkify(t) : "") + '<img class="cpic" src="' + m[1] + '" alt="" loading="lazy">';
+  }
+  function cmText(b) { return String(b || "").replace(CPIC, "").trim() || "\ud83d\udcf7"; }
   function linkify(s) {
     return esc(s).replace(/\b((?:https?:\/\/|www\.)[^\s<]+)/gi, function (u) {
       var href = /^https?:/i.test(u) ? u : "https://" + u;
@@ -3447,7 +3459,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     function bub(c, big) {
       return '<div class="cmp' + (big ? " cmtop" : "") + '" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) +
         '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button>" +
-        (big && best >= 2 ? '<i class="tbadge">Top comment \u00b7 \u2665 ' + best + "</i>" : "") + "</b><span>" + linkify(c.body) + "</span></div></div>";
+        (big && best >= 2 ? '<i class="tbadge">Top comment \u00b7 \u2665 ' + best + "</i>" : "") + "</b><span>" + cmBody(c.body) + "</span></div></div>";
     }
     var head = '<button type="button" class="tk-h" data-comments><b>What people are saying</b>' + (list.length >= 2 ? "<em>See all " + list.length + " \u203a</em>" : "") + "</button>";
     return '<div class="cm-paper cm2">' + head + bub(top, true) + (other ? bub(other, false) : "") + seat + "</div>";
@@ -4886,7 +4898,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   }
   function oneComment(c, isReply) {
     var own = c.user_id === me.uid, h = cHearts[c.id] || {}, loved = !!h[me.uid], any = Object.keys(h).length > 0;
-    return '<div class="c1' + (isReply ? " rp" : "") + '" data-comment="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div style="flex:1;min-width:0"><div class="bub' + (any ? " hearted" : "") + '"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + linkify(c.body) + "</span>" + (any ? '<i class="chb" aria-label="Loved">' + CHEART + "</i>" : "") + "</div>" +
+    return '<div class="c1' + (isReply ? " rp" : "") + '" data-comment="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div style="flex:1;min-width:0"><div class="bub' + (any ? " hearted" : "") + '"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span>" + (any ? '<i class="chb" aria-label="Loved">' + CHEART + "</i>" : "") + "</div>" +
       (own ? "" : '<button type="button" class="cheart' + (loved ? " on" : "") + '" data-clove aria-pressed="' + loved + '" aria-label="' + (loved ? "Take back your love" : "Love this comment") + '">' + CHEART + "</button>") +
       "<small>" + ago(c.created_at) + (c.edited_at ? " · edited" : "") +
       '<button type="button" data-creply>Reply</button>' +
@@ -7930,7 +7942,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         '<button type="button" data-vs aria-label="Send this share to somebody">' + ico("send") + "</button></div>" +
       '<div class="cm-paper vpaper">' +
         (list.length > 2 ? '<button type="button" class="all" data-vc>View all ' + list.length + " comments</button>" : "") +
-        list.slice(-2).map(function (c) { return '<div class="cmp" data-vc>' + avatar(people[c.user_id]) + '<div class="cmp-b"><b>' + esc(name(c.user_id)) + "</b><span>" + esc(c.body) + "</span></div></div>"; }).join("") +
+        list.slice(-2).map(function (c) { return '<div class="cmp" data-vc>' + avatar(people[c.user_id]) + '<div class="cmp-b"><b>' + esc(name(c.user_id)) + "</b><span>" + esc(cmText(c.body)) + "</span></div></div>"; }).join("") +
         '<button type="button" class="cm-say" data-vc="say">' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + (list.length ? "Add a comment…" : "Say something kind…") + "</span></button></div>";
     $("vquick").innerHTML = VQUICK.map(function (q, k) { return '<button type="button" data-vq="' + k + '">' + q + "</button>"; }).join("");
     vDots(at);
