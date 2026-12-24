@@ -1428,6 +1428,23 @@ html.kb #compose:not(.starting) #csendk{display:block}
 .ctools button i{position:absolute;top:-3px;left:50%;margin-left:10px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--gold);color:#17130b;font:900 11px/18px Arial,sans-serif;font-style:normal;text-align:center}
 .ctools button i:empty{display:none}
 html.kb .ctools{display:none}
+/* v4.18 FACEBOOK-STYLE SHARE SCREEN (24 Dec 2026, Mike picked the right-hand mockup) */
+#compose .ctop{position:sticky;top:calc(-14px - env(safe-area-inset-top,0px));z-index:4;margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 0;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+#csendk{display:block}
+#compose.starting #csendk{display:none}
+#compose .ccard .thumbs.one img{max-height:44vh}
+#compose .ctools{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;margin:0 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--field);overflow:hidden}
+#compose .ctools::before{content:"ADD TO YOUR SHARE";padding:12px 14px 6px;font:500 12px "RM Rail",Oswald,sans-serif;letter-spacing:.16em;color:var(--gold)}
+#compose .ctools button{display:flex;align-items:center;gap:12px;flex:none;max-width:none;width:100%;padding:9px 14px;border-top:1px solid var(--line);text-align:left;color:var(--cream);font:600 16px Arial,sans-serif}
+#compose .ctools button:first-of-type{border-top:0}
+#compose .ctools button span{flex:none;width:38px;height:38px;margin:0;font-size:18px}
+#compose .ctools button b{font-weight:600}
+#compose .ctools button i{position:static;margin:0 0 0 auto}
+#compose .page{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.cdock{position:absolute;left:0;right:0;bottom:0;z-index:5;max-width:480px;margin:0 auto;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.cdock .csend{display:block;width:100%;padding:16px;border:0;border-radius:999px;background:var(--gold2);color:var(--ink);font:800 18px Arial,sans-serif;cursor:pointer}
+.cdock .csend[disabled]{opacity:.4}
+#compose.starting .cdock,html.kb .cdock{display:none}
 .cpanel{position:absolute;inset:0;z-index:5}
 .cpanel[hidden],.cpv[hidden]{display:none}
 .cp-dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
@@ -2313,7 +2330,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.17</span>
+  <span class="ver" id="ver">v4.18</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2595,7 +2612,6 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <!-- SHARE LIVES DOWN HERE (v181, Mike: "by the time you scroll down and start working on it, it's like, okay,
          how the hell do I make this thing"). Always on screen, by the thumb. The one in the top bar (#csendk) only
          shows while the keyboard is up, because this row hides then. "Look" is gone: a collage is wood, period. -->
-    <button type="button" class="csend" id="csend" disabled>Share</button>
   </div>
     <!-- v223, Mike: "that 988 is easily confused for a text input box. move it to the bottom ... make it a
          different color". It sits at the bottom of the screen now, just over the buttons, in its own blue,
@@ -2604,6 +2620,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <button type="button" class="addpic" id="addpic" hidden></button>
     <input type="file" id="cfile" accept="image/*" multiple hidden><input type="file" id="cfilecam" accept="image/*" capture="environment" hidden>
   </div>
+  <!-- v4.18 FACEBOOK STYLE (24 Dec 2026, Mike: "the actual share button gets lost on the page ... we need the whole
+       posting process to be obvious and easy and simple"; picked the Facebook-style mockup). Share is pinned to the
+       bottom of the screen by the thumb, and the top-bar Share is always there too. -->
+  <div class="cdock" id="cdock"><button type="button" class="csend" id="csend" disabled>Share to the Porch</button></div>
   <div class="cpanel" id="cpanel" hidden>
     <div class="cp-dim" data-cpx></div>
     <div class="cp-sheet"><div class="g"></div><button type="button" class="cp-x" data-cpx aria-label="Close">✕</button><h3 id="cptitle">Tags</h3>
@@ -4342,7 +4362,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var start = mode === "snap" && !photos.length && !editingPost;
     $("compose").classList.toggle("starting", start);
     $("cstart").classList.toggle("busy", adding); $("cstarthint").textContent = adding ? "Getting your picture ready…" : "You'll see it before anybody else does.";
-    if (!sending) { $("csend").textContent = editingPost ? "Save" : "Share"; $("csendk").textContent = $("csend").textContent; }
+    if (!sending) { $("csend").textContent = editingPost ? "Save" : "Share to the Porch"; $("csendk").textContent = editingPost ? "Save" : "Share"; }
     $("cbody").maxLength = mode === "sign" ? SIGN_MAX : 2000;
     $("cbody").style.minHeight = mode === "say" ? "150px" : mode === "sign" ? "250px" : "54px";
     document.querySelectorAll("#needs [data-need]").forEach(function (b) { b.classList.toggle("on", b.dataset.need === need); });
