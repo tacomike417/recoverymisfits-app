@@ -1412,6 +1412,15 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 .ccard .thumbs button{top:8px;right:8px;width:34px;height:34px;font-size:16px}
 .ccard .thumbs button.deco{top:auto;right:auto;left:8px;bottom:8px;width:40px;height:40px;font-size:19px}
 .cpic{display:block;width:100%;max-width:240px;margin-top:6px;border-radius:12px;object-fit:cover}
+#comments .cbar .ccam{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent!important;color:var(--pink,#1b1a17)!important;border:1.5px solid #cfc5ad}
+#comments .cbar .ccam svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+#comments .cbar .ccam.on{border-color:var(--pgold,#d6b36a)}
+.cpicbox{position:relative;display:inline-block;margin:6px 0 4px 54px}
+.cpicbox[hidden],.cpicmenu[hidden]{display:none}
+.cpicbox img{display:block;max-width:140px;max-height:140px;border-radius:12px;object-fit:cover}
+.cpicbox button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font:700 14px Arial,sans-serif;cursor:pointer}
+.cpicmenu{display:flex;gap:8px;padding:6px 0 4px 54px}
+.cpicmenu button{padding:10px 14px;border-radius:999px;border:1.5px solid #cfc5ad;background:#fffdf7;color:#1b1a17;font:700 14px Arial,sans-serif;cursor:pointer}
 .ccard .thumbs button.pedit{top:auto;right:auto;left:8px;bottom:8px;width:auto;height:auto;padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:800 14px Arial,sans-serif}
 .thumbs button.pedit{top:auto;right:auto;left:4px;bottom:4px;width:auto;padding:4px 8px;border-radius:999px;font-size:12px}
 #cgt .gtag{margin:10px 14px 12px;cursor:default}
@@ -2333,7 +2342,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.21</span>
+  <span class="ver" id="ver">v4.22</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2709,7 +2718,11 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div id="clist"></div>
     <div class="atbar" id="atm"></div>
     <div class="replyto" id="replyto"></div>
-    <div class="cbar"><span id="cme"></span><textarea id="cin" rows="1" maxlength="1000" placeholder="Say something kind…"></textarea><button type="button" id="cgo" disabled>Send</button></div>
+    <!-- v4.22 PICTURES IN COMMENTS (24 Dec 2026, Mike): a camera button by the box; take one or pick one -->
+    <div class="cpicbox" id="cpicbox" hidden><img id="cpicimg" alt=""><button type="button" id="cpicx" aria-label="Remove picture">✕</button></div>
+    <div class="cpicmenu" id="cpicmenu" hidden><button type="button" data-cpm="cam">📷 Take a picture</button><button type="button" data-cpm="lib">🖼️ Pick from my phone</button></div>
+    <div class="cbar"><span id="cme"></span><button type="button" class="ccam" id="ccam" aria-label="Add a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button><textarea id="cin" rows="1" maxlength="1000" placeholder="Say something kind…"></textarea><button type="button" id="cgo" disabled>Send</button></div>
+    <input type="file" id="cpicf" accept="image/*" hidden><input type="file" id="cpicc" accept="image/*" capture="environment" hidden>
   </div>
 </div>
 
@@ -3196,12 +3209,12 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* v4.20 PICTURES IN COMMENTS (24 Dec 2026, Mike: girls posting their Christmas selfies in the comments).
      A comment can end with a line [pic:/assets/house/...]; it shows as a picture under the words. Only our own
      /assets/house/ pictures, so nothing from outside ever loads here. */
-  var CPIC = /\n?\[pic:(\/assets\/house\/[A-Za-z0-9_\/.-]+\.(?:webp|jpg|jpeg|png))\]\s*$/;
+  var CPIC = /\n?\[pic:((?:\/assets\/house\/[A-Za-z0-9_\/.-]+\.(?:webp|jpg|jpeg|png))|(?:[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg))\]\s*$/;
   function cmBody(b) {
     b = String(b || ""); var m = b.match(CPIC);
     if (!m) return linkify(b);
     var t = b.replace(CPIC, "").trim();
-    return (t ? linkify(t) : "") + '<img class="cpic" src="' + m[1] + '" alt="" loading="lazy">';
+    return (t ? linkify(t) : "") + '<img class="cpic" src="' + pic(m[1]) + '" alt="" loading="lazy">';
   }
   function cmText(b) { return String(b || "").replace(CPIC, "").trim() || "\ud83d\udcf7"; }
   function linkify(s) {
@@ -4924,6 +4937,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   function clearBox() {
     replyTo = null; editingC = null; markC();
     $("cin").value = ""; $("cin").style.height = ""; $("cgo").disabled = true; paintReplyBar();
+    cPic = null; if ($("cpicmenu")) { $("cpicmenu").hidden = true; paintCPic(); }
   }
   function findComment(id) { return (comments[openPost] || []).find(function (c) { return c.id === id; }); }
   function openComments(id) {
@@ -4933,7 +4947,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     loadCHearts(comments[id]).then(function () { if (openPost === id) paintComments(); });
     setTimeout(function () { var l = $("clist"); l.scrollTop = l.scrollHeight; }, 30);
   }
-  function grow() { var b = $("cin"); b.style.height = "auto"; b.style.height = Math.min(120, b.scrollHeight) + "px"; $("cgo").disabled = !b.value.trim(); }
+  function grow() { var b = $("cin"); b.style.height = "auto"; b.style.height = Math.min(120, b.scrollHeight) + "px"; $("cgo").disabled = !b.value.trim() && !(typeof cPic !== "undefined" && cPic && !editingC); }
   $("cin").addEventListener("input", grow);
   $("cin").addEventListener("focus", function () { if (!signedIn() || !me.member || !me.member.verified_at) { this.blur(); gate(function () { $("cin").focus(); }); } });
   function startReply(cid) {
@@ -4952,25 +4966,46 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   function startEditC(cid) {
     var c = findComment(cid); if (!c) return;
     replyTo = null; editingC = c;
-    $("cin").value = c.body; paintReplyBar(); grow(); markC(); $("cin").focus(); keepInView();
+    $("cin").value = String(c.body || "").replace(CPIC, "").trim(); paintReplyBar(); grow(); markC(); $("cin").focus(); keepInView();
   }
   $("replyto").addEventListener("click", function (e) { if (e.target.closest("[data-cancelc]")) clearBox(); });
+  /* v4.22 PICTURES IN COMMENTS: one picture, shrunk on the phone, checked on the server like any share */
+  var cPic = null;
+  function paintCPic() {
+    $("cpicbox").hidden = !cPic; if (cPic) $("cpicimg").src = cPic;
+    $("ccam").classList.toggle("on", !!cPic); $("ccam").hidden = !!editingC;
+    grow();
+  }
+  $("ccam").addEventListener("click", function () { $("cpicmenu").hidden = !$("cpicmenu").hidden; });
+  $("cpicmenu").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cpm]"); if (!b) return;
+    $("cpicmenu").hidden = true; $(b.dataset.cpm === "cam" ? "cpicc" : "cpicf").click();
+  });
+  ["cpicf", "cpicc"].forEach(function (k) {
+    $(k).addEventListener("change", async function () {
+      var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+      try { cPic = await shrink(f); } catch (e) { cPic = null; toast("That picture couldn't be read."); }
+      paintCPic();
+    });
+  });
+  $("cpicx").addEventListener("click", function () { cPic = null; paintCPic(); });
   async function sendComment(sure) {
-    var t = $("cin").value.trim(); if (!t) return;
-    $("cgo").disabled = true; $("cgo").textContent = "…";
+    var t = $("cin").value.trim(); if (!t && !(cPic && !editingC)) return;
+    $("cgo").disabled = true; $("cgo").textContent = cPic && !editingC ? "Checking picture…" : "…";
     var r, local = isSample(openPost) || (editingC && String(editingC.id).indexOf("local-") === 0);
     if (editingC) r = local ? { ok: true, edited_at: new Date().toISOString() } : await fn("porch", { action: "edit", comment_id: editingC.id, body: t, sure: !!sure });
     else {
       var parent = replyTo ? (replyTo.parent_id || replyTo.id) : null;
       r = local ? { ok: true, id: "local-" + Date.now(), parent_id: parent }
-        : await fn("porch", { action: "comment", post_id: openPost, body: t, parent_id: replyTo ? replyTo.id : undefined, sure: !!sure });
+        : await fn("porch", Object.assign({ action: "comment", post_id: openPost, body: t, parent_id: replyTo ? replyTo.id : undefined, sure: !!sure }, cPic ? { photo: cPic, faces_ok: true } : {}));
     }
     paintReplyBar(); $("cgo").disabled = false;
     if (r.pause) { pauseFor = "comment"; return open("pause"); }
     if (!r.ok) return toast(r.error || "That didn't send.");
     var l = $("clist"), keep = l.scrollTop;
-    if (editingC) { editingC.body = t; editingC.edited_at = r.edited_at; }
-    else comments[openPost].push({ id: r.id, post_id: openPost, user_id: me.uid, body: t, parent_id: r.parent_id || null, created_at: new Date().toISOString() });
+    if (editingC) { var keepPic = (String(editingC.body || "").match(CPIC) || [""])[0]; editingC.body = keepPic ? (t ? t + "\n" : "") + keepPic.replace(/^\n/, "") : t; editingC.edited_at = r.edited_at; }
+    else comments[openPost].push({ id: r.id, post_id: openPost, user_id: me.uid, body: r.body || t, parent_id: r.parent_id || null, created_at: new Date().toISOString() });
+    cPic = null; paintCPic();
     var wasReply = !!replyTo || !!editingC;
     clearBox(); paintComments(); refreshComments(openPost);
     l.scrollTop = wasReply ? keep : l.scrollHeight;

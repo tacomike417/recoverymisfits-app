@@ -598,7 +598,7 @@ Deno.serve(async (req) => {
      and comment the minute their email is confirmed. What still stands: one confirmed email per person, the
      hourly limits, the word and link checks, and a report hides a share until a moderator looks. */
 
-  const text = String(b.body || "").trim();
+  let text = String(b.body || "").trim();
 
   if (b.action === "post" || b.action === "comment") {
     const isPost = b.action === "post";
@@ -612,7 +612,12 @@ Deno.serve(async (req) => {
     const care = CARE.test(text);
 
     if (!isPost) {
-      if (!text) return json({ error: "Say something first." }, 400);
+      /* PICTURES IN COMMENTS (v4.22, 24 Dec 2026, Mike: "i want people to be able to post pictures in comments,
+         you can upload or open your camera ... need the facecheck thing too"). One picture per comment, through the
+         same photo check as shares. It rides at the end of the body as [pic:<path>]; nobody can type their own. */
+      const cphoto = typeof b.photo === "string" && /^data:image\//.test(b.photo) ? b.photo : "";
+      const words = text.replace(/\[pic:[^\]]*\]/g, "").trim();
+      if (!words && !cphoto) return json({ error: "Say something first." }, 400);
       const { data: post } = await admin.from("porch_posts").select("user_id, hidden_at").eq("id", b.post_id).maybeSingle();
       if (!post || post.hidden_at) return json({ error: "That post is gone." }, 404);
       const { data: blocked } = await admin.rpc("porch_blocked", { a: user.id, b: post.user_id });
@@ -629,9 +634,20 @@ Deno.serve(async (req) => {
         if (pblocked) return json({ error: "You can't reply there." }, 403);
         parent = pc.parent_id || pc.id;
       }
-      const { data, error } = await admin.from("porch_comments").insert({ post_id: b.post_id, user_id: user.id, body: text, parent_id: parent }).select("id").single();
+      let cbody = words;
+      if (cphoto) {
+        const b64 = cphoto.replace(/^data:image\/\w+;base64,/, "");
+        let bytes: Uint8Array;
+        try { bytes = decodeBase64(b64); } catch { return json({ error: "That photo couldn't be read." }, 400); }
+        const bad = await photoOk(bytes, b64, !!b.faces_ok);
+        if (bad === NEED_FACES) return json({ error: FACES_MSG, need: "faces" }, 400);
+        if (bad) return json({ error: bad }, 400);
+        const path = await storePhoto(user.id, bytes); if (!path) return json({ error: "The photo didn't upload. Try again." }, 500);
+        cbody = (words ? words + "\n" : "") + "[pic:" + path + "]";
+      }
+      const { data, error } = await admin.from("porch_comments").insert({ post_id: b.post_id, user_id: user.id, body: cbody, parent_id: parent }).select("id").single();
       if (error) return json({ error: "That didn't go through. Try again." }, 500);
-      return json({ ok: true, id: data.id, parent_id: parent, care });
+      return json({ ok: true, id: data.id, parent_id: parent, care, body: cbody });
     }
 
     // GROUPS (1 Oct 2026): sharing in a group means being in it
@@ -882,8 +898,10 @@ Deno.serve(async (req) => {
     const isPost = !!b.post_id;
     const table = isPost ? "porch_posts" : "porch_comments";
     const id = b.post_id || b.comment_id;
-    const { data: row } = await admin.from(table).select(isPost ? "user_id, hidden_at, photo_paths, card_style, reshare_of, need" : "user_id, hidden_at").eq("id", id).maybeSingle();
+    const { data: row } = await admin.from(table).select(isPost ? "user_id, hidden_at, photo_paths, card_style, reshare_of, need" : "user_id, hidden_at, body").eq("id", id).maybeSingle();
     if (!row || (row as any).hidden_at) return json({ error: "That's gone." }, 404);
+    /* v4.22: a comment's picture stays put on an edit; only the words change, and nobody can type a [pic:] */
+    const cpicKeep = !isPost ? ((String((row as any).body || "").match(/\[pic:[^\]]*\]\s*$/) || [""])[0]) : "";
     if ((row as any).user_id !== user.id) return json({ error: "You can only edit your own." }, 403);
     /* PHOTOS CAN CHANGE ON AN EDIT (v223, 7 Oct 2026, Mike: "went to edit, didn't find add more photos like
        expected"). { photos: [...] } is the whole list, in order: a path the share already has is kept, a new
@@ -893,7 +911,8 @@ Deno.serve(async (req) => {
     const photosEditable = isPost && !(row as any).reshare_of && (row as any).need !== "moment" && !had.some((p) => String(p).startsWith("/"));
     const wanted: unknown[] | null = photosEditable && Array.isArray(b.photos) ? b.photos.slice(0, 4) : null;
     if (wanted && wanted.some((p) => typeof p !== "string" || !(had.includes(p as string) || /^data:image\/\w+;base64,/.test(p as string)))) return json({ error: "That photo couldn't be read." }, 400);
-    const hasPhotos = wanted ? wanted.length > 0 : had.length > 0;
+    if (!isPost) text = text.replace(/\[pic:[^\]]*\]/g, "").trim();
+    const hasPhotos = wanted ? wanted.length > 0 : (had.length > 0 || !!cpicKeep);
     if (!text && !hasPhotos) return json({ error: "Say something first." }, 400);
     if (text.length > (isPost ? 2000 : 1000)) return json({ error: "That's too long." }, 400);
     if (isPost && (row as any).card_style != null && !hasPhotos && text.length > 150) return json({ error: "Sayings are 150 characters or less." }, 400);
@@ -901,7 +920,7 @@ Deno.serve(async (req) => {
     const l = await checkLinks(text); if (l) return json({ error: l }, 400);
     if (!b.sure && heated(text)) return json({ pause: true });
     const edited_at = new Date().toISOString();
-    const change: Record<string, unknown> = { body: text || null, edited_at };
+    const change: Record<string, unknown> = { body: (cpicKeep ? (text ? text + "\n" : "") + cpicKeep : text) || null, edited_at };
     if (isPost && b.need != null) {
       if (!["talk", "experience", "strength", "hope", "question"].includes(String(b.need))) return json({ error: "Pick what you need." }, 400);
       change.need = String(b.need);
