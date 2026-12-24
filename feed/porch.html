@@ -2342,7 +2342,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.24</span>
+  <span class="ver" id="ver">v4.25</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2924,7 +2924,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       <input type="text" class="ename" id="ename" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Mike N.">
       <p class="lhint">Leave it blank and people see your username.</p>
       <label class="l" for="ebio">BIO</label>
-      <textarea id="ebio" maxlength="160" placeholder="A line or two about you."></textarea>
+      <textarea id="ebio" maxlength="400" placeholder="A line or two about you."></textarea>
       <div class="count" id="ebiocount"></div>
       <div id="emorewrap" hidden><label class="l" for="easkin">ASK ME ABOUT</label><p class="lhint">3 things you'd be glad to talk about.</p><div class="elinks" id="easks"></div>
       <label class="l" for="esongin">MY SONG</label><div class="elinks" id="esong"></div></div>
@@ -5262,7 +5262,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* the name they typed in is the big line when there is one; the username is always shown */
   function paintSearch(list, q, empty, note) {
     $("slist").innerHTML = (note ? '<p class="snote">' + note + "</p>" : "") + (list.length ? list.map(function (m) {
-      var sub = (m.real_name ? "@" + m.handle + (m.bio ? " · " + m.bio : "") : m.bio) || "";
+      var b1 = m.bio ? String(m.bio).split("\n")[0] : ""; /* lists show the bio's first line only (24 Dec 2026: bios can be longer now) */
+      var sub = (m.real_name ? "@" + m.handle + (b1 ? " · " + b1 : "") : b1) || "";
       return '<button type="button" class="sr" data-u="' + m.user_id + '">' + avatar(m) + "<span class=\"srw\"><b>" + esc(m.real_name || m.handle) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span></button>";
     }).join("") : '<p class="pempty">' + (empty || (q ? "Nobody on the Porch goes by that." : "Type a name or a username. Or tap People near me.")) + "</p>");
   }
@@ -5904,7 +5905,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var m = me.member || {};
     $("ecover").style.backgroundImage = m.cover_path ? "url('" + pic(m.cover_path) + "')" : "";
     $("eavin").innerHTML = avatar(m);
-    $("ebiocount").textContent = $("ebio").value.length + " / 160";
+    $("ebiocount").textContent = $("ebio").value.length + " / 400";
     $("evis").innerHTML = visHTML(editVis);
   }
   function openEdit() {
@@ -6148,7 +6149,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   function suDots() { var tot = SU_LAST + 2, h = '<div class="su-dots">'; for (var i = 0; i < tot; i++) h += '<i class="' + (i <= suStep + 1 ? "on" : "") + '"></i>'; return h + "</div>"; }
   function personRow(m) {
     people[m.user_id] = people[m.user_id] || m;
-    return '<div class="su-p">' + avatar(m) + '<span class="tw" data-u="' + m.user_id + '"><b>' + esc(m.handle) + "</b>" + (m.bio ? "<small>" + esc(m.bio) + "</small>" : "") + "</span>" + friendBtn(m.user_id, true) + "</div>";
+    return '<div class="su-p">' + avatar(m) + '<span class="tw" data-u="' + m.user_id + '"><b>' + esc(m.handle) + "</b>" + (m.bio ? "<small>" + esc(String(m.bio).split("\n")[0]) + "</small>" : "") + "</span>" + friendBtn(m.user_id, true) + "</div>";
   }
   function paintSetup() {
     var m = me.member || {}, last = suOnly || suStep >= SU_LAST;
@@ -6163,7 +6164,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         '<p class="estatus" id="sustatus" role="status" style="text-align:center"></p>' +
         '<div class="eform"><label class="l" for="suname">NAME PEOPLE SEE <span class="opt">optional</span></label><input type="text" class="ename" id="suname" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Mike N." value="' + esc(m.real_name || "") + '">' +
         '<p class="lhint">Leave it blank and people see your username.</p>' +
-        '<label class="l" for="subio">BIO <span class="opt">optional</span></label><textarea id="subio" maxlength="160" placeholder="A line or two about you.">' + esc(m.bio || "") + "</textarea></div>" +
+        '<label class="l" for="subio">BIO <span class="opt">optional</span></label><textarea id="subio" maxlength="400" placeholder="A line or two about you.">' + esc(m.bio || "") + "</textarea></div>" +
         '<button type="button" class="go" data-su-go>Next</button>';
     } else if (suStep === 1) {
       /* SAY HI (3 Oct 2026, Mike: "the same thing we did over at Infinite Pulls ... they can
