@@ -1411,6 +1411,8 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 .ccard .thumbs.one img{height:auto;max-height:64vh;object-fit:contain;background:#000}
 .ccard .thumbs button{top:8px;right:8px;width:34px;height:34px;font-size:16px}
 .ccard .thumbs button.deco{top:auto;right:auto;left:8px;bottom:8px;width:40px;height:40px;font-size:19px}
+.ccard .thumbs button.pedit{top:auto;right:auto;left:8px;bottom:8px;width:auto;height:auto;padding:9px 14px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font:800 14px Arial,sans-serif}
+.thumbs button.pedit{top:auto;right:auto;left:4px;bottom:4px;width:auto;padding:4px 8px;border-radius:999px;font-size:12px}
 #cgt .gtag{margin:10px 14px 12px;cursor:default}
 .ctools{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;gap:2px;padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 .ctools button{position:relative;flex:1;max-width:84px;padding:0;border:0;background:none;color:var(--soft);font:700 11.5px Arial,sans-serif;cursor:pointer}
@@ -2330,7 +2332,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.18</span>
+  <span class="ver" id="ver">v4.19</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4373,7 +4375,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var shown = shownPhotos();
     if (!filtReady() && !filtBusy) { filtBusy = true; filtEnsure().then(function () { filtBusy = false; paintCompose(); }, function () { filtBusy = false; }); }
     $("thumbs").innerHTML = shown.map(function (p, i) { return '<div><img src="' + pic(p) + '" alt="">' + (collage || (editingPost && !edPhotos()) ? "" : '<button type="button" data-unpic="' + i + '" aria-label="Remove photo">✕</button>') +
-      (!editingPost && window.PorchPhotoFun ? '<button type="button" class="deco" data-deco="' + i + '" aria-label="Add stickers to this photo">✨</button>' : "") + "</div>"; }).join("");
+      (!editingPost && !collage && window.PorchPhotoEdit ? '<button type="button" class="pedit" data-pedit="' + i + '" aria-label="Edit this photo">&#9998; Edit</button>' :
+       !editingPost && window.PorchPhotoFun ? '<button type="button" class="deco" data-deco="' + i + '" aria-label="Add stickers to this photo">✨</button>' : "") + "</div>"; }).join("");
     $("thumbs").classList.toggle("one", photos.length === 1);
     paintFun();
     var sw = $("cswitch"), swOn = !editingPost && !!window.PorchPhotoFun && mode === "snap" && (!!collage || photos.length >= 2);
@@ -4523,6 +4526,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (b.dataset.csw === "swipe" && collage) { wantCollage = false; photos = collage.src.slice(); collage = null; closePanel(); paintCompose(); }
   });
   $("thumbs").addEventListener("click", function (e) {
+    var pe = e.target.closest("[data-pedit]"); if (pe) return editPhoto(+pe.dataset.pedit);
     var d = e.target.closest("[data-deco]"); if (d) return collage ? decoCollage() : decoPhoto(+d.dataset.deco);
     var b = e.target.closest("[data-unpic]"); if (b) { photos.splice(+b.dataset.unpic, 1); if (!photos.length && mode === "snap") mode = "say"; paintCompose(); }
   });
@@ -4606,6 +4610,17 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     $("cfstrip").querySelectorAll("[data-cf]").forEach(function (b) { b.classList.toggle("on", b.dataset.cf === filt); });
   }
   function decoKey(d) { return d.length + ":" + d.slice(-48); }
+  /* v4.19 PHOTO EDIT (24 Dec 2026, Mike): rotate, crop, light, write on it. feed/photo-edit.js is the screen. */
+  async function editPhoto(i) {
+    if (!window.PorchPhotoEdit || funBusy || photos[i] == null) return;
+    var had = decoOf[decoKey(photos[i])], base = had ? had.orig : photos[i];
+    var r = await window.PorchPhotoEdit.edit(base);
+    if (!r) return;
+    if (r.data !== base) { photos[i] = r.data; }
+    else if (had) photos[i] = base;
+    paintCompose();
+    if (r.stickers) setTimeout(function () { decoPhoto(i); }, 450);   /* after the editor's back step settles */
+  }
   async function decoPhoto(i) {
     if (!window.PorchPhotoFun || funBusy || photos[i] == null) return;
     var had = decoOf[decoKey(photos[i])], base = had ? had.orig : photos[i];
@@ -9653,6 +9668,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 <script src="/feed/spins/spins.js?v=96" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
+<script src="/feed/photo-edit.js?v=1" defer></script>
 <script src="/feed/tour.js?v=6" defer></script>
 <script src="/assets/stack-data.js?v=274" defer></script>
 <script src="/feed/daily-stack.js?v=273" defer></script>
