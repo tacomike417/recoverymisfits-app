@@ -425,6 +425,24 @@ html.fullon #main{visibility:hidden}
 .pav .av{width:100%;height:100%;font-size:40px;border:4px solid var(--bg)}
 .pname{padding:8px 16px 0}
 .pname h2{margin:0;font:400 30px/1.05 "RM Head",Impact,sans-serif;letter-spacing:.02em;word-break:break-all}
+.fchip{display:inline-block;margin-left:6px;font:500 9px/1.5 "RM Rail",Oswald,sans-serif;letter-spacing:.12em;color:var(--gold2);border:1px solid var(--gold2);border-radius:99px;padding:0 6px;vertical-align:2px;white-space:nowrap}
+#season1{margin:6px 0 14px;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);position:relative}
+#season1 .s1hero{position:relative;height:150px;background:#000 url(/assets/house/wildbill/cover.webp) center/cover}
+#season1 .s1hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,var(--card) 100%)}
+#season1 .s1tag{position:absolute;top:10px;left:10px;z-index:1;background:var(--gold2);color:var(--ink);font:500 11px "RM Rail",Oswald,sans-serif;letter-spacing:.14em;padding:4px 9px;border-radius:99px}
+#season1 .s1x{position:absolute;top:8px;right:10px;z-index:2;color:#fff;background:#0009;width:28px;height:28px;border-radius:50%;border:0;font:700 14px Arial;cursor:pointer}
+#season1 .s1body{padding:2px 14px 14px;margin-top:-34px;position:relative;z-index:1}
+#season1 .s1t{font:500 26px/1 "RM Rail",Oswald,sans-serif;color:var(--cream);letter-spacing:.02em}
+#season1 .s1s{font:500 13px "RM Rail",Oswald,sans-serif;color:var(--gold2);letter-spacing:.16em;margin-top:4px}
+#season1 p{color:var(--soft);font:600 14px/1.4 Arial,sans-serif;margin:10px 0 12px}
+#season1 .s1row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#season1 .s1faces{display:flex}
+#season1 .s1faces img{width:36px;height:36px;border-radius:50%;border:2px solid var(--card);margin-left:-8px;box-shadow:0 0 0 1.5px var(--gold2)}
+#season1 .s1faces img:first-child{margin-left:0}
+#season1 .s1go{background:var(--gold2);color:var(--ink);font:700 13px Arial,sans-serif;border-radius:99px;padding:9px 14px;border:0;white-space:nowrap;cursor:pointer}
+#season1 .s1crew{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#season1 .s1crew button{all:unset;cursor:pointer;text-align:center;color:var(--cream);font:700 12px Arial,sans-serif}
+#season1 .s1crew img{display:block;width:64px;height:64px;border-radius:50%;margin:0 auto 5px;box-shadow:0 0 0 2px var(--gold2)}
 .seal{display:inline-block;width:1.05em;height:1.05em;margin-left:.3em;vertical-align:-.14em;flex:none}
 .pname h2 .seal,.pa-nm h2 .seal{width:.8em;height:.8em;margin-left:.25em;vertical-align:-.04em}
 .pname p{margin:6px 0 0;color:var(--soft);font-size:15px;white-space:pre-wrap}
@@ -2342,7 +2360,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.26</span>
+  <span class="ver" id="ver">v4.27</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2400,6 +2418,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
        has"): on a computer the first thing in the feed is Facebook's "What's on your mind?" box. Phone: not shown. -->
   <div class="dbox" id="dbox"><div class="dbox-row"><span id="dbox-av"></span><button type="button" class="dbox-in" data-dbox="say" id="dbox-in">What's on your mind?</button></div>
     <div class="dbox-btns"><button type="button" data-dbox="snap"><b>📷</b>Photo</button><button type="button" data-dbox="spin"><b>🎬</b>Spin</button><button type="button" data-dbox="sign"><b>🅰️</b>Card</button></div></div>
+  <!-- SEASON 1 BANNER (v4.27, 24 Dec 2026, Mike approved the mockup: "I like that season header") -->
+  <section id="season1" hidden></section>
   <div id="spinrail"></div>
   <span id="newrail-home" hidden></span><section class="newrail" id="newrail" hidden></section>
   <!-- HIGH FIVE, BOB (v238, 14 Oct 2026, Mike: the approved art). Everyone tab only. One counted high
@@ -3142,7 +3162,39 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* Certified Misfit seal (v3.58): the eight influencer house accounts only, one black seal for all (Mike, 17 Dec 2026). */
   var CERT = ["soberwithchelsea", "coffeinstead", "dryandthriving", "stillheresober", "onedaywithrae", "soberwithattitude", "soberbackroads", "clearmindreps", "brittnotbritney", "jadeafterdark", "queenkayleigh"];
   var SEAL = '<svg class="seal" viewBox="0 0 24 24" role="img" aria-label="Certified Misfit"><defs><radialGradient id="sealg" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#050505"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#sealg)" stroke="#6a6a6a" stroke-width="1"/><ellipse cx="9.5" cy="6.6" rx="5.6" ry="3" fill="#fff" opacity=".14"/><path d="M7 12.4l3.4 3.4L17.2 8.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function sealOf(h) { return CERT.indexOf(String(h || "").toLowerCase()) >= 0 ? SEAL : ""; }
+  /* FELLOWSHIP OF THE SPIRIT (v4.27, 24 Dec 2026, Mike: Season 1 satire crew). A small FELLOWSHIP tag after the name
+     on their shares, comments and profile, so nobody takes them for real members. */
+  var FELLOW = ["wildbill", "doc", "ebster", "silky", "iggy", "aa3", "wwjcd", "godsquad", "lois"];
+  var FELLOW_NAME = { wildbill: "Wild Bill", doc: "Doc", ebster: "Ebster", silky: "Silky", iggy: "Iggy", aa3: "AA #3", wwjcd: "WWJ&CD", godsquad: "GodSquad", lois: "Lois" };
+  function sealOf(h) { h = String(h || "").toLowerCase(); return (CERT.indexOf(h) >= 0 ? SEAL : "") + (FELLOW.indexOf(h) >= 0 ? '<span class="fchip">FELLOWSHIP</span>' : ""); }
+  /* the Season 1 banner at the top of the Porch; the X hides it for that person on that device */
+  function paintSeason() {
+    var el = $("season1"); if (!el) return;
+    try { if (localStorage.getItem("rm_s1_hide") === "1") { el.hidden = true; return; } } catch (e) {}
+    var faces = FELLOW.map(function (h) { return '<img src="/assets/house/' + h + '/avatar.webp" alt="">'; }).join("");
+    el.innerHTML = '<div class="s1hero"><span class="s1tag">NOW SHOWING \u00b7 SEASON 1</span><button type="button" class="s1x" data-s1x aria-label="Hide">\u2715</button></div>' +
+      '<div class="s1body"><div class="s1t">FELLOWSHIP OF THE SPIRIT</div><div class="s1s">"ONE MORE CHAIR"</div>' +
+      "<p>The old-timers are long gone, so we gave them a Porch. Satire. Daily afterlife of nine Misfits. Follow the story, jump in the comments.</p>" +
+      '<div class="s1row"><div class="s1faces">' + faces + '</div><button type="button" class="s1go" data-s1go>Meet the crew</button></div><div class="s1crew" id="s1crew" hidden></div></div>';
+    el.hidden = false;
+  }
+  async function showCrew() {
+    var box = $("s1crew"); if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    var ids = {};
+    try { (await rest("porch_members?handle=in.(" + FELLOW.join(",") + ")&select=user_id,handle,real_name,avatar_path,bio")).forEach(function (m) { ids[m.handle] = m.user_id; people[m.user_id] = Object.assign(people[m.user_id] || {}, m); }); } catch (e) {}
+    box.innerHTML = FELLOW.map(function (h) {
+      var inner = '<img src="/assets/house/' + h + '/avatar.webp" alt="">' + esc(FELLOW_NAME[h]);
+      return ids[h] ? '<button type="button" data-u="' + ids[h] + '">' + inner + "</button>" : '<a href="/' + h + '" style="all:unset;cursor:pointer;text-align:center;color:var(--cream);font:700 12px Arial,sans-serif">' + inner + "</a>";
+    }).join("");
+    box.hidden = false;
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest("[data-s1x]")) { try { localStorage.setItem("rm_s1_hide", "1"); } catch (er) {} var el = $("season1"); if (el) el.hidden = true; return; }
+    if (t.closest("[data-s1go]")) { showCrew(); }
+  });
+  setTimeout(paintSeason, 0);
   /* WRITE ON SOMEBODY'S PAGE (v248): whose page a share was written on, so their name loads with the writer's */
   function wallIds(list) { return list.map(function (p) { return p.wall_of; }).filter(Boolean); }
 
@@ -3471,7 +3523,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     for (i = list.length - 1; i >= 0; i--) if (list[i] !== top) { other = list[i]; break; }
     function bub(c, big) {
       return '<div class="cmp' + (big ? " cmtop" : "") + '" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) +
-        '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button>" +
+        '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button>" +
         (big && best >= 2 ? '<i class="tbadge">Top comment \u00b7 \u2665 ' + best + "</i>" : "") + "</b><span>" + cmBody(c.body) + "</span></div></div>";
     }
     var head = '<button type="button" class="tk-h" data-comments><b>What people are saying</b>' + (list.length >= 2 ? "<em>See all " + list.length + " \u203a</em>" : "") + "</button>";
@@ -4911,7 +4963,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   }
   function oneComment(c, isReply) {
     var own = c.user_id === me.uid, h = cHearts[c.id] || {}, loved = !!h[me.uid], any = Object.keys(h).length > 0;
-    return '<div class="c1' + (isReply ? " rp" : "") + '" data-comment="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div style="flex:1;min-width:0"><div class="bub' + (any ? " hearted" : "") + '"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span>" + (any ? '<i class="chb" aria-label="Loved">' + CHEART + "</i>" : "") + "</div>" +
+    return '<div class="c1' + (isReply ? " rp" : "") + '" data-comment="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) + '</button><div style="flex:1;min-width:0"><div class="bub' + (any ? " hearted" : "") + '"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span>" + (any ? '<i class="chb" aria-label="Loved">' + CHEART + "</i>" : "") + "</div>" +
       (own ? "" : '<button type="button" class="cheart' + (loved ? " on" : "") + '" data-clove aria-pressed="' + loved + '" aria-label="' + (loved ? "Take back your love" : "Love this comment") + '">' + CHEART + "</button>") +
       "<small>" + ago(c.created_at) + (c.edited_at ? " · edited" : "") +
       '<button type="button" data-creply>Reply</button>' +
