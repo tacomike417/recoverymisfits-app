@@ -2342,7 +2342,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.25</span>
+  <span class="ver" id="ver">v4.26</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -5408,7 +5408,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
        with four photos is four tiles). Nothing new is fetched, so it can only show what this viewer may already
        see; what is shared inside a group never comes here. Reshares, wall posts by other people, coins and Pile
        cards are left out. Tap one: the same full-screen viewer, swipe to the next. */
-    var pfPics = [m.avatar_path, m.cover_path].filter(Boolean);
+    /* ALBUM PICTURES (v4.26, 24 Dec 2026, Mike: "you forgot to add their photos in the photos section"):
+       porch_members.album_paths holds pictures that belong on the profile without being posts
+       (the Fellowship of the Spirit characters' fun pictures). They come right after the picture and banner. */
+    var pfPics = [m.avatar_path, m.cover_path].concat(Array.isArray(m.album_paths) ? m.album_paths : []).filter(Boolean);
     shares.forEach(function (p) {
       if (p.user_id !== uid || p.reshare_of) return;
       (p.photo_paths || []).forEach(function (x) { if (x && !/^\/assets\/(coins|survival-pile)\//.test(x)) pfPics.push(x); });
