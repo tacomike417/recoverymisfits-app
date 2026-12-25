@@ -62,7 +62,13 @@
       (s.pages ? '<div class="stj-read"><i aria-hidden="true">\ud83d\udcd6</i><div><b>Read ' + esc(s.pages) + "</b><span>" + esc([s.section ? "\u201c" + s.section + "\u201d" : "", s.minutes ? "about " + s.minutes + " minutes" : ""].filter(Boolean).join(" \u00b7 ")) + "</span></div></div>" : "") +
       (s.quote ? '<p class="stj-q">\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>" + esc(s.quote_ref) + "</small>" : "") + "</p>" : "") +
       (s.takeaway ? '<p class="stj-take">' + esc(s.takeaway) + "</p>" : "") +
-      (s.ask ? '<p class="stj-ask">' + esc(s.ask) + "</p>" : "") +
+      /* v4.33 (Mike: "we need to ask questions, no more than three"): up to 3 questions from the workshop,
+         one per line in porch_study.ask, numbered, then the nudge to answer in the comments. */
+      (s.ask ? (function () {
+        var qs = String(s.ask).split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3);
+        return '<ol class="stj-qs">' + qs.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
+          '<p class="stj-ask">Answer one in the comments below \ud83d\udc47</p>';
+      })() : "") +
       "</div></div>";
   }
   function streakHTML(s) {
