@@ -20,8 +20,8 @@
     ".wit .w2 .wi{background:#7fb0d8}.wit .w3 .wi{background:#c98a4a}" +
     ".wit .wf{display:flex;overflow:hidden;margin:-2px 0 6px 8px}" +
     ".wit .wf a{margin-left:-8px;flex:none}.wit .wf img{width:40px;height:40px;border-radius:50%;border:2px solid #e0bd6a;object-fit:cover;display:block;background:#222}" +
-    ".wit .wh{font:700 11px Arial,sans-serif;color:#cdbf9f;margin:0 0 12px 2px;line-height:1.6}.wit .wh a{color:inherit;text-decoration:none;margin-right:5px}" +
-    ".wit .wt{margin:4px 0 0;padding:10px;border-radius:12px;background:#e0bd6a;color:#17130b;text-align:center;font:900 15px Arial,sans-serif;letter-spacing:.08em}" +
+    ".wit .wh{display:flex;flex-wrap:wrap;gap:0 7px;font:700 11px Arial,sans-serif;color:#cdbf9f;margin:0 0 12px 2px;line-height:1.6}.wit .wh a{color:inherit;text-decoration:none}" +
+    ".wit .wt{margin:4px 0 0;padding:10px;border-radius:12px;background:#e0bd6a;color:#17130b;text-align:center;font:900 13.5px Arial,sans-serif;letter-spacing:.05em;white-space:nowrap}" +
     "@media(min-width:1024px){.wit{margin:12px 0 10px}}";
   document.head.appendChild(css);
   var faces = HS.map(function (h, i) { return '<a href="/u/' + h + '" style="z-index:' + (20 - i) + ';position:relative"><img src="/assets/house/' + h + '/avatar.webp" alt="@' + h + '" loading="lazy"></a>'; }).join("");
