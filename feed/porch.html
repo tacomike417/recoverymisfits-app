@@ -2293,6 +2293,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   #pchips button.on{border-color:var(--gold2);background:var(--onbg)}
   #pchips{padding-top:16px!important;padding-left:16px!important}
   #pchips button.pcoin{position:relative;padding-left:50px;border-color:var(--gold2);overflow:visible}
+  #pchips button.ppile{position:relative;padding-left:42px;border-color:var(--gold2);overflow:visible}
+  #pchips button.ppile img{position:absolute;left:4px;top:50%;width:34px;height:48px;margin-top:-24px;object-fit:cover;border-radius:5px;box-shadow:0 3px 8px rgba(0,0,0,.6);transform:rotate(-6deg);pointer-events:none}
+  #pchips button.ppile b{max-width:150px;overflow:hidden;text-overflow:ellipsis}
   #pchips button.pcoin img{position:absolute;left:-6px;top:50%;width:54px;height:54px;margin-top:-27px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));pointer-events:none}
   .on-groups #pchips{display:none!important}
   .on-friends #pchips [data-chip=bob]{display:none}
@@ -2367,7 +2370,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.36</span>
+  <span class="ver" id="ver">v4.37</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3645,21 +3648,40 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       var t = d.textContent || "", m = /(\d+)\s+of\s+(\d+)/.exec(t);
       return /All \d+ read/.test(t) ? "done \u2713" : m ? m[1] + " of " + m[2] : "";
     }
-    var last = "";
+    var last = "", pileThumb = "", pileName = "";
+    /* your newest Survival Pile card, for the second pill */
+    (function getPile() {
+      function go(P) {
+        if (!P) return;
+        P.load().then(function (cards) {
+          var sober = P.soberYMD(); if (!P.isOn(cards) || !sober) return;
+          var e = (P.earned(cards, sober, P.todayYMD(), P.joinedYMD()) || [])[0];
+          if (e && e.card && e.card.art) { pileThumb = "/assets/survival-pile/cards/" + e.card.code + ".webp"; pileName = e.card.name || ""; paint(); }
+        }).catch(function () {});
+      }
+      if (window.RMPile) return go(window.RMPile);
+      var sc = document.createElement("script"); sc.src = "/assets/survival-pile.js"; sc.onload = function () { go(window.RMPile); }; document.head.appendChild(sc);
+    })();
     function paint() {
-      var d = railDays(), s = stackLine(), sp = $("spinrail") && $("spinrail").children.length, out = "";
+      var d = railDays(), out = "";
       function on(k) { return H.classList.contains("pc-" + k) ? ' class="on" aria-expanded="true"' : ' aria-expanded="false"'; }
       /* v4.35 (Mike: "instead of the flame in that day count box i would use the coin, and make the coin sit on top of
          that container so its bigger"): your own coin, bigger than the pill, on its left end */
       var cs = ""; try { var RC = window.RMCoins, cc = RC && RC.current && RC.current(); cs = cc ? RC.src(cc) : ""; } catch (er) {}
       if (d) out += '<button type="button" data-chip="days" class="pcoin' + (H.classList.contains("pc-days") ? " on" : "") + '" aria-expanded="' + (H.classList.contains("pc-days") ? "true" : "false") + '">' + (cs ? '<img src="' + cs + '" alt="">' : "\ud83d\udd25 ") + "<b>" + d + "</b> days</button>";
-      if (s !== null) out += '<button type="button" data-chip="stack"' + on("stack") + ">\ud83d\udcda Daily Stack" + (s ? " <b>" + s + "</b>" : "") + "</button>";
-      out += '<button type="button" data-chip="bob"' + on("bob") + ">\ud83d\udd90 High five Bob</button>";
-      if (sp) out += '<button type="button" data-chip="spins"' + on("spins") + ">\ud83c\udfac Spins</button>";
+      /* v4.37 (25 Dec 2026, Mike: "forget about the daily stack, forget about the spins in that section, and the high five
+         bob. just make that section all about the coin and the survival pile"). Coin pill + your newest Survival Pile card. */
+      out += '<button type="button" data-pile class="ppile">' + (pileThumb ? '<img src="' + pileThumb + '" alt="">' : "\ud83c\udccf ") + "Survival Pile" + (pileName ? " <b>" + esc(pileName) + "</b>" : "") + "</button>";
       if (out !== last) { last = out; box.innerHTML = out; }
       box.hidden = false;
     }
     box.addEventListener("click", function (e) {
+      if (e.target.closest("[data-pile]")) {
+        var R = window.RMPileReveal;
+        if (R && R.replay) return R.replay("card");
+        var sc = document.createElement("script"); sc.src = "/assets/pile-reveal.js?v=435"; sc.onload = function () { window.RMPileReveal && window.RMPileReveal.replay("card"); }; document.head.appendChild(sc);
+        return;
+      }
       var b = e.target.closest("[data-chip]"); if (!b) return;
       var k = b.dataset.chip, was = H.classList.contains("pc-" + k);
       KEYS.forEach(function (x) { H.classList.remove("pc-" + x); });
