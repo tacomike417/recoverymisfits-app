@@ -12,3 +12,7 @@ language sql stable security definer set search_path = public as $$
   select day from porch_study_reads where user_id = auth.uid() and day between p_from and p_to order by day;
 $$;
 grant execute on function porch_study_my_days(date, date) to authenticated;
+
+-- v4.48 (Jaywalker's profile = the study): what kind of day it is, and a picture for its tile
+alter table porch_study add column if not exists kind text;         -- card | meme | reel | video | squad | recap | picture
+alter table porch_study add column if not exists media_thumb text;  -- picture for the tile (meme, or the video's cover frame)
