@@ -547,7 +547,24 @@
     if (++tries < 40) setTimeout(wait, 250);
   })();
   /* came back from a reading page, or the app was left open past midnight */
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") paint(); });
+  /* v4.29 (25 Dec 2026, Mike: "it does not keep track of what you read on the today page"). Coming back to
+     the Porch, pull the account again and fold in whatever Today ticked meanwhile. */
+  function refreshOpened() {
+    var A = window.RMAccount;
+    if (!A || !A.pull) { paint(); return; }
+    A.pull().then(function (r) {
+      var d = (r && r.data) || null;
+      if (d) {
+        var theirs = openedFrom(d);
+        theirs.forEach(function (x) { if (openedNow.indexOf(x) === -1) openedNow.push(x); });
+        if (!blob) blob = d;
+        if (d.stack) arr = D.resolve(d.stack);
+      }
+      paint();
+    }).catch(function () { paint(); });
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") refreshOpened(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) refreshOpened(); });
   setInterval(function () { var k = todayKey(); if (k !== paint._k) { paint._k = k; if (blob) openedNow = openedFrom(blob); paint(); } }, 60000);
   paint._k = todayKey();
   /* COMING BACK FROM THE READING. An outside site opened in a new tab: this page becomes visible again.

@@ -165,7 +165,15 @@
     if (!a || !blob) return;
     var opened = blob.opened;
     if (a.update) {
-      a.update(function (data) { data.opened = opened; return data; });
+      /* MERGE, never overwrite (v4.29): the Porch's daily stack writes the same list. Overwriting with this
+         page's copy threw away what was read on the Porch, so the two never agreed. */
+      a.update(function (data) {
+        var k = todayKey(), mine = (opened && Array.isArray(opened[k])) ? opened[k] : [];
+        var cur = (data.opened && Array.isArray(data.opened[k])) ? data.opened[k].slice() : [];
+        mine.forEach(function (x) { if (cur.indexOf(x) === -1) cur.push(x); });
+        data.opened = {}; data.opened[k] = cur;
+        return data;
+      });
     }
   }
 
@@ -224,6 +232,22 @@
     blob.opened = {}; blob.opened[k] = list;
     savePresently();
     paint();
+  }
+
+  /* COMING BACK (v4.29). Something read on the Porch while this page sat in the background: pull the
+     account again and fold its list into ours, so the ticks match. */
+  function refreshOpened() {
+    var a = account();
+    if (!a || !a.pull || noAccount()) return;
+    a.pull().then(function (r) {
+      var d = (r && r.data) || null; if (!d) return;
+      var k = todayKey(), theirs = (d.opened && Array.isArray(d.opened[k])) ? d.opened[k] : [];
+      if (!blob) blob = d;
+      var mine = (blob.opened && Array.isArray(blob.opened[k])) ? blob.opened[k] : [];
+      theirs.forEach(function (x) { if (mine.indexOf(x) === -1) mine.push(x); });
+      blob.opened = {}; blob.opened[k] = mine;
+      paint();
+    }).catch(function () {});
   }
 
   /* ---- painting ---------------------------------------------------------- */
@@ -376,7 +400,9 @@
     window.addEventListener("pagehide", saveNow);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") saveNow();
+      else refreshOpened();
     });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) refreshOpened(); });
   }
 
   /* ---- the ladder, for anybody else who needs it --------------------------
