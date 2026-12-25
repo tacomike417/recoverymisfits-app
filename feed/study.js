@@ -19,22 +19,22 @@
   var css = document.createElement("style");
   css.textContent =
     ".stc{margin:8px 12px 0;border-radius:16px;overflow:hidden;border:2px solid #e0bd6a;background:linear-gradient(160deg,#241f15,#15120d);color:#f1e7cf}" +
-    ".stc .sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#e0bd6a;color:#17130b}" +
-    ".stc .sbar b{font:900 13px Arial,sans-serif;letter-spacing:.05em}" +
-    ".stc .sday{flex:none;background:#17130b;color:#f0d27d;border-radius:999px;padding:3px 10px;font:900 12px Arial,sans-serif}" +
-    ".stc .sbody{padding:14px 14px 12px}" +
-    ".stc .sread{display:flex;align-items:center;gap:10px;margin-bottom:12px}" +
-    ".stc .sread i{font-style:normal;font-size:26px}" +
-    ".stc .sread b{display:block;font:900 20px Arial,sans-serif;color:#fff}.stc .sread span{color:#a39b8a;font-size:13px}" +
-    ".stc .sq{margin:0 0 12px;padding:10px 12px;border-left:4px solid #e0bd6a;background:#0e0c08;border-radius:0 10px 10px 0;font:italic 15.5px Georgia,serif;color:#f6efdc}" +
-    ".stc .sq small{display:block;margin-top:6px;font:700 11.5px Arial,sans-serif;color:#d6b36a;font-style:normal}" +
-    ".stc .stake{font:800 15px Arial,sans-serif;color:#fff;margin:0 0 6px}" +
-    ".stc .sask{color:#ddd2b8;font-size:14px;margin:0}" +
+    ".stc .stj-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#e0bd6a;color:#17130b}" +
+    ".stc .stj-bar b{font:900 13px Arial,sans-serif;letter-spacing:.05em}" +
+    ".stc .stj-day{flex:none;background:#17130b;color:#f0d27d;border-radius:999px;padding:3px 10px;font:900 12px Arial,sans-serif}" +
+    ".stc .stj-body{padding:14px 14px 12px}" +
+    ".stc .stj-read{display:flex;align-items:center;gap:10px;margin-bottom:12px}" +
+    ".stc .stj-read i{font-style:normal;font-size:26px}" +
+    ".stc .stj-read b{display:block;font:900 20px Arial,sans-serif;color:#fff}.stc .stj-read span{color:#a39b8a;font-size:13px}" +
+    ".stc .stj-q{margin:0 0 12px;padding:10px 12px;border-left:4px solid #e0bd6a;background:#0e0c08;border-radius:0 10px 10px 0;font:italic 15.5px Georgia,serif;color:#f6efdc}" +
+    ".stc .stj-q small{display:block;margin-top:6px;font:700 11.5px Arial,sans-serif;color:#d6b36a;font-style:normal}" +
+    ".stc .stj-take{font:800 15px Arial,sans-serif;color:#fff;margin:0 0 6px}" +
+    ".stc .stj-ask{color:#ddd2b8;font-size:14px;margin:0}" +
     ".stk{display:flex;align-items:center;gap:12px;margin:12px 12px 0;padding:12px;border-radius:14px;background:#0e0c08;border:1px solid #2e2a22;color:#f1e7cf}" +
-    ".stk .sn{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#f8dc8c,#b07d22);color:#17130b;font:900 26px Arial,sans-serif;box-shadow:0 0 0 3px #17130b,0 0 0 5px #e0bd6a,0 0 18px rgba(224,189,106,.45)}" +
-    ".stk .st b{display:block;font:900 16px Arial,sans-serif;color:#fff}.stk .st span{font-size:12.5px;color:#a39b8a}" +
-    ".stk .sdots{display:flex;gap:5px;margin-top:6px}.stk .sdots i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 10px Arial,sans-serif;font-style:normal;background:#2b271f;color:#a39b8a}" +
-    ".stk .sdots i.y{background:#e0bd6a;color:#17130b}.stk .sdots i.n{background:transparent;border:2px dashed #e0bd6a;color:#e0bd6a}" +
+    ".stk .stj-n{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#f8dc8c,#b07d22);color:#17130b;font:900 26px Arial,sans-serif;box-shadow:0 0 0 3px #17130b,0 0 0 5px #e0bd6a,0 0 18px rgba(224,189,106,.45)}" +
+    ".stk .stj-t{flex:1;min-width:0;text-align:left}.stk .stj-t b{display:block;font:900 16px Arial,sans-serif;color:#fff}.stk .stj-t span{font-size:12.5px;color:#a39b8a}" +
+    ".stk .stj-dots{display:flex;gap:5px;margin-top:6px}.stk .stj-dots i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 10px Arial,sans-serif;font-style:normal;background:#2b271f;color:#a39b8a}" +
+    ".stk .stj-dots i.y{background:#e0bd6a;color:#17130b}.stk .stj-dots i.n{background:transparent;border:2px dashed #e0bd6a;color:#e0bd6a}" +
     ".stgo{display:block;width:calc(100% - 24px);margin:10px 12px 0;padding:14px;border:0;border-radius:14px;background:#e0bd6a;color:#17130b;font:900 16px Arial,sans-serif;letter-spacing:.02em;cursor:pointer}" +
     ".stgo.done{background:#3f8f4f;color:#fff;cursor:default}" +
     ".stwho{padding:8px 14px 0;color:#a39b8a;font-size:12.5px}" +
@@ -57,12 +57,12 @@
   }
 
   function cardHTML(s) {
-    return '<div class="stc"><div class="sbar"><b>JAYWALKER\u2019S DAILY BIG BOOK STUDY</b>' + (s.day_no ? '<span class="sday">DAY ' + esc(s.day_no) + "</span>" : "") + "</div>" +
-      '<div class="sbody">' +
-      (s.pages ? '<div class="sread"><i aria-hidden="true">\ud83d\udcd6</i><div><b>Read ' + esc(s.pages) + "</b><span>" + esc([s.section ? "\u201c" + s.section + "\u201d" : "", s.minutes ? "about " + s.minutes + " minutes" : ""].filter(Boolean).join(" \u00b7 ")) + "</span></div></div>" : "") +
-      (s.quote ? '<p class="sq">\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>" + esc(s.quote_ref) + "</small>" : "") + "</p>" : "") +
-      (s.takeaway ? '<p class="stake">' + esc(s.takeaway) + "</p>" : "") +
-      (s.ask ? '<p class="sask">' + esc(s.ask) + "</p>" : "") +
+    return '<div class="stc"><div class="stj-bar"><b>JAYWALKER\u2019S DAILY BIG BOOK STUDY</b>' + (s.day_no ? '<span class="stj-day">DAY ' + esc(s.day_no) + "</span>" : "") + "</div>" +
+      '<div class="stj-body">' +
+      (s.pages ? '<div class="stj-read"><i aria-hidden="true">\ud83d\udcd6</i><div><b>Read ' + esc(s.pages) + "</b><span>" + esc([s.section ? "\u201c" + s.section + "\u201d" : "", s.minutes ? "about " + s.minutes + " minutes" : ""].filter(Boolean).join(" \u00b7 ")) + "</span></div></div>" : "") +
+      (s.quote ? '<p class="stj-q">\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>" + esc(s.quote_ref) + "</small>" : "") + "</p>" : "") +
+      (s.takeaway ? '<p class="stj-take">' + esc(s.takeaway) + "</p>" : "") +
+      (s.ask ? '<p class="stj-ask">' + esc(s.ask) + "</p>" : "") +
       "</div></div>";
   }
   function streakHTML(s) {
@@ -73,7 +73,7 @@
       return "<i" + (cls ? ' class="' + cls + '"' : "") + ">" + DOW[i] + "</i>";
     }).join("");
     var line = readT ? "Read today. See you tomorrow." : n ? "Read today to make it " + (n + 1) : "Read today to start one";
-    return '<div class="stk"><div class="sn">' + n + '</div><div class="st"><b>Your streak: ' + n + (n === 1 ? " day" : " days") + "</b><span>" + line + '</span><div class="sdots">' + dots + "</div></div></div>" +
+    return '<div class="stk"><div class="stj-n">' + n + '</div><div class="stj-t"><b>Your streak: ' + n + (n === 1 ? " day" : " days") + "</b><span>" + line + '</span><div class="stj-dots">' + dots + "</div></div></div>" +
       (readT ? '<button type="button" class="stgo done" disabled>\u2713 Read today. Streak: ' + n + (n === 1 ? " day" : " days") + "</button>"
              : '<button type="button" class="stgo" data-study-read>I READ TODAY\u2019S PAGES</button>');
   }
