@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jaywalker's Daily Big Book Study · Recovery Misfits</title>
+<meta name="description" content="15 seconds a day. One step a month. Answer one, text a friend. Good people between meetings.">
+<meta property="og:title" content="Jaywalker's Daily Big Book Study">
+<meta property="og:description" content="15 seconds a day. One step a month. Answer one in the comments.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://recoverymisfits.org/study">
+<meta property="og:image" content="https://recoverymisfits.org/PWA-header.png">
+<meta name="theme-color" content="#11110f">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<!-- THE STUDY PAGE (v4.46, 25 Dec 2026). Mike approved the mockup: "yes".
+     Visitors (most come from a Facebook share) see today's card wide open, then a gold JOIN THE STUDY button.
+     Members get their streak box and the "I READ TODAY'S PAGES" button in that spot.
+     Then Share to Facebook + Text it, then the answers, then the month calendar and the last few days.
+     ?day=YYYY-MM-DD opens a past day. The ← arrow goes back to the Porch. Phone first. -->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#11110f;color:#f1e7cf;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .pg{max-width:560px;margin:0 auto;padding-bottom:110px}
+  .ptop{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center;height:50px;background:#11110f;border-bottom:1px solid #2e2a22;font:900 14px Arial,sans-serif;letter-spacing:.1em;color:#e0bd6a}
+  .ptop .bk{position:absolute;left:6px;top:3px;width:44px;height:44px;display:grid;place-items:center;font:900 22px Arial,sans-serif;color:#e0bd6a;text-decoration:none}
+  .ptop .ver{position:absolute;right:12px;top:15px;background:#fff;color:#000;border-radius:999px;padding:2px 9px;font:700 11px Arial,sans-serif;letter-spacing:0}
+  .hero{text-align:center;padding:16px 16px 6px}
+  .hero h1{margin:0;font:400 25px/1.1 "Special Elite","Courier New",monospace;color:#f1e6c9}
+  .hero p{margin:6px 0 0;color:#cdbf9f;font-size:13.5px}
+  .mo{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 6px;scrollbar-width:none;justify-content:flex-start}
+  .mo::-webkit-scrollbar{display:none}
+  .mo button{flex:none;font:800 11.5px Arial,sans-serif;padding:6px 10px;border-radius:999px;border:1px solid #3a342a;background:none;color:#9c9484;cursor:pointer}
+  .mo button.on{background:#e0bd6a;color:#17130b;border-color:#e0bd6a}
+  .mo button:disabled{opacity:.35;cursor:default}
+  .open{margin:12px 14px 0;font:800 15.5px/1.3 Arial,sans-serif;color:#fff}
+  .join{display:block;text-align:center;margin:14px 12px 0;padding:15px;border-radius:14px;background:#e0bd6a;color:#17130b;font:900 16px Arial,sans-serif;letter-spacing:.04em;text-decoration:none}
+  .join small{display:block;font:700 12px Arial,sans-serif;margin-top:2px;letter-spacing:0}
+  .box{margin:12px 12px 0;padding:12px;border-radius:16px;background:#1b1913;border:2px solid #2e2a22}
+  .cmt{font-size:13.5px;color:#ddd2b8}.cmt div{margin:0 0 6px;padding:7px 10px;background:#14120e;border-radius:12px}.cmt b{color:#fff}
+  .cmt a.more{display:block;font:800 13px Arial,sans-serif;color:#f0d27d;text-align:center;margin:6px 0 2px;text-decoration:none}
+  .h2{font:900 11px Arial,sans-serif;letter-spacing:.14em;color:#e0bd6a;margin:20px 14px 8px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 12px}
+  .cal a,.cal span{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font:800 13px Arial,sans-serif;background:#1b1913;border:1px solid #2e2a22;color:#cdbf9f;text-decoration:none}
+  .cal .rd{background:#2a2316;border-color:#e0bd6a;color:#f0d27d}
+  .cal .td{background:#e0bd6a;color:#17130b;border-color:#e0bd6a}
+  .cal .sel{outline:2px solid #fff;outline-offset:1px}
+  .cal .ft,.cal .no{opacity:.3}
+  .cal .em{background:none;border:0}
+  .cal .wd{background:none;border:0;font:800 10px Arial,sans-serif;color:#9c9484;aspect-ratio:auto;padding:2px 0}
+  .list{margin:10px 12px 0}
+  .list a{display:flex;gap:10px;align-items:center;padding:11px 10px;border-radius:12px;background:#1b1913;border:1px solid #2e2a22;margin:0 0 6px;color:#f6efdc;text-decoration:none;font-size:14px}
+  .list a i{font-style:normal;flex:none;width:52px;text-align:center;font:400 13px "Special Elite",monospace;color:#f0d27d}
+  .list a em{margin-left:auto;font-style:normal;color:#e0bd6a}
+  .empty{margin:20px 14px;padding:22px 16px;border-radius:16px;border:2px dashed #3a342a;text-align:center;color:#cdbf9f}
+  .empty b{display:block;font:400 20px "Special Elite",monospace;color:#f1e6c9;margin-bottom:6px}
+  .today-link{display:block;text-align:center;margin:12px;color:#f0d27d;font:800 13px Arial,sans-serif;text-decoration:none}
+</style>
+</head>
+<body data-rm-nav="feed/porch.html">
+<div class="pg">
+  <div class="ptop"><a class="bk" href="/feed/porch" aria-label="Back to the Porch">&larr;</a>THE STUDY<span class="ver" id="ver">v4.46</span></div>
+  <div class="hero"><h1>Jaywalker&rsquo;s Daily<br>Big Book Study</h1><p>15 seconds a day. One step a month. Answer one, text a friend.</p></div>
+  <div class="mo" id="months"></div>
+  <div id="main"></div>
+  <div class="h2" id="calh">PAST DAYS</div>
+  <div class="cal" id="cal"></div>
+  <div class="list" id="list"></div>
+</div>
+
+<script src="/assets/account.js"></script>
+<script src="/feed/study.js?v=5" defer></script>
+<script src="/assets/study-card.js?v=1"></script>
+<script src="/nav.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  var DB = "https://rlytvfehbglsjfvprtbp.supabase.co";
+  var KEY = "sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P";
+  var MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  var MONTH_NAMES = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  var DOW = ["M","T","W","T","F","S","S"];
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function todayNY() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  async function waitAcct() {
+    for (var i = 0; i < 40; i++) { if (window.RMAccount && RMAccount.token) break; await new Promise(function (r) { setTimeout(r, 100); }); }
+    try { return window.RMAccount && RMAccount.signedIn && RMAccount.signedIn() ? await RMAccount.token() : null; } catch (e) { return null; }
+  }
+  var TOK = null;
+  function H() { return { apikey: KEY, Authorization: "Bearer " + (TOK || KEY), "Content-Type": "application/json" }; }
+  async function get(path) { var r = await fetch(DB + "/rest/v1/" + path, { headers: H() }); return r.ok ? r.json() : []; }
+  async function rpc(n, b) { var r = await fetch(DB + "/rest/v1/rpc/" + n, { method: "POST", headers: H(), body: JSON.stringify(b || {}) }); if (!r.ok) return null; var t = await r.text(); try { return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+
+  var TODAY = todayNY();
+  var want = (new URLSearchParams(location.search).get("day") || "").match(/^\d{4}-\d{2}-\d{2}$/) ? new URLSearchParams(location.search).get("day") : null;
+
+  async function go() {
+    TOK = await waitAcct();
+    /* every study day up to today (only what's already happened; nothing early) */
+    var all = await get("porch_study?day=lte." + TODAY + "&select=*&order=day.desc&limit=400");
+    var byDay = {}; all.forEach(function (s) { byDay[s.day] = s; });
+    var show = want && want <= TODAY ? byDay[want] : all[0];
+    var focus = (show && show.day) || want || TODAY;
+    var y = +focus.slice(0, 4), m = +focus.slice(5, 7);
+
+    /* the month pills: only months that have days are lit */
+    var have = {}; all.forEach(function (s) { have[s.day.slice(0, 7)] = s.step; });
+    var mh = "";
+    for (var i = 1; i <= 12; i++) {
+      var key = y + "-" + pad(i), st = have[key];
+      mh += '<button type="button" data-mo="' + key + '"' + (i === m ? ' class="on"' : "") + (st ? "" : " disabled") + ">" + MON[i - 1] + (st ? " \u00b7 STEP " + st : "") + "</button>";
+    }
+    document.getElementById("months").innerHTML = mh;
+
+    /* the card */
+    var main = document.getElementById("main");
+    if (!show) {
+      main.innerHTML = '<div class="empty"><b>The study starts January 1.</b>One step a month. 15 seconds a day. Bring a friend.</div>' +
+        (TOK ? "" : '<a class="join" href="/join.html">JOIN THE STUDY<small>Comment, keep a streak, get your coin</small></a>');
+    } else {
+      var isToday = show.day === TODAY;
+      var html = RMStudyCard.html(show);
+      if (show.opener) html += '<p class="open">\u201c' + esc(show.opener) + "\u201d</p>";
+      if (!TOK) html += '<a class="join" href="/join.html?next=' + encodeURIComponent("/study" + (want ? "?day=" + want : "")) + '">JOIN THE STUDY<small>Comment, keep a streak, get your coin</small></a>';
+      else if (isToday) html += '<div id="streak"></div>';
+      html += RMStudyCard.buttons(show);
+      html += '<div class="box cmt" id="answers"><div style="background:none;color:#9c9484">Loading answers\u2026</div></div>';
+      if (!isToday) html += '<a class="today-link" href="/study">Go to today\u2019s card \u203a</a>';
+      main.innerHTML = html;
+      if (TOK && isToday && window.RMStudy && RMStudy.streakBox) RMStudy.streakBox(document.getElementById("streak"));
+      answers(show);
+    }
+
+    /* the calendar for the month on screen, with my read days in gold */
+    var mine = {};
+    if (TOK) {
+      var last = new Date(y, m, 0).getDate();
+      var d = await rpc("porch_study_my_days", { p_from: y + "-" + pad(m) + "-01", p_to: y + "-" + pad(m) + "-" + pad(last) });
+      (d || []).forEach(function (x) { mine[x] = 1; });
+    }
+    drawCal(y, m, byDay, mine, show && show.day);
+    var list = all.filter(function (s) { return !show || s.day !== show.day; }).slice(0, 3);
+    document.getElementById("list").innerHTML = list.map(function (s) {
+      return '<a href="/study?day=' + s.day + '"><i>DAY ' + esc(s.day_no || "") + "</i>" + esc(s.headline || s.takeaway || "") + "<em>\u203a</em></a>";
+    }).join("");
+
+    document.getElementById("months").onclick = function (e) {
+      var b = e.target.closest("[data-mo]"); if (!b || b.disabled) return;
+      var k = b.getAttribute("data-mo");
+      var firstOf = all.filter(function (s) { return s.day.slice(0, 7) === k; }).pop();
+      if (firstOf) location.href = "/study?day=" + firstOf.day;
+    };
+  }
+
+  function drawCal(y, m, byDay, mine, sel) {
+    document.getElementById("calh").textContent = "PAST DAYS \u00b7 " + MONTH_NAMES[m - 1];
+    var h = DOW.map(function (d) { return '<span class="wd">' + d + "</span>"; }).join("");
+    var first = new Date(y, m - 1, 1).getDay(); first = (first + 6) % 7;   /* Monday first */
+    for (var i = 0; i < first; i++) h += '<span class="em"></span>';
+    var last = new Date(y, m, 0).getDate();
+    for (var d = 1; d <= last; d++) {
+      var k = y + "-" + pad(m) + "-" + pad(d);
+      var cls = [];
+      if (k === TODAY) cls.push("td"); else if (mine[k]) cls.push("rd");
+      if (k === sel) cls.push("sel");
+      if (k > TODAY) cls.push("ft");
+      if (byDay[k] && k <= TODAY) h += '<a href="/study?day=' + k + '" class="' + cls.join(" ") + '">' + d + "</a>";
+      else h += '<span class="' + cls.concat(k <= TODAY ? ["no"] : []).join(" ") + '">' + d + "</span>";
+    }
+    document.getElementById("cal").innerHTML = h;
+  }
+
+  async function answers(s) {
+    var box = document.getElementById("answers");
+    var c = await get("porch_comments?post_id=eq." + s.post_id + "&parent_id=is.null&hidden_at=is.null&select=user_id,body,created_at&order=created_at.asc&limit=50");
+    if (!c.length) {
+      box.innerHTML = '<div style="background:none;color:#cdbf9f">Be the first to answer one.</div><a class="more" href="/p/' + s.post_id + '">Answer on the Porch \u203a</a>';
+      return;
+    }
+    var ids = Array.from(new Set(c.map(function (x) { return x.user_id; })));
+    var mem = await get("porch_members?user_id=in.(" + ids.join(",") + ")&select=user_id,handle");
+    var hn = {}; mem.forEach(function (x) { hn[x.user_id] = x.handle; });
+    box.innerHTML = c.slice(0, 3).map(function (x) { return "<div><b>@" + esc(hn[x.user_id] || "a Misfit") + "</b> " + esc(x.body) + "</div>"; }).join("") +
+      '<a class="more" href="/p/' + s.post_id + '">' + (c.length >= 4 ? "See all " + c.length + " answers \u203a" : "Answer on the Porch \u203a") + "</a>";
+  }
+
+  go().catch(function () { document.getElementById("main").innerHTML = '<div class="empty"><b>Couldn\u2019t load the study.</b>Check your connection and try again.</div>'; });
+})();
+</script>
+</body>
+</html>

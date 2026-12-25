@@ -97,7 +97,10 @@
     var old = art.querySelector(".stwrap"); if (old) old.remove();
     var w = document.createElement("div"); w.className = "stwrap";
     var isToday = me ? s.day === me.today : s.day === todayNY();
-    w.innerHTML = cardHTML(s) + (isToday ? streakHTML(s) + whoHTML(s) : "");
+    /* v4.46: the approved typewriter card (assets/study-card.js) + Share to Facebook / Text it */
+    w.setAttribute("data-sc-wrap", "");
+    var card = window.RMStudyCard ? RMStudyCard.html(s) + RMStudyCard.buttons(s) : cardHTML(s);
+    w.innerHTML = card + (isToday ? streakHTML(s) + whoHTML(s) : "");
     var body = art.querySelector(".body"), ph = art.querySelector(".ph");
     var after = body || (ph && ph.nextElementSibling && ph.nextElementSibling.classList.contains("proj") ? ph.nextElementSibling : ph);
     if (after && after.parentNode) after.parentNode.insertBefore(w, after.nextSibling); else art.appendChild(w);
@@ -107,6 +110,15 @@
   }
   function redraw() {
     Object.keys(rows).forEach(function (id) { var a = document.getElementById("p-" + id); if (a) decorate(a, rows[id]); });
+    document.querySelectorAll("[data-stj-box]").forEach(function (el) { el.innerHTML = streakHTML({}) + whoHTML({ day: me && me.today }); });
+  }
+  /* the study page (/study) puts the streak box under its own card */
+  async function streakBox(el) {
+    if (!el) return; el.setAttribute("data-stj-box", "");
+    if (me === null && await tok()) me = await rpc("porch_study_me", {});
+    var d = (me && me.today) || todayNY();
+    if (!counts[d]) counts[d] = await rpc("porch_study_count", { p_day: d }) || { read: 0, streak30: 0 };
+    el.innerHTML = streakHTML({}) + whoHTML({ day: d });
   }
 
   var queue = [], timer = null;
@@ -144,6 +156,7 @@
 
   window.RMStudy = {
     decorate: decorate,
+    streakBox: streakBox,
     _me: function (m) { if (m !== undefined) me = m; return me; },
     _counts: counts
   };
