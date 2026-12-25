@@ -14,7 +14,7 @@
     if (document.getElementById("wit-css")) return;
     var css = document.createElement("style"); css.id = "wit-css";
     css.textContent =
-      ".witd{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;animation:witf .25s ease}" +
+      ".witd{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;animation:witf .25s ease}" +
       "@keyframes witf{from{opacity:0}to{opacity:1}}@keyframes witp{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}" +
       ".witp{position:relative;width:100%;max-width:420px;margin:auto;padding:22px 18px 18px;border-radius:24px;border:3px solid #f0d27d;background:linear-gradient(170deg,#3a2c12,#16120b 60%);box-shadow:0 0 0 6px rgba(224,189,106,.18),0 0 60px rgba(240,210,125,.45),0 20px 50px #000;text-align:center;color:#ece2cb;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;animation:witp .3s ease}" +
       ".witp .wx{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(240,210,125,.7);background:#11110f;color:#f0d27d;font:900 19px/1 Arial;cursor:pointer}" +
