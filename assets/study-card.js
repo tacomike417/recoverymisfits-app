@@ -102,7 +102,7 @@
     var day = (fb || tx).getAttribute(fb ? "data-sc-fb" : "data-sc-text");
     var url = link({ day: day });
     if (tx) {
-      var msg = "15 seconds a day. We're doing the Big Book. You in? " + url;
+      var msg = "We're doing the Big Book, a little every day. You in? " + url;
       if (navigator.share) { try { await navigator.share({ text: msg }); } catch (er) {} return; }
       location.href = "sms:?&body=" + encodeURIComponent(msg);
       return;

@@ -42,7 +42,7 @@
       '<div class="wk">WELCOME TO</div><h2>What is this?</h2><p class="ws">Recovery Misfits is a recovery social network.<br>Post, comment, hang out.</p>' +
       '<div class="wr"><div class="wi">💀</div><div><b>The old guys showed up for 2027</b> in <span class="fos">Fellowship of the Spirit</span>. They post, comment and cheer you on. Talk to them if you want, or don\'t.</div></div>' +
       '<div class="wf">' + faces + '</div><div class="wh">' + handles + '</div>' +
-      '<div class="wr w2"><div class="wi">📖</div><div><b>A daily step study.</b> One step a month, a little Big Book every day. 15 seconds or 30 minutes, your call.</div></div>' +
+      '<div class="wr w2"><div class="wi">📖</div><div><b>A daily step study.</b> One step a month, a little Big Book every day.</div></div>' +
       '<div class="wr w3"><div class="wi">🪙</div><div><b>Your coin and Survival Pile</b> grow as your sober days do.</div></div>' +
       '<button type="button" class="wgo">LET\'S GO</button><div class="wt">GOOD PEOPLE BETWEEN MEETINGS</div></div>';
     function done() { try { localStorage.setItem(KEY, "1"); } catch (e) {} el.remove(); document.removeEventListener("keydown", esc); }

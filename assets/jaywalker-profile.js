@@ -99,7 +99,7 @@
     var h = "";
     var top = rows[0];
     if (!top) {
-      h += '<div class="jw-empty"><b>The study starts January 1.</b>One step a month. 15 seconds a day. Bring a friend.</div>';
+      h += '<div class="jw-empty"><b>The study starts January 1.</b>One step a month. A little Big Book every day. Bring a friend.</div>';
     } else {
       h += '<div class="jw-h">' + (top.day === T ? "TODAY \u00b7 DAY " : "LATEST \u00b7 DAY ") + esc(top.day_no || "") + "</div>";
       h += window.RMStudyCard ? RMStudyCard.html(top) : "";
