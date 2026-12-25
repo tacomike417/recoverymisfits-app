@@ -154,7 +154,9 @@
         '</div></div>' +
         '<div class="dsmeta"><button type="button" class="dsedit" data-ds-edit>&#9998; Edit</button>' +
           '<span class="dsdots" aria-hidden="true">' + shown.map(function (id) { return '<i' + (openedNow.indexOf(id) !== -1 ? ' class="f"' : "") + '></i>'; }).join("") + '</span>' +
-          '<span class="dsct"><b id="dsCur">1</b> of ' + total + '</span>' +
+          /* v4.29 (Mike: the counter "does not keep track of what you read"): it said which card was in view
+             ("1 of 7"), which read like a reading count. It counts what you've read now. */
+          '<span class="dsct"><b>' + done + '</b> of ' + total + ' read</span>' +
           '<button type="button" class="dsfold" data-ds-fold="1" aria-label="Fold it up" aria-expanded="true">&#8963;</button></div>' +
       '</section>';
     var row = document.getElementById("dscards");
