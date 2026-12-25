@@ -365,6 +365,7 @@
   (function () {
     let acct = null; try { acct = JSON.parse(localStorage.getItem("rm_account_v1") || "null"); } catch (e) {}
     if (!acct || !acct.uid) return;
+    if (/^\/feed\/porch(\.html)?$/.test(location.pathname)) return;   /* the Porch has its own, next to Messages */
     const css = document.createElement("style");
     css.textContent = ".rm-mine{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:0;border:0;background:none;cursor:pointer;z-index:3}" +
       ".rm-mine img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(240,210,125,.55))}" +
