@@ -385,7 +385,7 @@
     b.addEventListener("click", () => {
       const go = () => window.RMPileReveal && window.RMPileReveal.replay && window.RMPileReveal.replay("coin");
       if (window.RMPileReveal && window.RMPileReveal.replay) return go();
-      const s = document.createElement("script"); s.src = "/assets/pile-reveal.js?v=435"; s.onload = go; document.head.appendChild(s);
+      const s = document.createElement("script"); s.src = "/assets/pile-reveal.js?v=440"; s.onload = go; document.head.appendChild(s);
     });
   })();
 

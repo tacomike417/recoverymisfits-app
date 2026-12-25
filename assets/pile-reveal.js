@@ -233,7 +233,8 @@
         '<button type="button" class="rm-pr-b rm-pr-gold" data-a="porch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10.5 12 4l9.5 6.5"/><path d="M5 9.5V20M19 9.5V20M2.5 20h19"/><path d="M8.5 15h7M8.5 15v5M15.5 15v5"/></svg>Share to the Porch</button>' +
         '<button type="button" class="rm-pr-b rm-pr-out" data-a="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.4V14h2.8v8h3.3z"/></svg>Share this card</button>' +
       '</div>' +
-      '<p class="rm-pr-say" role="status" aria-live="polite"></p>';
+      '<p class="rm-pr-say" role="status" aria-live="polite"></p>' + PILE_LINK;
+    replayStyles();
     sparkles(el.querySelector(".rm-pr-sp"));
 
     document.body.appendChild(el);
@@ -330,6 +331,8 @@
      counts as the day's pop-up. ---- */
   var PORCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10.5 12 4l9.5 6.5"/><path d="M5 9.5V20M19 9.5V20M2.5 20h19"/><path d="M8.5 15h7M8.5 15v5M15.5 15v5"/></svg>';
   var FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.4V14h2.8v8h3.3z"/></svg>';
+  /* v4.40 (Mike: "on the survival pile card pop up we need a thing to see the whole collection so far") */
+  var PILE_LINK = '<a class="rm-pr-all" href="/survival-pile.html">\ud83c\udccf See my whole Survival Pile \u203a</a>';
   function replayStyles() {
     if (document.getElementById("rm-replay-css")) return;
     var s = document.createElement("style"); s.id = "rm-replay-css";
@@ -339,6 +342,7 @@
       ".rm-pr-tab.on{border-color:#d7b253;background:#2a2316;color:#f0d27d}" +
       ".rm-pr-coin{position:relative;width:min(62vw,260px);aspect-ratio:1;filter:drop-shadow(0 0 26px rgba(240,210,125,.55))}" +
       ".rm-pr-coin img{width:100%;height:100%;object-fit:contain;display:block}" +
+      ".rm-pr-all{position:relative;display:block;margin:12px 0 0;padding:10px 16px;color:#f0d27d;font:800 15px system-ui,Arial,sans-serif;text-decoration:underline;text-underline-offset:4px}" +
       ".rm-pr-head{position:relative;margin:0 0 12px;font:900 12px system-ui,Arial,sans-serif;letter-spacing:.16em;color:#a39b8a}";
     document.head.appendChild(s);
   }
@@ -397,7 +401,7 @@
         (badge != null ? '<span class="rm-pr-badge">' + esc(badge) + '</span>' : "") + '</div>' +
         '<p class="rm-pr-ms">' + esc(milestone(latest)) + '</p>' +
         (PP && PP.fmt ? '<p class="rm-pr-when">' + esc(PP.fmt(latest.date)) + '</p>' : "") +
-        acts("Share this card");
+        acts("Share this card") + PILE_LINK;
       wire(src, "survival-pile-" + c.code + ".jpg", c.name || "The Survival Pile", "The Survival Pile", "https://recoverymisfits.org/pile/" + encodeURIComponent(c.code) + "/");
     }
     function pick(w) {
