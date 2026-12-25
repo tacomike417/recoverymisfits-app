@@ -126,6 +126,8 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .ticons{margin-left:auto;display:flex;align-items:center;gap:2px}
 .tic{position:relative;width:38px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--cream);cursor:pointer;padding:0}
 .tic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tic.tmine img{width:30px;height:30px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(240,210,125,.55))}
+.tic.tmine i{position:absolute;right:2px;bottom:7px;width:14px;height:14px;border-radius:50%;background:var(--gold2);color:#17130b;font:900 10px/14px Arial,sans-serif;font-style:normal;text-align:center;border:2px solid var(--bg)}
 .tic.rmsg .mmark{width:27px;height:27px;stroke:none}
 .tic:active{background:rgba(214,179,106,.12)}
 .tic .bell-n{top:3px;right:1px}
@@ -2289,6 +2291,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   #pchips button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--postline);background:var(--btn);color:var(--cream);font:700 13.5px Arial,sans-serif;white-space:nowrap;cursor:pointer}
   #pchips button b{color:var(--gold2)}
   #pchips button.on{border-color:var(--gold2);background:var(--onbg)}
+  #pchips{padding-top:16px!important;padding-left:16px!important}
+  #pchips button.pcoin{position:relative;padding-left:50px;border-color:var(--gold2);overflow:visible}
+  #pchips button.pcoin img{position:absolute;left:-6px;top:50%;width:54px;height:54px;margin-top:-27px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));pointer-events:none}
   .on-groups #pchips{display:none!important}
   .on-friends #pchips [data-chip=bob]{display:none}
   html:not(.pc-stack) #dstack{display:none!important}
@@ -2352,6 +2357,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       <span class="ticons">
       <!-- GAMES (v242, 14 Oct 2026, Mike): one tap to the games, right next to Messages -->
       <button type="button" class="tic" data-games aria-label="Games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.8 6.4l-1 3.4a2.6 2.6 0 0 1-4.4 1.1L13.6 16h-3.2l-2.3 1.9a2.6 2.6 0 0 1-4.4-1.1l-1-3.4A5 5 0 0 1 7.5 7z"/><path d="M7.5 10.2v3.4M5.8 11.9h3.4"/><circle cx="15.6" cy="11" r=".6" style="fill:currentColor"/><circle cx="17.4" cy="12.9" r=".6" style="fill:currentColor"/></svg></button>
+      <!-- v4.35 (Mike: "replay the pop up survival card or coin ... right up there in the navigation at all time"): your coin. Tap = replay + share. -->
+      <button type="button" class="tic tmine" data-replay aria-label="Replay my coin and card" hidden><img alt=""><i aria-hidden="true">&#8635;</i></button>
       <button type="button" class="tic rmsg" data-msgs aria-label="Messages"><svg class="mmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.8 3 2.6 6.8 2.6 11.6c0 2.6 1.3 4.9 3.3 6.5L5 21.4l4.2-2.1c.9.2 1.8.3 2.800.300 5.200 0 9.400-3.800 9.400-8.600S17.200 3 12 3z" style="fill:#11110f;stroke:#e0bd6a;stroke-width:1.7;stroke-linejoin:round"/><circle cx="8" cy="11.6" r="1.3" style="fill:#e0bd6a;stroke:none"/><circle cx="12" cy="11.6" r="1.3" style="fill:#e0bd6a;stroke:none"/><circle cx="16" cy="11.6" r="1.3" style="fill:#e0bd6a;stroke:none"/></svg><i class="bell-n" id="msgn" hidden></i></button>
       <button type="button" class="tic bell" id="bell" data-bell aria-label="Alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-2 8-2 8h16s-2-1-2-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="bell-n" id="belln" hidden></i></button>
 <!-- 3 Oct 2026, Mike: the ? up here "is a cluster F ... take it off". How the Porch works is in the menu (your picture, bottom right). -->
@@ -2360,7 +2367,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.34</span>
+  <span class="ver" id="ver">v4.35</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3642,7 +3649,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     function paint() {
       var d = railDays(), s = stackLine(), sp = $("spinrail") && $("spinrail").children.length, out = "";
       function on(k) { return H.classList.contains("pc-" + k) ? ' class="on" aria-expanded="true"' : ' aria-expanded="false"'; }
-      if (d) out += '<button type="button" data-chip="days"' + on("days") + ">\ud83d\udd25 <b>" + d + "</b> days</button>";
+      /* v4.35 (Mike: "instead of the flame in that day count box i would use the coin, and make the coin sit on top of
+         that container so its bigger"): your own coin, bigger than the pill, on its left end */
+      var cs = ""; try { var RC = window.RMCoins, cc = RC && RC.current && RC.current(); cs = cc ? RC.src(cc) : ""; } catch (er) {}
+      if (d) out += '<button type="button" data-chip="days" class="pcoin' + (H.classList.contains("pc-days") ? " on" : "") + '" aria-expanded="' + (H.classList.contains("pc-days") ? "true" : "false") + '">' + (cs ? '<img src="' + cs + '" alt="">' : "\ud83d\udd25 ") + "<b>" + d + "</b> days</button>";
       if (s !== null) out += '<button type="button" data-chip="stack"' + on("stack") + ">\ud83d\udcda Daily Stack" + (s ? " <b>" + s + "</b>" : "") + "</button>";
       out += '<button type="button" data-chip="bob"' + on("bob") + ">\ud83d\udd90 High five Bob</button>";
       if (sp) out += '<button type="button" data-chip="spins"' + on("spins") + ">\ud83c\udfac Spins</button>";
@@ -3659,6 +3669,24 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     });
     paint(); var n = 0, t = setInterval(function () { paint(); if (++n > 20) clearInterval(t); }, 700);
     try { new MutationObserver(paint).observe($("dstack"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }); } catch (e) {}
+  })();
+
+  /* v4.35 THE REPLAY BUTTON in the top bar: your coin; tap it to see your coin or newest Survival Pile card again, with the share buttons */
+  (function () {
+    var b = document.querySelector("[data-replay]"); if (!b) return;
+    function paintR() {
+      var RC = window.RMCoins, c = null; try { c = RC && RC.current && !RC.locked() ? RC.current() : null; } catch (e) {}
+      if (!c || !signedIn()) { b.hidden = true; return false; }
+      var im = b.querySelector("img"), src = RC.src(c); if (im.getAttribute("src") !== src) im.src = src;
+      b.hidden = false; return true;
+    }
+    var n = 0, t = setInterval(function () { if (paintR() || ++n > 30) clearInterval(t); }, 500);
+    b.addEventListener("click", function () {
+      if (window.RMPileReveal && window.RMPileReveal.replay) return window.RMPileReveal.replay("coin");
+      var s = document.createElement("script"); s.src = "/assets/pile-reveal.js?v=435";
+      s.onload = function () { if (window.RMPileReveal && window.RMPileReveal.replay) window.RMPileReveal.replay("coin"); };
+      document.head.appendChild(s);
+    });
   })();
 
   /* THE NUMBERS (4 Oct 2026, Mike: "views ... heart count, reshare count ... its what makes social media

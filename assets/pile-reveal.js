@@ -172,6 +172,22 @@
       im.src = ART + c.code + ".webp";
     });
   }
+  /* v4.35: any picture as a jpg (the coin replay shares the coin this way) */
+  function imgJpg(src) {
+    return new Promise(function (ok, bad) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var cv = document.createElement("canvas");
+          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+          var g = cv.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0);
+          cv.toBlob(function (b) { b ? ok(b) : bad(); }, "image/jpeg", 0.92);
+        } catch (err) { bad(err); }
+      };
+      im.onerror = bad;
+      im.src = src;
+    });
+  }
   function needShare() {
     if (window.RMShare) return Promise.resolve(window.RMShare);
     return new Promise(function (ok) {
@@ -307,5 +323,105 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
   else run();
 
-  window.RMPileReveal = { close: close, run: run };
+  /* ---- v4.35 REPLAY (25 Dec 2026, Mike: "somewhere in here we need to be able to replay the pop up survival
+     card or coin you get. like if i accidentally close out the share button i cant find my way back easily i want
+     that right up there in the navigation at all time"). Your coin up in the top bar opens this: your coin or your
+     newest Survival Pile card, big, with Share to the Porch and Share this. It never marks anything seen and never
+     counts as the day's pop-up. ---- */
+  var PORCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10.5 12 4l9.5 6.5"/><path d="M5 9.5V20M19 9.5V20M2.5 20h19"/><path d="M8.5 15h7M8.5 15v5M15.5 15v5"/></svg>';
+  var FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.4V14h2.8v8h3.3z"/></svg>';
+  function replayStyles() {
+    if (document.getElementById("rm-replay-css")) return;
+    var s = document.createElement("style"); s.id = "rm-replay-css";
+    s.textContent =
+      ".rm-pr-tabs{position:relative;display:flex;gap:10px;width:min(84vw,420px);margin:0 0 16px}" +
+      ".rm-pr-tab{flex:1;min-height:46px;border-radius:14px;border:2px solid rgba(215,178,83,.35);background:rgba(20,18,14,.9);color:#ddd2b8;font:800 14px system-ui,Arial,sans-serif;cursor:pointer}" +
+      ".rm-pr-tab.on{border-color:#d7b253;background:#2a2316;color:#f0d27d}" +
+      ".rm-pr-coin{position:relative;width:min(62vw,260px);aspect-ratio:1;filter:drop-shadow(0 0 26px rgba(240,210,125,.55))}" +
+      ".rm-pr-coin img{width:100%;height:100%;object-fit:contain;display:block}" +
+      ".rm-pr-head{position:relative;margin:0 0 12px;font:900 12px system-ui,Arial,sans-serif;letter-spacing:.16em;color:#a39b8a}";
+    document.head.appendChild(s);
+  }
+  function replay(which) {
+    if (openEl) return;
+    styles(); replayStyles();
+    var C = window.RMCoins, coin = C && C.current ? C.current() : null;
+    var el = document.createElement("div");
+    el.className = "rm-pr";
+    el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Your coin and card");
+    el.innerHTML = '<div class="rm-pr-sp"></div><button type="button" class="rm-pr-x" aria-label="Close">&times;</button>' +
+      '<p class="rm-pr-head">YOUR LATEST</p><div class="rm-pr-tabs" hidden></div><div class="rm-pr-in" style="position:relative;display:flex;flex-direction:column;align-items:center"></div>';
+    sparkles(el.querySelector(".rm-pr-sp"));
+    document.body.appendChild(el); openEl = el;
+    document.documentElement.style.overflow = "hidden";
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
+    el.querySelector(".rm-pr-x").addEventListener("click", close);
+    el.addEventListener("click", function (ev) { if (ev.target === el) close(); });
+    try { history.pushState({ rmPileReveal: 1 }, ""); pushed = true; } catch (err) { pushed = false; }
+
+    var inner = el.querySelector(".rm-pr-in"), tabs = el.querySelector(".rm-pr-tabs"), latest = null, PP = null;
+    function acts(label) {
+      return '<div class="rm-pr-acts"><button type="button" class="rm-pr-b rm-pr-gold" data-a="porch">' + PORCH_SVG + 'Share to the Porch</button>' +
+        '<button type="button" class="rm-pr-b rm-pr-out" data-a="share">' + FB_SVG + esc(label) + '</button></div><p class="rm-pr-say" role="status" aria-live="polite"></p>';
+    }
+    function wire(src, file, title, sub, link) {
+      var say = inner.querySelector(".rm-pr-say");
+      inner.querySelector('[data-a="porch"]').addEventListener("click", function () {
+        say.textContent = "Getting it ready\u2026";
+        imgJpg(src).then(function (blob) {
+          if (window.RMToPorch) return window.RMToPorch({ blob: blob, name: file });
+          location.href = "/feed/porch.html";
+        }, function () { say.textContent = "Couldn't get the picture. Try again."; });
+      });
+      inner.querySelector('[data-a="share"]').addEventListener("click", function () {
+        needShare().then(function (S) {
+          if (!S) { say.textContent = "Sharing isn't ready. Try again in a second."; return; }
+          S.open({ title: title, sub: sub, thumb: src, picture: function () { return imgJpg(src); }, name: file, link: link, text: title + " \u2014 Recovery Misfits" });
+        });
+      });
+    }
+    function paintCoin() {
+      if (!coin) { inner.innerHTML = '<p class="rm-pr-ms">Add your sober date to get your coin.</p>'; return; }
+      var src = C.src(coin), sob = PP && PP.soberYMD ? PP.soberYMD() : "";
+      inner.innerHTML = '<div class="rm-pr-coin"><img src="' + esc(src) + '" alt="Your ' + esc(coin.label) + ' coin"></div>' +
+        '<p class="rm-pr-ms">' + esc(coin.label) + '</p>' +
+        (sob && PP.fmt ? '<p class="rm-pr-when">Sober since ' + esc(PP.fmt(sob)) + '</p>' : "") +
+        acts("Share this coin");
+      wire(src, "coin-" + coin.label.replace(/\s+/g, "-") + ".jpg", "My " + coin.label + " coin", "Recovery Misfits", "https://recoverymisfits.org/");
+    }
+    function paintCard() {
+      if (!latest) return paintCoin();
+      var c = latest.card, src = ART + c.code + ".webp";
+      var badge = c.kind === "holiday" ? latest.edition : c.kind === "misfitversary" ? latest.years : null;
+      inner.innerHTML = '<div class="rm-pr-card" style="transform:none"><img src="' + esc(src) + '" alt="' + esc(c.name || "") + '">' +
+        (badge != null ? '<span class="rm-pr-badge">' + esc(badge) + '</span>' : "") + '</div>' +
+        '<p class="rm-pr-ms">' + esc(milestone(latest)) + '</p>' +
+        (PP && PP.fmt ? '<p class="rm-pr-when">' + esc(PP.fmt(latest.date)) + '</p>' : "") +
+        acts("Share this card");
+      wire(src, "survival-pile-" + c.code + ".jpg", c.name || "The Survival Pile", "The Survival Pile", "https://recoverymisfits.org/pile/" + encodeURIComponent(c.code) + "/");
+    }
+    function pick(w) {
+      Array.prototype.forEach.call(tabs.querySelectorAll(".rm-pr-tab"), function (b) { b.classList.toggle("on", b.getAttribute("data-w") === w); });
+      if (w === "card") paintCard(); else paintCoin();
+    }
+    paintCoin();
+    needPile().then(function (P) {
+      PP = P; if (!P) return;
+      return P.load().then(function (cards) {
+        var sober = P.soberYMD();
+        if (P.isOn(cards) && sober) {
+          var list = P.earned(cards, sober, P.todayYMD(), P.joinedYMD());
+          latest = list && list[0] && list[0].card && list[0].card.art ? list[0] : null;
+        }
+        if (latest) {
+          tabs.innerHTML = '<button type="button" class="rm-pr-tab" data-w="coin">\ud83e\ude99 My coin</button><button type="button" class="rm-pr-tab" data-w="card">\ud83c\udccf My Survival Pile card</button>';
+          tabs.hidden = false;
+          tabs.addEventListener("click", function (ev) { var b = ev.target.closest(".rm-pr-tab"); if (b) pick(b.getAttribute("data-w")); });
+        }
+        if (openEl === el) pick(which === "card" && latest ? "card" : "coin");
+      });
+    }).catch(function () {});
+  }
+
+  window.RMPileReveal = { close: close, run: run, replay: replay };
 })();

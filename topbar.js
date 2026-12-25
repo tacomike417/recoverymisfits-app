@@ -360,6 +360,34 @@
             title="Tap to reload past the cache">${RM_VERSION}</button>` : ""}
   `;
 
+  /* v4.35 (25 Dec 2026, Mike: replay the coin or Survival Pile card "right up there in the navigation at all time"):
+     your coin at the right end of the bar, members only. Tap it: your coin or newest card again, with the share buttons. */
+  (function () {
+    let acct = null; try { acct = JSON.parse(localStorage.getItem("rm_account_v1") || "null"); } catch (e) {}
+    if (!acct || !acct.uid) return;
+    const css = document.createElement("style");
+    css.textContent = ".rm-mine{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:0;border:0;background:none;cursor:pointer;z-index:3}" +
+      ".rm-mine img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 0 4px rgba(240,210,125,.55))}" +
+      ".rm-mine i{position:absolute;right:0;bottom:1px;width:15px;height:15px;border-radius:50%;background:#e0bd6a;color:#17130b;font:900 10px/15px Arial,sans-serif;font-style:normal;text-align:center;border:2px solid #11110f}";
+    document.head.appendChild(css);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "rm-mine"; b.hidden = true; b.setAttribute("aria-label", "Replay my coin and card");
+    b.innerHTML = '<img alt=""><i aria-hidden="true">&#8635;</i>';
+    mount.appendChild(b);
+    let n = 0;
+    const t = setInterval(() => {
+      const RC = window.RMCoins; let c = null;
+      try { c = RC && RC.current && !RC.locked() ? RC.current() : null; } catch (e) {}
+      if (c) { b.querySelector("img").src = RC.src(c); b.hidden = false; clearInterval(t); }
+      else if (++n > 30) clearInterval(t);
+    }, 500);
+    b.addEventListener("click", () => {
+      const go = () => window.RMPileReveal && window.RMPileReveal.replay && window.RMPileReveal.replay("coin");
+      if (window.RMPileReveal && window.RMPileReveal.replay) return go();
+      const s = document.createElement("script"); s.src = "/assets/pile-reveal.js?v=435"; s.onload = go; document.head.appendChild(s);
+    });
+  })();
+
   const backBtn = document.getElementById("rmBack");
   if (backBtn) mount.classList.add("has-back");
   if (backBtn) {

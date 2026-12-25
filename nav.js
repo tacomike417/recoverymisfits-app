@@ -81,7 +81,7 @@
     if (document.getElementById("rm-pile-reveal-js")) return;
     const c = document.createElement("script");
     c.id = "rm-pile-reveal-js";
-    c.src = "/assets/pile-reveal.js";
+    c.src = "/assets/pile-reveal.js?v=435";
     c.defer = true;
     document.head.appendChild(c);
   })();
