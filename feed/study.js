@@ -1,0 +1,143 @@
+/* ==========================================================================
+   JAYWALKER'S DAILY BIG BOOK STUDY + YOUR STREAK (v4.31, 25 Dec 2026, Mike picked mockup A: "A all day").
+
+   Any Porch post with a row in porch_study is drawn as the study card: the gold bar with the day number,
+   the pages to read, one Big Book quote with its page, the takeaway and the question. Under today's card:
+   YOUR streak (big gold circle, this week's days) and the big "I READ TODAY'S PAGES" button.
+   - Your streak is only shown to you (porch_study_me). The public part is "41 Misfits read today".
+   - The button only counts for today (porch_study_mark). Older study posts show the card, no button.
+   - Not signed in: the card, plus "Join to keep a streak".
+   window.RMStudy.decorate(articleEl, row) draws one by hand (used to test it).
+   ========================================================================== */
+(function () {
+  "use strict";
+  var DB = "https://rlytvfehbglsjfvprtbp.supabase.co";
+  var KEY = "sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P";
+  var seen = {}, rows = {}, me = null, counts = {};
+  var DOW = ["M", "T", "W", "T", "F", "S", "S"];
+
+  var css = document.createElement("style");
+  css.textContent =
+    ".stc{margin:8px 12px 0;border-radius:16px;overflow:hidden;border:2px solid #e0bd6a;background:linear-gradient(160deg,#241f15,#15120d);color:#f1e7cf}" +
+    ".stc .sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#e0bd6a;color:#17130b}" +
+    ".stc .sbar b{font:900 13px Arial,sans-serif;letter-spacing:.05em}" +
+    ".stc .sday{flex:none;background:#17130b;color:#f0d27d;border-radius:999px;padding:3px 10px;font:900 12px Arial,sans-serif}" +
+    ".stc .sbody{padding:14px 14px 12px}" +
+    ".stc .sread{display:flex;align-items:center;gap:10px;margin-bottom:12px}" +
+    ".stc .sread i{font-style:normal;font-size:26px}" +
+    ".stc .sread b{display:block;font:900 20px Arial,sans-serif;color:#fff}.stc .sread span{color:#a39b8a;font-size:13px}" +
+    ".stc .sq{margin:0 0 12px;padding:10px 12px;border-left:4px solid #e0bd6a;background:#0e0c08;border-radius:0 10px 10px 0;font:italic 15.5px Georgia,serif;color:#f6efdc}" +
+    ".stc .sq small{display:block;margin-top:6px;font:700 11.5px Arial,sans-serif;color:#d6b36a;font-style:normal}" +
+    ".stc .stake{font:800 15px Arial,sans-serif;color:#fff;margin:0 0 6px}" +
+    ".stc .sask{color:#ddd2b8;font-size:14px;margin:0}" +
+    ".stk{display:flex;align-items:center;gap:12px;margin:12px 12px 0;padding:12px;border-radius:14px;background:#0e0c08;border:1px solid #2e2a22;color:#f1e7cf}" +
+    ".stk .sn{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#f8dc8c,#b07d22);color:#17130b;font:900 26px Arial,sans-serif;box-shadow:0 0 0 3px #17130b,0 0 0 5px #e0bd6a,0 0 18px rgba(224,189,106,.45)}" +
+    ".stk .st b{display:block;font:900 16px Arial,sans-serif;color:#fff}.stk .st span{font-size:12.5px;color:#a39b8a}" +
+    ".stk .sdots{display:flex;gap:5px;margin-top:6px}.stk .sdots i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 10px Arial,sans-serif;font-style:normal;background:#2b271f;color:#a39b8a}" +
+    ".stk .sdots i.y{background:#e0bd6a;color:#17130b}.stk .sdots i.n{background:transparent;border:2px dashed #e0bd6a;color:#e0bd6a}" +
+    ".stgo{display:block;width:calc(100% - 24px);margin:10px 12px 0;padding:14px;border:0;border-radius:14px;background:#e0bd6a;color:#17130b;font:900 16px Arial,sans-serif;letter-spacing:.02em;cursor:pointer}" +
+    ".stgo.done{background:#3f8f4f;color:#fff;cursor:default}" +
+    ".stwho{padding:8px 14px 0;color:#a39b8a;font-size:12.5px}" +
+    ".stjoin{display:block;margin:10px 12px 0;padding:12px;border-radius:14px;border:1px dashed #e0bd6a;color:#f0d27d;text-align:center;font:800 14px Arial,sans-serif;text-decoration:none}";
+  document.head.appendChild(css);
+
+  function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function A() { return window.RMAccount; }
+  async function tok() { try { var a = A(); return a && a.signedIn && a.signedIn() ? await a.token() : null; } catch (e) { return null; } }
+  async function rpc(name, body) {
+    var t = await tok();
+    var r = await fetch(DB + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + (t || KEY), "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    if (!r.ok) return null;
+    var tx = await r.text(); try { return tx ? JSON.parse(tx) : null; } catch (e) { return null; }
+  }
+  async function getRows(ids) {
+    var t = await tok();
+    var r = await fetch(DB + "/rest/v1/porch_study?post_id=in.(" + ids.join(",") + ")&select=*", { headers: { apikey: KEY, Authorization: "Bearer " + (t || KEY) } });
+    return r.ok ? r.json() : [];
+  }
+
+  function cardHTML(s) {
+    return '<div class="stc"><div class="sbar"><b>JAYWALKER\u2019S DAILY BIG BOOK STUDY</b>' + (s.day_no ? '<span class="sday">DAY ' + esc(s.day_no) + "</span>" : "") + "</div>" +
+      '<div class="sbody">' +
+      (s.pages ? '<div class="sread"><i aria-hidden="true">\ud83d\udcd6</i><div><b>Read ' + esc(s.pages) + "</b><span>" + esc([s.section ? "\u201c" + s.section + "\u201d" : "", s.minutes ? "about " + s.minutes + " minutes" : ""].filter(Boolean).join(" \u00b7 ")) + "</span></div></div>" : "") +
+      (s.quote ? '<p class="sq">\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>" + esc(s.quote_ref) + "</small>" : "") + "</p>" : "") +
+      (s.takeaway ? '<p class="stake">' + esc(s.takeaway) + "</p>" : "") +
+      (s.ask ? '<p class="sask">' + esc(s.ask) + "</p>" : "") +
+      "</div></div>";
+  }
+  function streakHTML(s) {
+    if (!me) return '<a class="stjoin" href="/join.html">Join to keep a reading streak</a>';
+    var n = me.streak || 0, readT = !!me.read_today, t = me.today;
+    var dots = (me.week || []).map(function (w, i) {
+      var cls = w.read ? "y" : (w.d === t ? "n" : "");
+      return "<i" + (cls ? ' class="' + cls + '"' : "") + ">" + DOW[i] + "</i>";
+    }).join("");
+    var line = readT ? "Read today. See you tomorrow." : n ? "Read today to make it " + (n + 1) : "Read today to start one";
+    return '<div class="stk"><div class="sn">' + n + '</div><div class="st"><b>Your streak: ' + n + (n === 1 ? " day" : " days") + "</b><span>" + line + '</span><div class="sdots">' + dots + "</div></div></div>" +
+      (readT ? '<button type="button" class="stgo done" disabled>\u2713 Read today. Streak: ' + n + (n === 1 ? " day" : " days") + "</button>"
+             : '<button type="button" class="stgo" data-study-read>I READ TODAY\u2019S PAGES</button>');
+  }
+  function whoHTML(s) {
+    var c = counts[s.day]; if (!c) return "";
+    var bits = [];
+    if (c.read >= 2) bits.push(c.read + " Misfits read today");   /* no zeros or ones on the site (Mike's rule) */
+    if (c.streak30 >= 2) bits.push(c.streak30 + " on a 30-day streak");
+    return bits.length ? '<div class="stwho">' + bits.join(" \u00b7 ") + "</div>" : "";
+  }
+
+  function decorate(art, s) {
+    if (!art || !s) return;
+    var old = art.querySelector(".stwrap"); if (old) old.remove();
+    var w = document.createElement("div"); w.className = "stwrap";
+    var isToday = me ? s.day === me.today : s.day === todayNY();
+    w.innerHTML = cardHTML(s) + (isToday ? streakHTML(s) + whoHTML(s) : "");
+    var body = art.querySelector(".body"), ph = art.querySelector(".ph");
+    var after = body || (ph && ph.nextElementSibling && ph.nextElementSibling.classList.contains("proj") ? ph.nextElementSibling : ph);
+    if (after && after.parentNode) after.parentNode.insertBefore(w, after.nextSibling); else art.appendChild(w);
+  }
+  function todayNY() {
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); } catch (e) { return ""; }
+  }
+  function redraw() {
+    Object.keys(rows).forEach(function (id) { var a = document.getElementById("p-" + id); if (a) decorate(a, rows[id]); });
+  }
+
+  var queue = [], timer = null;
+  function scan() {
+    document.querySelectorAll("article.post[data-post]").forEach(function (a) {
+      var id = a.getAttribute("data-post");
+      if (rows[id]) { if (!a.querySelector(".stwrap")) decorate(a, rows[id]); return; }
+      if (!seen[id] && /^[0-9a-f-]{36}$/.test(id)) { seen[id] = 1; queue.push(id); }
+    });
+    if (queue.length && !timer) timer = setTimeout(flush, 250);
+  }
+  async function flush() {
+    timer = null; var ids = queue.splice(0, 80); if (!ids.length) return;
+    var got = await getRows(ids).catch(function () { return []; });
+    if (!got || !got.length) return;
+    if (me === null && await tok()) me = await rpc("porch_study_me", {});
+    for (var i = 0; i < got.length; i++) {
+      var s = got[i]; rows[s.post_id] = s;
+      if (!counts[s.day]) counts[s.day] = await rpc("porch_study_count", { p_day: s.day }) || { read: 0, streak30: 0 };
+    }
+    redraw();
+  }
+
+  document.addEventListener("click", async function (e) {
+    var b = e.target.closest && e.target.closest("[data-study-read]"); if (!b) return;
+    e.preventDefault(); b.disabled = true; b.textContent = "Saving\u2026";
+    var r = await rpc("porch_study_mark", {});
+    if (r) { me = r; var d = r.today; counts[d] = await rpc("porch_study_count", { p_day: d }) || counts[d]; }
+    redraw();
+  });
+
+  var mo = new MutationObserver(function () { scan(); });
+  function start() { var root = document.body; if (!root) return; mo.observe(root, { childList: true, subtree: true }); scan(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+
+  window.RMStudy = {
+    decorate: decorate,
+    _me: function (m) { if (m !== undefined) me = m; return me; },
+    _counts: counts
+  };
+})();
