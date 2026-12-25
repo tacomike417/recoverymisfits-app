@@ -30,6 +30,7 @@
     ".stc .stj-q small{display:block;margin-top:6px;font:700 11.5px Arial,sans-serif;color:#d6b36a;font-style:normal}" +
     ".stc .stj-take{font:800 15px Arial,sans-serif;color:#fff;margin:0 0 6px}" +
     ".stc .stj-ask{color:#ddd2b8;font-size:14px;margin:0}" +
+    ".stc .stj-qs{margin:2px 0 8px;padding-left:22px;color:#f6efdc;font:700 14.5px/1.4 Arial,sans-serif}.stc .stj-qs li{margin:0 0 5px}" +
     ".stk{display:flex;align-items:center;gap:12px;margin:12px 12px 0;padding:12px;border-radius:14px;background:#0e0c08;border:1px solid #2e2a22;color:#f1e7cf}" +
     ".stk .stj-n{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#f8dc8c,#b07d22);color:#17130b;font:900 26px Arial,sans-serif;box-shadow:0 0 0 3px #17130b,0 0 0 5px #e0bd6a,0 0 18px rgba(224,189,106,.45)}" +
     ".stk .stj-t{flex:1;min-width:0;text-align:left}.stk .stj-t b{display:block;font:900 16px Arial,sans-serif;color:#fff}.stk .stj-t span{font-size:12.5px;color:#a39b8a}" +
