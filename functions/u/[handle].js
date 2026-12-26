@@ -215,7 +215,7 @@ function housePage(c, origin) {
   <h1 class="nm">${esc(name)}</h1>
   <p class="at">@${esc(c.handle)}</p>
   ${c.bio ? `<p class="bio mid">${esc(c.bio)}</p>` : ''}
-  ${c.handle === 'jaywalker' ? `<p style="text-align:center"><span class="jw-badge">JAYWALKER&rsquo;S DAILY BIG BOOK STUDY</span></p><div id="jwstudy"></div><script src="/assets/study-card.js?v=3"></script><script src="/assets/jaywalker-profile.js?v=3"></script><script>RMJaywalker.render(document.getElementById('jwstudy'))</script>` : ''}
+  ${c.handle === 'jaywalker' ? `<p style="text-align:center"><span class="jw-badge">JAYWALKER&rsquo;S DAILY BIG BOOK STUDY</span></p><div id="jwstudy"></div><script src="/assets/study-card.js?v=4"></script><script src="/assets/jaywalker-profile.js?v=3"></script><script>RMJaywalker.render(document.getElementById('jwstudy'))</script>` : ''}
   <div class="chair">
     <p class="k">${esc(name.toUpperCase())} IS ON THE PORCH</p>
     <p class="big">Pull up a chair.</p>

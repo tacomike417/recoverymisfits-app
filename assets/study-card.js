@@ -35,6 +35,7 @@
     ".sctw .sc-what{font:400 25px/1.12 'Special Elite','Courier New',monospace;margin:0 92px 12px 0}" +
     ".sctw .sc-idea{font:400 15.5px/1.35 'Courier Prime',monospace;margin:0 0 12px}" +
     ".sctw .sc-q{margin:0 0 12px;padding:9px 11px;border-left:3px solid #1c1913;background:rgba(0,0,0,.05);font:400 15px/1.35 'Special Elite',monospace}" +
+    ".sctw .sc-qa{display:block;min-height:58px}.sctw .sc-av{float:left;width:52px;height:52px;border-radius:50%;object-fit:cover;margin:0 10px 4px 0;border:2px solid #1c1913}" +
     ".sctw .sc-q small{display:block;font:700 11px 'Courier Prime',monospace;margin-top:4px;letter-spacing:.06em}" +
     ".sctw .sc-read{font:400 13px/1.35 'Courier Prime',monospace;margin:10px 0 0}.sctw .sc-read b{font-weight:700;letter-spacing:.06em}" +
     ".sctw .sc-sec{font:700 11.5px 'Courier Prime',monospace;letter-spacing:.1em;margin:0 0 4px}" +
@@ -53,14 +54,16 @@
 
   function html(s) {
     var q = qs(s);
-    var day = [s.day_no ? "DAY " + s.day_no : "", s.pages ? "PAGES " + String(s.pages).replace(/^pp?\.\s*/i, "") : ""].filter(Boolean).join(" \u00b7 ");
+    var WHO = { silky: 1, wildbill: 1 };
+    var pg = s.pages ? String(s.pages) : "";
+    var day = [s.day_no ? "DAY " + s.day_no : "", pg ? (/^pp\./i.test(pg) ? "PAGES " : "PAGE ") + pg.replace(/^pp?\.\s*/i, "") : ""].filter(Boolean).join(" \u00b7 ");
     return '<div class="sctw" data-sc-day="' + esc(s.day || "") + '">' +
       '<div class="sc-brand">JAYWALKER\u2019S DAILY BIG BOOK STUDY</div>' +
       (s.step ? '<div class="sc-stamp">STEP<b>' + esc(s.step) + "</b>STUDY</div>" : "") +
       (day ? '<div class="sc-day">' + esc(day) + "</div>" : "") +
       '<div class="sc-what">' + esc(s.headline || s.takeaway || "") + "</div>" +
       (s.headline && s.takeaway ? '<p class="sc-idea">' + esc(s.takeaway) + "</p>" : "") +
-      (s.quote ? '<p class="sc-q">\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>\u2014 " + esc(String(s.quote_ref).toUpperCase()) + "</small>" : "") + "</p>" : "") +
+      (s.quote ? '<p class="sc-q' + (WHO[s.who] ? " sc-qa" : "") + '">' + (WHO[s.who] ? '<img class="sc-av" src="/assets/house/' + s.who + '/avatar.webp" alt="">' : "") + '\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>\u2014 " + esc(String(s.quote_ref).toUpperCase()) + "</small>" : "") + "</p>" : "") +
       (q.length ? '<div class="sc-sec">TALK ABOUT IT:</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
       (s.read ? '<p class="sc-read"><b>GO DEEPER:</b> Read ' + esc(s.read) + ".</p>" : "") +
       '<div class="sc-foot"><span>RECOVERYMISFITS.ORG/STUDY</span><b>JOIN THE STUDY</b></div>' +
