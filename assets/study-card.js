@@ -35,6 +35,9 @@
     ".sctw .sc-what{font:400 25px/1.12 'Special Elite','Courier New',monospace;margin:0 92px 12px 0}" +
     ".sctw .sc-idea{font:400 15.5px/1.35 'Courier Prime',monospace;margin:0 0 12px}" +
     ".sctw .sc-q{margin:0 0 12px;padding:9px 11px;border-left:3px solid #1c1913;background:rgba(0,0,0,.05);font:400 15px/1.35 'Special Elite',monospace}" +
+    ".sctw .sc-srch{background:#fff;border:1px solid #d6d2c4;border-radius:12px;padding:10px 12px;margin:0 0 12px;font:400 14px/1.35 Arial,sans-serif;color:#202124}" +
+    ".sctw .sc-sbar{display:flex;gap:8px;align-items:center;border:1px solid #dfe1e5;border-radius:22px;padding:7px 12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}" +
+    ".sctw .sc-srch ul{margin:0;padding-left:20px}.sctw .sc-srch li{margin:3px 0}" +
     ".sctw .sc-qa{display:block;min-height:58px}.sctw .sc-av{float:left;width:52px;height:52px;border-radius:50%;object-fit:cover;margin:0 10px 4px 0;border:2px solid #1c1913}" +
     ".sctw .sc-q small{display:block;font:700 11px 'Courier Prime',monospace;margin-top:4px;letter-spacing:.06em}" +
     ".sctw .sc-read{font:400 13px/1.35 'Courier Prime',monospace;margin:10px 0 0}.sctw .sc-read b{font-weight:700;letter-spacing:.06em}" +
@@ -63,6 +66,7 @@
       (day ? '<div class="sc-day">' + esc(day) + "</div>" : "") +
       '<div class="sc-what">' + esc(s.headline || s.takeaway || "") + "</div>" +
       (s.headline && s.takeaway ? '<p class="sc-idea">' + esc(s.takeaway) + "</p>" : "") +
+      (s.search && s.search.items ? '<div class="sc-srch"><div class="sc-sbar"><span aria-hidden="true">\ud83d\udd0d</span>' + esc(s.search.q) + '</div><ul>' + s.search.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" : "") +
       (s.quote ? '<p class="sc-q' + (WHO[s.who] ? " sc-qa" : "") + '">' + (WHO[s.who] ? '<img class="sc-av" src="/assets/house/' + s.who + '/avatar.webp" alt="">' : "") + '\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>\u2014 " + esc(String(s.quote_ref).toUpperCase()) + "</small>" : "") + "</p>" : "") +
       (q.length ? '<div class="sc-sec">TALK ABOUT IT:</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
       (s.read ? '<p class="sc-read"><b>GO DEEPER:</b> Read ' + esc(s.read) + ".</p>" : "") +
