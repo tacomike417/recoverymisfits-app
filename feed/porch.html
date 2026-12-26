@@ -1242,6 +1242,14 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 #memenu .menu .mm-join{flex-direction:column;gap:2px;margin-bottom:10px;min-height:58px;background:linear-gradient(135deg,#f3dfa0,#e0bd6a 55%,#c9973a);border-color:#c9973a;color:#1a1408;font-weight:800;font-size:17px}
 #memenu .menu .mm-join small{display:block;font:600 12.5px/1.3 Arial,sans-serif;color:#4a3a14}
 #memenu .menu .mm-join:active{background:#e0bd6a}
+#memenu .menu .mm-vis{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0 0 10px;padding:0 14px;border-radius:14px;font-weight:800;font-size:15px}
+#memenu .menu .mm-vis em{font-style:normal;font-size:13px;color:#a8741c}
+#visSheet{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#visSheet .vs{width:100%;max-width:480px;background:#17140f;color:#eee6d5;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+#visSheet h2{margin:0 0 4px;text-align:center;font-size:21px;color:#fff}#visSheet .vsub{margin:0 0 14px;text-align:center;color:#a39b8a;font-size:14px}
+#visSheet .vopt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;margin:0 0 10px;padding:14px;border-radius:16px;border:2px solid #3a3226;background:#0e0e0d;color:#eee6d5;font:inherit;cursor:pointer}
+#visSheet .vopt.on{border-color:#f4ce69;background:rgba(244,206,105,.07)}#visSheet .vopt b{display:block;color:#fff;font-size:17px;margin-bottom:3px}#visSheet .vopt small{color:#c8b98f;font-size:14px;line-height:1.4}
+#visSheet .vi{font-size:22px;line-height:1}
 #memenu .menu .mm-out{margin-top:8px;min-height:42px;background:#fbe7e2;border-color:#e2a69a;color:#a8321f;font-weight:800}
 #memenu .menu .mm-out:active{background:#f6d5cd}
 /* v233: the compact menu's top line: you, a pencil, a question mark */
@@ -2371,7 +2379,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.56</span>
+  <span class="ver" id="ver">v4.57</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -5540,7 +5548,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         '<div class="pa-more" data-more="' + esc(uid) + '" hidden></div>' +
         '<div class="pa-links" data-lk="' + esc(uid) + '" hidden></div>' +
         '<div class="pa-meta">' + '<span class="pa-fc" data-fc="' + esc(uid) + '" hidden></span>' + (since ? "<span>" + ICAL + "Misfit since " + esc(since) + "</span>" : "") +
-          (mineP ? '<button type="button" data-editp>' + (m.visibility === "public" ? IGLOBE + "Public" : ILOCK + "Members only") + "</button>" : "") + "</div>" +
+          (mineP ? '<button type="button" data-editp>' + (m.visibility === "public" ? IGLOBE + "Recover out loud" : ILOCK + "Anonymous") + "</button>" : "") + "</div>" +
         (mineP ? '<div class="pa-btns"><button type="button" data-editp>' + IEDIT + "Edit</button><button type=\"button\" data-sharep>" + ISHARE + "Share</button><button type=\"button\" data-search>" + IFIND + "Find</button><button type=\"button\" data-invite>" + '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>' + "Invite</button></div>"
           : '<div class="pa-btns pa-them">' + friendBtn(uid) + "</div>") +
         /* WRITE ON THEIR PAGE (v248, 23 Oct 2026, Mike: the new-folks rail said "say hi" and there was no
@@ -5655,6 +5663,33 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (uid) openProfile(uid); else toast("Nobody on the Porch goes by @" + h + ".");
   }
 
+  /* WHO SEES MY STUFF (v4.57, 26 Dec 2026, Mike: "Anonymous versus recover out loud ... those are the only
+     two options"). A small sheet from the You menu. Saves the same visibility field the profile editor uses. */
+  function openVis() {
+    if (!me.member) return;
+    var old = document.getElementById("visSheet"); if (old) old.remove();
+    var v = me.member.visibility === "public" ? "public" : "members";
+    var el = document.createElement("div"); el.id = "visSheet";
+    el.innerHTML = '<div class="vs" role="dialog" aria-label="Who sees my stuff"><h2>Who sees my stuff?</h2><p class="vsub">Change it any time.</p>' + visHTML(v) + "</div>";
+    document.body.appendChild(el);
+    try { history.pushState({ visSheet: 1 }, ""); } catch (e) {}
+    var shut = function (fromBack) { if (!el.parentNode) return; el.remove(); window.removeEventListener("popstate", onBack); if (!fromBack) { try { if (history.state && history.state.visSheet) history.back(); } catch (e) {} } };
+    var onBack = function () { shut(true); };
+    window.addEventListener("popstate", onBack);
+    el.addEventListener("click", async function (e) {
+      if (e.target === el) return shut();
+      var b = e.target.closest("[data-vis]"); if (!b) return;
+      var nv = b.getAttribute("data-vis"); if (nv === v) return shut();
+      try { await rest("porch_members?user_id=eq." + me.uid, { method: "PATCH", body: { visibility: nv } }); }
+      catch (err) { toast("That didn't save. Try again."); return; }
+      me.member.visibility = nv; people[me.uid] = me.member; v = nv;
+      el.querySelectorAll("[data-vis]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-vis") === nv); });
+      toast(nv === "public" ? "Recover out loud is on." : "You're Anonymous.");
+      setTimeout(function () { shut(); if (stack.indexOf($("memenu")) >= 0) openMeMenu && $("mmbody") && (function () { var r = document.querySelector('#memenu [data-mm="vis"]'); if (r) r.innerHTML = '<span>' + (nv === "public" ? "📣" : "🔒") + ' Who sees my stuff</span><em>' + (nv === "public" ? "Recover out loud" : "Anonymous") + ' &rsaquo;</em>'; })(); }, 450);
+    });
+  }
+  try { if (new URLSearchParams(location.search).get("vis") === "1") setTimeout(function () { if (me && me.member) openVis(); }, 1500); } catch (e) {}
+
   /* ---- your menu, from your picture in the rail ---- */
   async function openMeMenu() {
     if (!signedIn()) return open("join");
@@ -5684,6 +5719,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
        button on top does the email step (rules first if they haven't agreed). Gone once confirmed. */
     var needsJoin = !isMod && !(me.member && me.member.verified_at);
     $("mmbody").innerHTML = (needsJoin ? '<button type="button" class="mm-join" data-mm="joinporch">Join the Porch<small>Add an email and you can share, make Spins and message</small></button>' : "") +
+      '<button type="button" class="mm-vis" data-mm="vis"><span>' + (m.visibility === "public" ? "📣" : "🔒") + ' Who sees my stuff</span><em>' + (m.visibility === "public" ? "Recover out loud" : "Anonymous") + ' &rsaquo;</em></button>' +
       '<div class="mm-grid">' +
         '<button type="button" data-mm="friends">Friends' + cnt(reqCount()) + '</button><button type="button" data-mm="saved">Saved shares</button>' +
         /* v3.29 (14 Dec 2026, Mike): Today is gone, so its doors live here. Same rows as assets/account.js. */
@@ -5719,8 +5755,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   var editVis = "members";
   function visHTML(v) {
     var o = function (k, ico, t, sub, tag) { return '<button type="button" class="vopt' + (v === k ? " on" : "") + '" data-vis="' + k + '"><span class="vi">' + ico + "</span><span><b>" + t + (tag ? "<em>" + tag + "</em>" : "") + "</b><small>" + sub + '</small></span><span class="vr"></span></button>'; };
-    return o("members", "🔒", "Members only", "Only people signed in to Recovery Misfits can see your profile and shares.", "Recommended") +
-      o("public", "🌐", "Public", "Anyone with the link can see them, signed in or not.");
+    /* v4.57 (26 Dec 2026, Mike): two plain choices, Anonymous or Recover out loud. Same field as before (visibility). */
+    return o("members", "🔒", "Anonymous", "Only people on Recovery Misfits can see your profile and what you share.") +
+      o("public", "📣", "Recover out loud", "Anybody on the web can see your profile and what you share.");
   }
   /* FIND FRIENDS NEAR ME: your spot, rounded to your town, never shown to anybody */
   var hasPlace = null;
@@ -7884,7 +7921,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         else if (which === "switch") { if (A.switcher) A.switcher(); else location.href = "/account.html"; }
         /* v245: the email step, then back to the menu with the Join button gone */
         else if (which === "joinporch") gate(function () { toast("You're on the Porch ✓"); paintPin(); paintLook(); openMeMenu(); });
-        else if (which === "mod") openMod(); else if (which === "leave") askLeave(); else if (which === "signout") signOutHere(); else gate(openEdit);
+        else if (which === "mod") openMod(); else if (which === "leave") askLeave(); else if (which === "signout") signOutHere(); else if (which === "vis") openVis(); else gate(openEdit);
       };
       var lay = LAYER[which] || (which === "edit" || !/^(account|coins|invite|leave|signout|tour|switch|help|desk|board|posters|joinporch)$/.test(which) ? "editp" : "");
       /* already open underneath (say, your own profile)? close the menu to show it */

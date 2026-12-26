@@ -157,7 +157,8 @@ function profile(c, origin) {
   const sg = SONG_ON && c.song && c.song.title ? c.song : null;
   const song = sg ? `<p class="songp"><a class="song" href="https://www.youtube.com/results?search_query=${encodeURIComponent((sg.artist ? sg.artist + ' ' : '') + sg.title)}" target="_blank" rel="noopener nofollow" aria-label="Play ${esc(sg.title)} on YouTube"><i class="rec"></i><span>${esc(sg.title)}${sg.artist ? ` <small>· ${esc(sg.artist)}</small>` : ''}</span></a></p>` : '';
   const tag = [FOUNDERS.indexOf(c.handle) >= 0 ? 'FOUNDING MISFIT' : '', since ? (FOUNDERS.indexOf(c.handle) >= 0 ? 'SINCE ' : 'MISFIT SINCE ') + since.toUpperCase() : ''].filter(Boolean).join(' · ');
-  return HEAD(`${name} on Recovery Misfits`, c.bio || 'On the Recovery Misfits Porch. Good people between meetings.', img, origin, url) + `
+  /* v4.57 (26 Dec 2026, Mike): Recover out loud = "Google can see it", so these profiles can be found in search. */
+  return HEAD(`${name} on Recovery Misfits`, c.bio || 'On the Recovery Misfits Porch. Good people between meetings.', img, origin, url, 'index, follow') + `
 <main class="inv">
   <div class="cover big"${c.cover_path ? ` style="background-image:url('${esc(pic(c.cover_path))}')"` : ''}>
     <a class="wm" href="/">RECOVERY MISFITS</a>

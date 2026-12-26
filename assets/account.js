@@ -818,7 +818,7 @@
       '<button type="button" class="rm-mm-ic" data-mm-help aria-label="Help">?</button></div>' +
       '<div class="rm-mm-menu">' +
       (onPorch ? "" : '<button type="button" class="rm-mm-join" data-mm="join=1">Join the Porch<small>Add an email and you can share, make Spins and message</small></button>') +
-      '<div class="rm-mm-grid"><button type="button" data-mm="friends=1">Friends</button><button type="button" data-mm="saved=1">Saved shares</button>' +
+      '<div class="rm-mm-grid"><button type="button" class="wide" data-mm="vis=1">Who sees my stuff &rsaquo;</button><button type="button" data-mm="friends=1">Friends</button><button type="button" data-mm="saved=1">Saved shares</button>' +
       /* v3.29 (14 Dec 2026, Mike): Today is gone, so its doors live here: Your coins, Listen, Tools, Recent memes, Find us on. Same rows as the Porch menu. */
       '<div class="rm-mm-lab">Your Corner</div><button type="button" class="wide rm-mm-go" data-mm-href="/coins.html"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>Your coins</button>' +
       '<div class="rm-mm-lab">More</div><button type="button" class="rm-mm-games" data-mm="games=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.8 6.4l-1 3.4a2.6 2.6 0 0 1-4.4 1.1L13.6 16h-3.2l-2.3 1.9a2.6 2.6 0 0 1-4.4-1.1l-1-3.4A5 5 0 0 1 7.5 7z"/><path d="M7.5 10.2v3.4M5.8 11.9h3.4"/></svg>Games</button>' +
