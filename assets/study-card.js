@@ -36,6 +36,7 @@
     ".sctw .sc-idea{font:400 15.5px/1.35 'Courier Prime',monospace;margin:0 0 12px}" +
     ".sctw .sc-q{margin:0 0 12px;padding:9px 11px;border-left:3px solid #1c1913;background:rgba(0,0,0,.05);font:400 15px/1.35 'Special Elite',monospace}" +
     ".sctw .sc-q small{display:block;font:700 11px 'Courier Prime',monospace;margin-top:4px;letter-spacing:.06em}" +
+    ".sctw .sc-read{font:400 13px/1.35 'Courier Prime',monospace;margin:10px 0 0}.sctw .sc-read b{font-weight:700;letter-spacing:.06em}" +
     ".sctw .sc-sec{font:700 11.5px 'Courier Prime',monospace;letter-spacing:.1em;margin:0 0 4px}" +
     ".sctw ol{margin:0 0 12px;padding-left:22px;font:400 14.5px/1.35 'Courier Prime',monospace}.sctw ol li{margin:0 0 4px}" +
     ".sctw .sc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1.5px dashed #1c1913;padding-top:8px;font:700 11.5px 'Courier Prime',monospace;letter-spacing:.04em}" +
@@ -47,7 +48,7 @@
   document.head.appendChild(css);
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function qs(s) { return String(s.ask || "").split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3); }
+  function qs(s) { return String(s.ask || "").split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 4); }
   function link(s) { return SITE + "/study" + (s && s.day ? "?day=" + s.day : ""); }
 
   function html(s) {
@@ -60,7 +61,8 @@
       '<div class="sc-what">' + esc(s.headline || s.takeaway || "") + "</div>" +
       (s.headline && s.takeaway ? '<p class="sc-idea">' + esc(s.takeaway) + "</p>" : "") +
       (s.quote ? '<p class="sc-q">\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>\u2014 " + esc(String(s.quote_ref).toUpperCase()) + "</small>" : "") + "</p>" : "") +
-      (q.length ? '<div class="sc-sec">ANSWER ONE:</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
+      (q.length ? '<div class="sc-sec">TALK ABOUT IT:</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
+      (s.read ? '<p class="sc-read"><b>GO DEEPER:</b> Read ' + esc(s.read) + ".</p>" : "") +
       '<div class="sc-foot"><span>RECOVERYMISFITS.ORG/STUDY</span><b>JOIN THE STUDY</b></div>' +
       "</div>";
   }
@@ -116,7 +118,7 @@
       var blob = card ? await picture(card) : null;
       var file = blob ? new File([blob], "big-book-study-" + (day || "today") + ".png", { type: "image/png" }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: "Doing the Big Book with the Misfits. Answer one in the comments \ud83d\udc47 " + url }); } catch (er) {}
+        try { await navigator.share({ files: [file], text: "Doing the Big Book with the Misfits. Talk about it in the comments \ud83d\udc47 " + url }); } catch (er) {}
       } else {
         if (blob) {
           var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name;

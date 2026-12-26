@@ -20,7 +20,7 @@ export async function onRequestGet(ctx) {
   } catch (_) {}
   if (!s) return page;
   const title = "Jaywalker's Daily Big Book Study" + (s.day_no ? ' · Day ' + s.day_no : '');
-  const desc = (s.headline || s.takeaway || '') + (s.step ? ' (Step ' + s.step + ' study) ' : ' ') + 'Answer one in the comments.';
+  const desc = (s.headline || s.takeaway || '') + (s.step ? ' (Step ' + s.step + ' study) ' : ' ') + 'Talk about it in the comments.';
   let html = await page.text();
   html = html
     .replace(/<meta property="og:title" content="[^"]*">/, '<meta property="og:title" content="' + esc(title) + '">')

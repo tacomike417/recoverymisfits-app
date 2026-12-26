@@ -68,7 +68,7 @@
       (s.ask ? (function () {
         var qs = String(s.ask).split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3);
         return '<ol class="stj-qs">' + qs.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
-          '<p class="stj-ask">Answer one in the comments below \ud83d\udc47</p>';
+          '<p class="stj-ask">Talk about it in the comments below \ud83d\udc47</p>';
       })() : "") +
       "</div></div>";
   }

@@ -1,6 +1,6 @@
 /* ==========================================================================
    @JAYWALKER'S PROFILE IS THE STUDY (v4.48, 25 Dec 2026). Mike approved the mockup: "I love it. It looks great."
-   Order: today's full typewriter card (+ "Open today's card + answer one"), the last 3 days as small tiles,
+   Order: today's full typewriter card (+ "Open today's card"), the last 3 days as small tiles,
    then the 2027 study month by month. Tap a month and it opens with all of that month's days to scroll
    through; tap again to close. The current month starts open. Months that haven't started are dimmed.
    Tap any day to open its full card (/study?day=...). Nothing shows early: only days up to today.
@@ -21,7 +21,7 @@
     "The list of who we hurt.", "Clean up the wreckage.", "Clean house every day.",
     "Quiet the noise. Ask for direction.", "Give it away to keep it."
   ];
-  var KIND = { card: "CARD", meme: "MEME", reel: "REEL", video: "VIDEO", squad: "SQUAD CHECK", recap: "RUN IT BACK", picture: "PICTURE" };
+  var KIND = { card: "CARD", meme: "MEME", reel: "REEL", video: "VIDEO", check: "CHECK-IN", picture: "PICTURE", milestone: "MILESTONE", done: "STEP DONE" };
 
   var css = document.createElement("style");
   css.textContent =
@@ -73,7 +73,7 @@
     var k = kindOf(s), t = s.headline || s.takeaway || "", m;
     if (k === "video" || k === "reel") m = '<div class="jw-m vid"' + (s.media_thumb ? ' style="background:url(' + esc(s.media_thumb) + ') center/cover"' : "") + "><span>" + esc(t) + "</span></div>";
     else if ((k === "meme" || k === "picture") && s.media_thumb) m = '<div class="jw-m pic" style="background-image:url(' + esc(s.media_thumb) + ')"><span>' + esc(t) + "</span></div>";
-    else if (k === "squad") m = '<div class="jw-m sq"><span>' + esc(t) + "</span></div>";
+    else if (k === "check") m = '<div class="jw-m sq"><span>' + esc(t) + "</span></div>";
     else if (k === "recap") m = '<div class="jw-m rc"><span>' + esc(t) + "</span></div>";
     else m = '<div class="jw-m"><span>' + esc(t) + "</span></div>";
     return '<a class="jw-t' + (read ? " rd" : "") + '" href="/study?day=' + esc(s.day) + '"><div class="jw-dn">DAY ' + esc(s.day_no || "") + (read ? " \u2713" : "") + "</div>" + m +
@@ -103,7 +103,7 @@
     } else {
       h += '<div class="jw-h">' + (top.day === T ? "TODAY \u00b7 DAY " : "LATEST \u00b7 DAY ") + esc(top.day_no || "") + "</div>";
       h += window.RMStudyCard ? RMStudyCard.html(top) : "";
-      h += '<a class="jw-go" href="/study' + (top.day === T ? "" : "?day=" + top.day) + '">Open ' + (top.day === T ? "today\u2019s" : "the latest") + " card + answer one \u203a</a>";
+      h += '<a class="jw-go" href="/study' + (top.day === T ? "" : "?day=" + top.day) + '">Open ' + (top.day === T ? "today\u2019s" : "the latest") + " card \u203a</a>";
       var last = rows.slice(1, 4);
       if (last.length) h += '<div class="jw-h">THE LAST FEW DAYS</div><div class="jw-row3">' + last.map(function (s) { return tile(s, mine[s.day]); }).join("") + "</div>";
     }
