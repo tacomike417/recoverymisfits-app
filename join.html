@@ -46,6 +46,12 @@
   .have{margin:14px 0 0;font-size:14px;font-weight:700;color:#f4ce69}
   .old{display:inline-block;margin-top:6px;font-size:12.5px;color:#8a8170}
   .done{font-size:44px;margin:6px 0}
+  .dots{display:flex;justify-content:center;gap:6px;margin:0 0 16px}.dots i{width:22px;height:6px;border-radius:3px;background:#3a3226}.dots i.on{background:#e0bd6a}
+  .big{width:100%;box-sizing:border-box;height:56px;padding:0 14px;border-radius:14px;border:2px solid #d7b253;background:#17140f;color:#fff;font:700 18px Poppins,system-ui,Arial,sans-serif;outline:none;color-scheme:dark}
+  .day1{display:block;width:100%;height:48px;margin-top:12px;border:1px solid #4a4236;border-radius:14px;background:none;color:#e0bd6a;font:700 16px Poppins,system-ui,Arial,sans-serif;cursor:pointer}
+  .day1.on{border-color:#e0bd6a;background:rgba(224,189,106,.1)}
+  .go{display:block;width:100%;height:56px;margin-top:16px;border:0;border-radius:28px;background:#d7b253;color:#12100b;font:800 18px Poppins,system-ui,Arial,sans-serif;cursor:pointer}
+  .go:disabled{opacity:.6}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -71,11 +77,26 @@
   </div>
 
   <!-- brand-new accounts only: the one thing we still need, on this same card -->
+  <!-- v4.59 (26 Dec 2026, Mike): two short questions, one per screen, then the Porch.
+       "we need two pieces of information from them, but ... without having them feel bombarded" -->
   <div id="name" hidden>
-    <h1>One last thing.</h1>
-    <p class="sub">Pick the name people see on the Porch. You can keep this one.</p>
-    <div class="row"><input id="nm" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="nmGo">I&rsquo;m in</button></div>
+    <div class="dots" aria-hidden="true"><i class="on"></i><i></i></div>
+    <h1>Pick a name</h1>
+    <p class="sub">It&rsquo;s what people see. Keep it anonymous if you want.</p>
+    <input id="nm" class="big" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button type="button" class="go" id="nmGo">Next</button>
     <p class="say" id="nmSay"></p>
+  </div>
+
+  <!-- the sober date: everybody coming in without one (Mike: "That's imperative.") -->
+  <div id="date" hidden>
+    <div class="dots" id="dDots" aria-hidden="true"><i class="on"></i><i class="on"></i></div>
+    <h1>What&rsquo;s your sober date?</h1>
+    <p class="sub">Only you can see it.</p>
+    <input id="sd" class="big" type="date" aria-label="Your sober date">
+    <button type="button" class="day1" id="day1">Today is day one</button>
+    <button type="button" class="go" id="sdGo">Let me in</button>
+    <p class="say" id="sdSay"></p>
   </div>
 
   <div id="in" hidden>
@@ -101,7 +122,7 @@
     return FOR[Q.get("for")] || "/feed/porch.html";
   }
   function say(el, t, k) { el.textContent = t || ""; el.className = "say" + (k ? " " + k : ""); }
-  function show(id) { ["start", "name", "in"].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function show(id) { ["start", "name", "date", "in"].forEach(function (x) { $(x).hidden = x !== id; }); }
 
   /* already signed in on this phone: straight through */
   if (A && A.signedIn && A.signedIn()) { location.replace(dest()); return; }
@@ -119,8 +140,38 @@
   function entered(r) {
     if (!r || !r.ok) return say($("say"), (r && r.error) || "That didn't work. Try again.", "bad");
     if (r.needName) { show("name"); $("nm").value = suggest(); say($("nmSay"), ""); setTimeout(function () { try { $("nm").focus(); $("nm").select(); } catch (e) {} }, 60); return; }
-    finished();
+    needDate(false);
   }
+
+  /* THE SOBER DATE (v4.59). Already have one on the account? Straight in. If not, ask. */
+  function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  async function needDate(afterName) {
+    var have = "";
+    try { var r = await Promise.race([A.pull(), new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); })]);
+      if (r && r.data && /^\d{4}-\d{2}-\d{2}$/.test(r.data.soberDate || "")) { A.apply(r.data); have = r.data.soberDate; } } catch (e) {}
+    if (!have) { try { var mine = A.localIsMine && A.localIsMine() ? localStorage.getItem("rm_sober_date") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(mine || "")) have = mine; } catch (e) {} }
+    if (have) return finished();
+    $("dDots").hidden = !afterName;
+    $("sd").max = today(); $("sd").value = "";
+    show("date");
+  }
+  $("day1").addEventListener("click", function () { $("sd").value = today(); this.classList.add("on"); say($("sdSay"), ""); });
+  $("sd").addEventListener("input", function () { $("day1").classList.toggle("on", this.value === today()); say($("sdSay"), ""); });
+  $("sdGo").addEventListener("click", async function () {
+    var d = $("sd").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return say($("sdSay"), "Pick your sober date first.", "bad");
+    if (d > today()) return say($("sdSay"), "That date hasn't happened yet.", "bad");
+    var b = this; b.disabled = true;
+    try {
+      localStorage.setItem("rm_sober_date", d);
+      if (A.claimLocal) A.claimLocal();
+      if (!localStorage.getItem("rm_joined_date")) localStorage.setItem("rm_joined_date", today());
+      /* no pop-ups the first time in: the coin and the card just sit in their pills on the Porch */
+      localStorage.setItem("rm_coin_quiet", "1"); localStorage.setItem("rm_welcome_skip", "1");
+    } catch (e) {}
+    try { await Promise.race([A.update(function (data) { data.soberDate = d; return data; }), new Promise(function (ok) { setTimeout(ok, 4000); })]); } catch (e) {}
+    finished();
+  });
 
   /* Google: shows only while it's switched on. It comes back to THIS page, then finishes here. */
   A.authSettings().then(function (s) { if (s.google) { $("g").hidden = false; $("or").hidden = false; } });
@@ -180,7 +231,7 @@
     var r = await A.setName(name);
     b.disabled = false;
     if (!r.ok) return say($("nmSay"), r.error, "bad");
-    finished();
+    needDate(true);
   }
   $("nmGo").addEventListener("click", pickName);
   $("nm").addEventListener("keydown", function (e) { if (e.key === "Enter") pickName(); });
