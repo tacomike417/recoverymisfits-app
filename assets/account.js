@@ -71,6 +71,13 @@
   } catch (e) { session = null; }
 
   function remember(s) {
+    /* v4.58: an account coming back gets its own date back (see dropOthersDate) */
+    try {
+      if (s && s.uid && !localStorage.getItem("rm_sober_date")) {
+        var by = JSON.parse(localStorage.getItem("rm_dates_by_uid") || "{}") || {};
+        if (by[s.uid]) { Object.keys(by[s.uid]).forEach(function (k) { localStorage.setItem(k, by[s.uid][k]); }); delete by[s.uid]; localStorage.setItem("rm_dates_by_uid", JSON.stringify(by)); }
+      }
+    } catch (e) {}
     session = s;
     try {
       if (s) localStorage.setItem(TOKEN_KEY, JSON.stringify(s));
@@ -111,6 +118,10 @@
     if (!own || own === session.uid) KEEP.forEach(function (k) { try { var v = localStorage.getItem(k); if (v != null) keep[k] = v; } catch (e) {} });
     SHOWN.forEach(function (k) { try { var v = localStorage.getItem(k); if (v != null) keep[k] = v; } catch (e) {} });
     var a = accts(); a[session.name] = { s: session, keep: keep }; saveAccts(a);
+    /* v4.58 (26 Dec 2026, Mike: a brand-new account was "showing my old Taco-Mike account" -- his
+       days and coin). Put away means OFF the phone: the next account starts clean, not wearing these. */
+    KEEP.concat(SHOWN).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    try { localStorage.setItem("rm_coin_quiet", "1"); localStorage.setItem("rm_welcome_skip", "1"); } catch (e) {}
   }
   function bring(entry) {
     KEEP.concat(SHOWN).forEach(function (k) { try { if (entry.keep && entry.keep[k] != null) localStorage.setItem(k, entry.keep[k]); else localStorage.removeItem(k); } catch (e) {} });
@@ -478,6 +489,19 @@
 
      Runs on every page because account.js is fetched by nav.js, and it
      costs one localStorage read when there is nothing to do. */
+  /* v4.58: a phone already wearing another account's date (signed in before the fix above) gets cleaned up.
+     That account still has its own copy, put away with it in the switcher. */
+  (function dropOthersDate() {
+    try {
+      var o = localStorage.getItem(OWNER_KEY);
+      if (!session || !session.uid || !o || o === session.uid) return;
+      /* that account may not be in the switcher any more, so its date is kept by its id and comes back when it signs in */
+      var by = JSON.parse(localStorage.getItem("rm_dates_by_uid") || "{}") || {}, keep = {};
+      KEEP.concat(SHOWN).forEach(function (k) { var v = localStorage.getItem(k); if (v != null) keep[k] = v; localStorage.removeItem(k); });
+      by[o] = keep; localStorage.setItem("rm_dates_by_uid", JSON.stringify(by));
+      localStorage.setItem("rm_coin_quiet", "1"); localStorage.setItem("rm_welcome_skip", "1");
+    } catch (e) {}
+  })();
   (function healUnsignedDate() {
     try {
       if (!session || !session.uid) return;
