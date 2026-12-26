@@ -3,84 +3,195 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Members only — Recovery Misfits</title>
+<title>Come on in — Recovery Misfits</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e0e0d">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon-192.png">
-<!-- THE JOIN SCREEN (v3.02, 8 Dec 2026). Mike okayed the mockup the same morning; phone wins.
-     Where somebody with no account lands when they open a members-only page (the Porch, the
-     games, the audiobook). See assets/gate.js for what is open and what is not.
-     ?for=porch | games | audio picks the top two lines. The page they were headed for is kept in
-     sessionStorage (rm_gate_back) so signing in drops them right there.
-     WAYS OUT: "Back to Today" at the bottom, the X up top, and the phone's back button (the gate
-     used location.replace, so back goes to wherever they were before). -->
+<!-- ONE-SCREEN SIGN UP (v4.56, 26 Dec 2026, Mike: "make this as close to one screen as possible" ...
+     "super simple and super easy" ... "I don't want any of that page jumping").
+     Everything happens on this one card: Google, or an email and its 6-digit code, and (brand-new
+     accounts only) the name people see. Nothing sends them to another page until they are in;
+     then they land on the page they were headed for (the Porch by default).
+     18 and up + the house rules + privacy: the line under the buttons. Signing up is agreeing.
+     The old set-up walk (sober date, profile, say hi) is not part of signing up any more; all of
+     that waits on the Porch for whenever they want it.
+     Old username + password accounts: the small link at the bottom (account.html?old=1).
+     ?next=/some/page or ?for=porch|games|audio says where to go after. -->
 <style>
   html,body{margin:0;background:#0e0e0d;color:#eee6d5;font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-  main{max-width:420px;margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));text-align:center}
-  .out{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#b9b0a0;font-size:20px;text-decoration:none}
-  .logo{width:84px;height:84px;border-radius:20px;display:block;margin:18px auto 14px}
-  .k{margin:0;font-size:12px;font-weight:800;letter-spacing:2px;color:#d7b253}
-  h1{margin:12px 0 10px;font-size:26px;line-height:1.2;font-weight:800;color:#fff}
-  .s{margin:0 0 22px;font-size:15px;line-height:1.55;color:#cfc6b4}
-  .gsi{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:13px 16px;border-radius:18px;background:#fff;border:1px solid #747775;color:#1f1f1f;font-family:Roboto,Arial,sans-serif;font-weight:500;font-size:17px;text-decoration:none}
+  body{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;background:#0e0e0d url(/assets/door/porch-wide.jpg) center top/cover no-repeat fixed}
+  body::before{content:"";position:fixed;inset:0;background:rgba(8,7,5,.55)}
+  main{position:relative;width:calc(100% - 32px);max-width:420px;box-sizing:border-box;margin:calc(40px + env(safe-area-inset-top)) 16px 16px;padding:28px 22px 22px;background:#0e0e0d;border:1px solid rgba(215,178,83,.45);border-radius:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .brand{margin:0;font-weight:900;font-size:24px;letter-spacing:.04em;color:#f4ce69}
+  .tag{margin:4px 0 22px;font-weight:600;font-size:14px;color:#c8b98f}
+  h1{margin:0 0 6px;font-size:28px;line-height:1.1;font-weight:900;color:#fff}
+  .sub{margin:0 0 20px;font-size:14.5px;line-height:1.45;color:#c8b98f}
+  .gsi{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;height:52px;border:0;border-radius:26px;background:#fff;color:#1f1f1f;font:700 16px Poppins,system-ui,Arial,sans-serif;cursor:pointer}
   .gsi svg{width:22px;height:22px;flex:none}
-  .go{display:block;width:100%;box-sizing:border-box;padding:15px 16px;border-radius:999px;background:#d7b253;color:#12100b;font-weight:800;font-size:15px;text-decoration:none}
-  .ln{display:inline-block;margin:16px 0 0;padding:8px;color:#d7b253;font-weight:800;font-size:14px;text-decoration:underline}
-  .free{margin:24px 0 0;padding:16px 0 0;border-top:1px solid rgba(215,178,83,.25);font-size:13.5px;line-height:1.6;color:#b9b0a0}
-  .free a{display:inline-block;margin-top:6px;padding:8px;color:#d7b253;font-weight:800;text-decoration:none}
+  .or{margin:14px 0;font-size:13px;font-weight:600;color:#8a8170}
+  .row{display:flex;gap:8px}
+  .row input{flex:1;min-width:0;height:50px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1.5px solid #4a4236;background:#17140f;color:#fff;font:500 16px Poppins,system-ui,Arial,sans-serif;outline:none}
+  .row input:focus{border-color:#d7b253}
+  .row button{flex:none;height:50px;padding:0 16px;border:0;border-radius:12px;background:#d7b253;color:#12100b;font:800 15px Poppins,system-ui,Arial,sans-serif;cursor:pointer}
+  .row button:disabled,.gsi:disabled{opacity:.6}
+  #code input{letter-spacing:.35em;text-align:center;font-size:20px}
+  .note{margin:8px 0 0;font-size:13px;color:#c8b98f;text-align:left}
+  .note button{border:0;background:none;color:#d7b253;font:700 13px Poppins,system-ui,Arial,sans-serif;padding:0 0 0 4px;cursor:pointer}
+  .lab{margin:0 0 8px;font-size:14px;font-weight:700;color:#fff;text-align:left}
+  .say{min-height:18px;margin:8px 0 0;font-size:13.5px;text-align:left}
+  .say.bad{color:#ff8a7a}.say.good{color:#9fe39a}
+  .fine{margin:16px 0 0;font-size:12.5px;line-height:1.45;color:#8a8170}
+  .fine a{color:#c8b98f}
+  .have{margin:14px 0 0;font-size:14px;font-weight:700;color:#f4ce69}
+  .old{display:inline-block;margin-top:6px;font-size:12.5px;color:#8a8170}
+  .done{font-size:44px;margin:6px 0}
   [hidden]{display:none !important}
-/* THE FRONT DOOR ON A COMPUTER (v3.26, 14 Dec 2026, Mike: "do the thing that Facebook does and blurs out the
-   porch in the background and puts the sign up thing right there" ... "these changes are for desktop only").
-   1024 wide and up only; a phone gets this page exactly as it was. The background is a PICTURE of the Porch
-   that was blurred before it was saved (assets/door/), so no member's post or name is ever sent to somebody
-   who is not signed in. v3.29: no X and no "Back to Today" on a phone either. Today is gone; this is the front door. */
-@media (min-width:1024px){
-  html,body{min-height:100%}
-  body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0e0e0d url(/assets/door/porch-wide.jpg) center top/cover no-repeat fixed}
-  body::before{content:"";position:fixed;inset:0;background:rgba(8,7,5,.28)}
-  main{position:relative;width:420px;max-width:none;box-sizing:border-box;margin:16px auto;padding:26px 26px 22px;background:#0e0e0d;border:1px solid rgba(215,178,83,.45);border-radius:22px;box-shadow:0 30px 90px rgba(0,0,0,.75)}
-  .logo{margin:0 auto 14px}
-  .out,.free{display:none}
-}
 </style>
 </head>
 <body>
 <main>
-  <img class="logo" src="/icon-192.png" alt="">
-  <p class="k" id="k">THE PORCH</p>
-  <h1 id="h">Good people between meetings.</h1>
-  <p class="s" id="s">The Porch is for members. It takes about a minute, and it keeps the outside world out.</p>
-  <a class="gsi" id="g" href="/account.html?go=google" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</a>
-  <a class="go" id="e" href="/account.html">Sign in with my email</a>
-  <a class="ln" id="o" href="/account.html?old=1">Have an old username and password?</a>
+  <p class="brand">RECOVERY MISFITS</p>
+  <p class="tag">Good people between meetings</p>
+
+  <div id="start">
+    <h1>Come on in.</h1>
+    <p class="sub">Free. Nobody outside here knows you&rsquo;re here.</p>
+    <button type="button" class="gsi" id="g" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+    <p class="or" id="or" hidden>or</p>
+    <div class="row" id="mail"><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="Your email"><button type="button" id="send">Send code</button></div>
+    <div id="code" hidden>
+      <div class="row"><input id="num" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 numbers"><button type="button" id="check">Go</button></div>
+      <p class="note"><span id="sent"></span> <button type="button" id="change">Change</button> <button type="button" id="again">Send again</button></p>
+    </div>
+    <p class="say" id="say"></p>
+    <p class="fine">By joining you&rsquo;re 18 or older and agree to the <a href="/help.html#rules" target="_blank" rel="noopener">house rules</a> and <a href="/privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+    <p class="have">Already a Misfit? Use the same Google or email.</p>
+    <a class="old" href="/account.html?old=1">Have an old username and password?</a>
+  </div>
+
+  <!-- brand-new accounts only: the one thing we still need, on this same card -->
+  <div id="name" hidden>
+    <h1>One last thing.</h1>
+    <p class="sub">Pick the name people see on the Porch. You can keep this one.</p>
+    <div class="row"><input id="nm" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="nmGo">I&rsquo;m in</button></div>
+    <p class="say" id="nmSay"></p>
+  </div>
+
+  <div id="in" hidden>
+    <div class="done" aria-hidden="true">&#x1F91D;</div>
+    <h1>You&rsquo;re in.</h1>
+    <p class="sub">Welcome to the Porch.</p>
+  </div>
 </main>
+<script src="/assets/account.js"></script>
 <script>
 (function () {
-  var WORDS = {
-    porch: ["THE PORCH", "Good people between meetings.", "The Porch is for members. It takes about a minute, and it keeps the outside world out."],
-    games: ["THE GAMES", "The games are for members.", "Joining is free and takes about a minute. Then come right back and play."],
-    audio: ["THE AUDIOBOOK", "The audiobook is for members.", "Joining is free and takes about a minute. Then come right back and listen."]
-  };
-  var NEXT = { porch: "feed", games: "fun", audio: "audio" };
-  var f = new URLSearchParams(location.search).get("for"); if (!WORDS[f]) f = "porch";
-  var back = ""; try { back = sessionStorage.getItem("rm_gate_back") || ""; } catch (e) {}
-  /* already signed in on this phone (signed in on another tab, or came back here): straight through */
-  try {
-    var s = JSON.parse(localStorage.getItem("rm_account_v1") || "null");
-    if (s && s.name) { location.replace(back && back.charAt(0) === "/" && back.indexOf("//") !== 0 ? back : "/feed/porch.html"); return; }
-  } catch (e) {}
-  var w = WORDS[f];
-  document.getElementById("k").textContent = w[0]; document.getElementById("h").textContent = w[1]; document.getElementById("s").textContent = w[2];
-  var n = "next=" + NEXT[f];
-  document.getElementById("g").href = "/account.html?go=google&" + n;
-  document.getElementById("e").href = "/account.html?" + n;
-  document.getElementById("o").href = "/account.html?old=1&" + n;
-  /* Google's button only shows while Google sign-in is switched on, so it is never a dead button */
-  fetch("https://rlytvfehbglsjfvprtbp.supabase.co/auth/v1/settings", { headers: { apikey: "sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P" } })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { if (j && j.external && j.external.google) document.getElementById("g").hidden = false; })
-    .catch(function () {});
+  var A = window.RMAccount;
+  var $ = function (id) { return document.getElementById(id); };
+  var Q = new URLSearchParams(location.search);
+  var FOR = { porch: "/feed/porch.html", games: "/fun.html", audio: "/audio.html", feed: "/feed/porch.html" };
+  /* where to go once they are in: ?next=/page, then the page that sent them here, then the Porch */
+  function dest() {
+    var n = Q.get("next") || "", back = "";
+    try { back = sessionStorage.getItem("rm_gate_back") || ""; } catch (e) {}
+    if (FOR[n]) return FOR[n];
+    if (n.charAt(0) === "/" && n.indexOf("//") !== 0) return n;
+    if (back.charAt(0) === "/" && back.indexOf("//") !== 0 && back.indexOf("/join") !== 0) return back;
+    return FOR[Q.get("for")] || "/feed/porch.html";
+  }
+  function say(el, t, k) { el.textContent = t || ""; el.className = "say" + (k ? " " + k : ""); }
+  function show(id) { ["start", "name", "in"].forEach(function (x) { $(x).hidden = x !== id; }); }
+
+  /* already signed in on this phone: straight through */
+  if (A && A.signedIn && A.signedIn()) { location.replace(dest()); return; }
+
+  /* in: the age/rules line counts as agreeing, so the Porch never asks again. Then the one hop. */
+  function finished() {
+    try { localStorage.setItem("rm_age_ok", "1"); } catch (e) {}
+    try { if (A.uid && A.uid()) localStorage.setItem("rm_porch_rules_" + A.uid(), "1"); } catch (e) {}
+    try { localStorage.setItem("rm_pk_asked", "1"); } catch (e) {}      /* the phone-lock offer waits for later */
+    try { sessionStorage.removeItem("rm_gate_back"); } catch (e) {}
+    show("in");
+    setTimeout(function () { location.replace(dest()); }, 700);
+  }
+  function suggest() { return "misfit" + String(Math.floor(1000 + Math.random() * 9000)); }
+  function entered(r) {
+    if (!r || !r.ok) return say($("say"), (r && r.error) || "That didn't work. Try again.", "bad");
+    if (r.needName) { show("name"); $("nm").value = suggest(); say($("nmSay"), ""); setTimeout(function () { try { $("nm").focus(); $("nm").select(); } catch (e) {} }, 60); return; }
+    finished();
+  }
+
+  /* Google: shows only while it's switched on. It comes back to THIS page, then finishes here. */
+  A.authSettings().then(function (s) { if (s.google) { $("g").hidden = false; $("or").hidden = false; } });
+  $("g").addEventListener("click", function () {
+    this.disabled = true;
+    try { sessionStorage.setItem("rm_join_next", dest()); } catch (e) {}
+    A.googleStart("/join.html");
+  });
+
+  /* email: send the code, then the code box takes the email box's place on this same card */
+  var mail = "", last = 0, busy = false;
+  async function send() {
+    mail = $("em").value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mail)) { say($("say"), "That email doesn't look right.", "bad"); return $("em").focus(); }
+    var b = $("send"); b.disabled = true; b.textContent = "Sending…"; say($("say"), "");
+    var r = await A.codeSend(mail);
+    b.disabled = false; b.textContent = "Send code";
+    if (!r.ok) return say($("say"), r.error, "bad");
+    last = Date.now();
+    $("mail").hidden = true; $("code").hidden = false;
+    $("sent").textContent = "Sent to " + mail + ".";
+    $("num").value = ""; setTimeout(function () { try { $("num").focus(); } catch (e) {} }, 60);
+  }
+  async function check() {
+    var n = $("num").value.replace(/\D/g, "");
+    if (n.length !== 6) { say($("say"), "The code is 6 numbers.", "bad"); return $("num").focus(); }
+    if (busy) return; busy = true;
+    var b = $("check"); b.disabled = true; b.textContent = "…"; say($("say"), "");
+    var r = await A.codeVerify(mail, n);
+    b.disabled = false; b.textContent = "Go"; busy = false;
+    if (!r.ok) { $("num").value = ""; try { $("num").focus(); } catch (e) {} return say($("say"), r.error, "bad"); }
+    entered(r);
+  }
+  $("send").addEventListener("click", send);
+  $("em").addEventListener("keydown", function (e) { if (e.key === "Enter") send(); });
+  $("check").addEventListener("click", check);
+  $("num").addEventListener("input", function () {
+    var n = this.value.replace(/\D/g, "").slice(0, 6); if (this.value !== n) this.value = n;
+    if (n.length === 6) check();                    /* most phones fill it in from the email */
+  });
+  $("change").addEventListener("click", function () { $("code").hidden = true; $("mail").hidden = false; say($("say"), ""); $("em").focus(); });
+  $("again").addEventListener("click", async function () {
+    var wait = 60 - Math.round((Date.now() - last) / 1000);
+    if (wait > 0) return say($("say"), "You can ask for a new one in " + wait + " seconds.");
+    var r = await A.codeSend(mail);
+    if (!r.ok) return say($("say"), r.error, "bad");
+    last = Date.now(); say($("say"), "A new code is on its way.", "good");
+  });
+
+  /* the name, for brand-new accounts */
+  var NOT = ["beta","study","s","u","api","app","admin","feed","porch","login","signin","signup","account","settings","help","about","privacy","terms","support","mod","mods","staff","team","official","recoverymisfits","me","home","index","www","static","assets","join","search","messages","spins","friends","groups","profile","user","users","null","undefined","skivvies","tools","coins","readings","today"];
+  async function pickName() {
+    var name = $("nm").value, bad = A.nameProblem(name);
+    if (bad) return say($("nmSay"), bad, "bad");
+    if (NOT.indexOf(String(name).trim().toLowerCase()) >= 0) return say($("nmSay"), "That name is taken. Try another.", "bad");
+    var b = $("nmGo"); b.disabled = true; say($("nmSay"), "");
+    var r = await A.setName(name);
+    b.disabled = false;
+    if (!r.ok) return say($("nmSay"), r.error, "bad");
+    finished();
+  }
+  $("nmGo").addEventListener("click", pickName);
+  $("nm").addEventListener("keydown", function (e) { if (e.key === "Enter") pickName(); });
+
+  /* back from Google, or closed the page before picking a name */
+  (async function boot() {
+    try { var nx = sessionStorage.getItem("rm_join_next"); if (nx && !Q.get("next")) Q.set("next", nx); } catch (e) {}
+    var land = null; try { land = await A.oauthLand(); } catch (e) {}
+    if (land) { try { sessionStorage.removeItem("rm_join_next"); } catch (e) {} return entered(land); }
+    if (A.hasPending && A.hasPending()) { show("name"); $("nm").value = suggest(); }
+  })();
 })();
 </script>
 </body>

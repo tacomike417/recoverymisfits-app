@@ -1720,6 +1720,12 @@ if (/[?&]next=feed/.test(location.search)) document.body.setAttribute("data-rm-n
       viaGoogle = true;
       return entered(land, false);
     }
+    /* v4.56 (26 Dec 2026, Mike: one-screen sign up, no page jumping): a signed-out visitor who just
+       opens this page gets the one-screen join instead. The old username form (?old=1), adding a
+       second account (?add=1) and the Google return above still work here. */
+    if (!A.signedIn() && Q.get("old") !== "1" && Q.get("add") !== "1" && Q.get("go") !== "google") {
+      var nx = Q.get("next"); location.replace("/join.html" + (nx ? "?next=" + encodeURIComponent(nx) : "")); return;
+    }
     if (A.hasPending()) return showName();                 /* closed the page before picking a name */
     /* from the join screen (join.html): straight out to Google, or straight to the old username form */
     if (!A.signedIn() && Q.get("go") === "google") { var gs = await A.authSettings(); if (gs.google) return A.googleStart(); }

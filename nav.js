@@ -1135,7 +1135,7 @@
        somewhere." So now it is ONE thing: YOUR MENU pops up right where you are, on every page
        (assets/account.js meMenu, v246). The Porch draws its own fuller copy. Somebody with no
        account at all gets the beta invite page. account.html is only the sign-in door now. */
-    { href: "/account.html?next=feed", label: "You", you: true }   /* v262: no account yet = the sign-up, not the old beta page */
+    { href: "/join.html?next=feed", label: "You", you: true }   /* v262: no account yet = the sign-up, not the old beta page */
   ];
 
   function hasAccount() { try { return !!localStorage.getItem("rm_account_v1"); } catch (e) { return false; } }
