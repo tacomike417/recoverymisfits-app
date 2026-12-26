@@ -66,8 +66,8 @@
       (day ? '<div class="sc-day">' + esc(day) + "</div>" : "") +
       '<div class="sc-what">' + esc(s.headline || s.takeaway || "") + "</div>" +
       (s.headline && s.takeaway ? '<p class="sc-idea">' + esc(s.takeaway) + "</p>" : "") +
-      (s.search && s.search.items ? '<div class="sc-srch"><div class="sc-sbar"><span aria-hidden="true">\ud83d\udd0d</span>' + esc(s.search.q) + '</div><ul>' + s.search.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" : "") +
       (s.quote ? '<p class="sc-q' + (WHO[s.who] ? " sc-qa" : "") + '">' + (WHO[s.who] ? '<img class="sc-av" src="/assets/house/' + s.who + '/avatar.webp" alt="">' : "") + '\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>\u2014 " + esc(String(s.quote_ref).toUpperCase()) + "</small>" : "") + "</p>" : "") +
+      (s.search && s.search.items ? '<div class="sc-srch"><div class="sc-sbar"><span aria-hidden="true">\ud83d\udd0d</span>' + esc(s.search.q) + '</div><ul>' + s.search.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" : "") +
       (q.length ? '<div class="sc-sec">TALK ABOUT IT:</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
       (s.read ? '<p class="sc-read"><b>GO DEEPER:</b> Read ' + esc(s.read) + ".</p>" : "") +
       '<div class="sc-foot"><span>RECOVERYMISFITS.ORG/STUDY</span><b>JOIN THE STUDY</b></div>' +
