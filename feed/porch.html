@@ -328,6 +328,18 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .studypin .sp-faces img{width:30px;height:30px;border-radius:50%;border:2px solid #1b1913;margin-left:-8px;object-fit:cover}.studypin .sp-faces img:first-child{margin-left:0}
 .studypin .sp-go{background:#e0bd6a;color:#17130b;border-radius:999px;padding:10px 14px;font:900 13px Arial,sans-serif;text-decoration:none}
 #feed > #bob{margin:12px 12px 4px}
+.studypin.sp2{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px}
+.sp2 .sp-thumb{position:relative;flex:0 0 108px;width:108px;height:108px;padding:0;border:0;border-radius:12px;overflow:hidden;background:#000;cursor:pointer}
+.sp2 .sp-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.sp2 .sp-pb{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.sp2 .sp-thumb small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);color:#fff;text-align:center;font:900 9.5px Arial,sans-serif;letter-spacing:.1em;padding:3px 0}
+.sp2 .sp-r{flex:1;min-width:0}.sp2 .sp-pin{padding:0;font-size:9.5px}
+.sp2 .sp-t{font-size:18px;line-height:1.1;margin-top:4px}.sp2 .sp-s{font-size:12.5px}
+.sp2 .sp-go{display:inline-block;margin-top:9px;padding:8px 13px;font-size:12.5px}
+#sptov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center}
+#sptov video{max-width:100%;max-height:100%}
+#sptov .spt-x{position:absolute;top:14px;right:14px;z-index:1;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font:700 18px Arial;cursor:pointer}
+
 .bookcard{margin:12px 8px 0;border:1px solid #e2dccf;border-radius:16px;background:#fff;padding:12px 12px 14px;color:#1a1a1a}
 .bookcard .bk-pin{font:800 9px Arial,sans-serif;letter-spacing:.12em;color:#b5541c;margin:0 0 8px}
 .bookcard .bk-row{display:flex;gap:12px;align-items:flex-start}
@@ -2416,7 +2428,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.67</span>
+  <span class="ver" id="ver">v4.68</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4155,11 +4167,25 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var T = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
     var live = T >= STUDY_START, n = live ? Math.round((new Date(T + "T12:00:00") - new Date(STUDY_START + "T12:00:00")) / 864e5) + 1 : 0;
     var faces = ["jaywalker", "doc", "wildbill", "silky", "lois"].map(function (h) { return '<img src="/assets/house/' + h + '/avatar.webp" alt="">'; }).join("");
-    return '<aside class="studypin"><div class="sp-pin">\ud83d\udccc PINNED</div>' +
-      '<div class="sp-hero" data-sptrailer><img src="/assets/study/fellowship-trailer-cover.jpg" alt="Fellowship of the Spirit: A New Beginning"><button type="button" class="sp-play">\u25b6 Watch the trailer</button></div>' +
-      '<div class="sp-b"><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n + " \u00b7 one step a month" : "Starts January 1 \u00b7 one step a month") + "</div>" +
-      '<div class="sp-row"><div class="sp-faces">' + faces + '</div><a class="sp-go" href="/study' + (live ? "?day=" + T : "") + '">' + (live ? "Open today\u2019s study \u2192" : "Open the study \u2192") + "</a></div></div></aside>";
+    /* v4.68 (Corinna: "she likes that way better"): a small pin so the Porch shows on load. Picture = trailer, button = study. */
+    return '<aside class="studypin sp2"><button type="button" class="sp-thumb" data-sptplay aria-label="Watch the trailer"><img src="/assets/study/fellowship-trailer-square.jpg" alt=""><span class="sp-pb">\u25b6</span><small>TRAILER</small></button>' +
+      '<div class="sp-r"><div class="sp-pin">\ud83d\udccc PINNED \u00b7 A NEW BEGINNING</div><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n : "Starts January 1") + "</div>" +
+      '<a class="sp-go" href="/study' + (live ? "?day=" + T : "") + '">' + (live ? "Open today\u2019s study \u2192" : "Open the study \u2192") + "</a></div></aside>";
   }
+  /* the trailer, full screen, from the small pin. X or the phone's back button closes it. */
+  function trailerClose() { var o = document.getElementById("sptov"); if (o) { o.remove(); } }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("[data-sptplay]")) {
+      trailerClose();
+      var o = document.createElement("div"); o.id = "sptov";
+      o.innerHTML = '<button type="button" class="spt-x" aria-label="Close">\u2715</button><video src="/assets/study/fellowship-trailer.mp4" poster="/assets/study/fellowship-trailer-cover.jpg" controls autoplay playsinline></video>';
+      document.body.appendChild(o);
+      try { history.pushState({ sptov: 1 }, ""); } catch (er) {}
+      return;
+    }
+    if (e.target.closest && (e.target.closest(".spt-x") || e.target.id === "sptov")) { if (history.state && history.state.sptov) history.back(); else trailerClose(); }
+  });
+  window.addEventListener("popstate", function () { trailerClose(); });
   document.addEventListener("click", function (e) { var bb = e.target.closest && e.target.closest(".pa-bio"); if (bb) bb.classList.toggle("open"); });   /* v4.66: a long bio opens on tap */
   document.addEventListener("click", function (e) {
     var h = e.target.closest && e.target.closest("[data-sptrailer]"); if (!h || h.querySelector("video")) return;
