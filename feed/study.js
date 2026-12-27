@@ -100,7 +100,11 @@
     /* v4.46: the approved typewriter card (assets/study-card.js) + Share to Facebook / Text it */
     w.setAttribute("data-sc-wrap", "");
     var card = window.RMStudyCard ? RMStudyCard.html(s) + RMStudyCard.buttons(s) : cardHTML(s);
-    w.innerHTML = card + (isToday ? streakHTML(s) + whoHTML(s) : "");
+    /* v4.61: the day's picture or video sits on top of the card (the approved media-day look) */
+    var med = "";
+    if (s.media && /\.mp4$/.test(s.media)) med = '<div style="margin:8px 12px 0;border-radius:14px;overflow:hidden;background:#000"><video src="' + esc(s.media) + '" poster="' + esc(s.media.replace(".mp4", "-cover.jpg")) + '" controls playsinline preload="none" style="display:block;width:100%"></video></div>';
+    else if (s.media) med = '<div style="margin:8px 12px 0;border-radius:14px;overflow:hidden;background:#000"><img src="' + esc(s.media) + '" alt="" style="display:block;width:100%"></div>';
+    w.innerHTML = med + card + (isToday ? streakHTML(s) + whoHTML(s) : "");
     var body = art.querySelector(".body"), ph = art.querySelector(".ph");
     var after = body || (ph && ph.nextElementSibling && ph.nextElementSibling.classList.contains("proj") ? ph.nextElementSibling : ph);
     if (after && after.parentNode) after.parentNode.insertBefore(w, after.nextSibling); else art.appendChild(w);

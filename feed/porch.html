@@ -2379,7 +2379,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.60</span>
+  <span class="ver" id="ver">v4.61</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3919,7 +3919,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         if (list.length < PAGE) done = true;
         if (list.length) oldestSeen = list[list.length - 1].created_at;
       }
-      list = list.filter(function (p) { return !muted[p.user_id] && p.need !== "reflect"; });   /* v267: Reflect threads live on the daily stack, not the feed */
+      list = list.filter(function (p) { return !muted[p.user_id] && p.need !== "reflect" && p.need !== "study"; });   /* v267: Reflect threads live on the daily stack, not the feed. v4.61: study posts live on @jaywalker's profile, not the front page (yet) */
       /* SPINS IN THE FEED (2 Oct 2026, Mike picked mockup B): every Spin already has a
          share row (need "moment"). It shows as a square picture with a play button; a tap
          opens the Spin player. */
@@ -5634,7 +5634,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         (sgOldest ? "&created_at=lt." + encodeURIComponent(sgOldest) : ""));
       if (list.length < PAGE) sgDone = true;
       if (list.length) sgOldest = list[list.length - 1].created_at;
-      list = list.filter(function (p) { return p.id !== sgFirst && !muted[p.user_id]; });
+      list = list.filter(function (p) { return p.id !== sgFirst && !muted[p.user_id] && p.need !== "study"; });
       var mo = list.filter(function (p) { return p.need === "moment"; }).map(function (p) { return p.id; });
       if (mo.length) {
         try { (await rest("porch_spins?post_id=in.(" + mo.join(",") + ")&status=eq.ready&select=id,user_id,post_id,video_guid,length_s,views,fb_id,thumb_url")).forEach(function (r) { spinOf[r.post_id] = r; }); } catch (e) {}
@@ -7015,7 +7015,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   async function checkNew() {
     if (!newest || document.hidden) return;
     try {
-      var q = "porch_posts?created_at=gt." + encodeURIComponent(newest) + "&group_id=is.null&or=(need.is.null,need.neq.reflect)&select=id";
+      var q = "porch_posts?created_at=gt." + encodeURIComponent(newest) + "&group_id=is.null&or=(need.is.null,need.not.in.(reflect,study))&select=id";
       if (tab === "following") { var f = Object.keys(friends).filter(function (k) { return !isSample(k); }); if (!f.length) return; q += "&user_id=in.(" + f.join(",") + ")"; }
       var r = await fetch(DB + "/rest/v1/" + q, { method: "HEAD", headers: { apikey: KEY, Authorization: "Bearer " + ((await tok()) || KEY), Prefer: "count=exact" } });
       var n = parseInt((r.headers.get("content-range") || "*/0").split("/")[1], 10) || 0;
@@ -9874,8 +9874,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 <script src="/assets/stack-data.js?v=274" defer></script>
 <script src="/feed/daily-stack.js?v=275" defer></script>
 <script src="/assets/study-card.js?v=6"></script>
-<script src="/assets/jaywalker-profile.js?v=3"></script>
-<script src="/feed/study.js?v=6" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
+<script src="/assets/jaywalker-profile.js?v=4"></script>
+<script src="/feed/study.js?v=7" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
 <script src="/feed/what-is-this.js?v=5" defer></script>   <!-- v4.41: "What is this?" box, shows from 1 Jan 2027 until the X -->
 <script src="/corner.js?v=429" defer></script>   <!-- v3.27: the milestone ladder for Your Corner on a computer (draws nothing here) -->
 </body>

@@ -1,141 +1,188 @@
 /* ==========================================================================
-   @JAYWALKER'S PROFILE IS THE STUDY (v4.48, 25 Dec 2026). Mike approved the mockup: "I love it. It looks great."
-   Order: today's full typewriter card (+ "Open today's card"), the last 3 days as small tiles,
-   then the 2027 study month by month. Tap a month and it opens with all of that month's days to scroll
-   through; tap again to close. The current month starts open. Months that haven't started are dimmed.
-   Tap any day to open its full card (/study?day=...). Nothing shows early: only days up to today.
+   @JAYWALKER'S PROFILE IS THE STUDY (v4.61, 27 Dec 2026). Mike approved the study page mockup ("thats fine")
+   and then: "why wouldnt it just live on the jaywalkers profile ... its just unique to him".
+   Order: the month pills (next month locked), your progress ("You joined in X of Y days", "🔥 N in a row" at 2+),
+   the day strip (✓ = you talked about it in the comments, • = missed, TODAY in gold, future days dimmed with a 🔒),
+   then the full post for the day you picked. Tapping a locked day: "Day N opens tomorrow morning. See you then."
+   Mike: the lock "gives you a reason to come back tomorrow." Nothing shows early: only days up to today.
+   ?day=YYYY-MM-DD opens that day (the /study links on the cards land here).
 
-   RMJaywalker.render(el)   draws it into el (used by the Porch profile and the public /jaywalker page)
+   RMJaywalker.render(el)   draws it into el (used by the Porch profile and the public /u/jaywalker page)
    ========================================================================== */
 (function () {
   "use strict";
   if (window.RMJaywalker) return;
   var DB = "https://rlytvfehbglsjfvprtbp.supabase.co";
   var KEY = "sb_publishable_5r-l8Bj8PjXhq5qpp1b26g_QQ7xPQ7P";
-  var MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
   var MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  /* one line per month (fellowship/jaywalker-curriculum-2027.txt) */
-  var IDEA = [
-    "I can't drink like other people.", "Something bigger than me can.", "Out of the driver's seat.",
-    "Find what's in the way.", "No more secrets.", "Ready to let it go.", "Ask for it to be taken.",
-    "The list of who we hurt.", "Clean up the wreckage.", "Clean house every day.",
-    "Quiet the noise. Ask for direction.", "Give it away to keep it."
-  ];
+  var DOW = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
   var KIND = { card: "CARD", meme: "MEME", reel: "REEL", video: "VIDEO", check: "CHECK-IN", picture: "PICTURE", milestone: "MILESTONE", done: "STEP DONE" };
+  var AV = "/assets/house/jaywalker/avatar.webp";
 
   var css = document.createElement("style");
   css.textContent =
     ".jw{color:#f1e7cf;text-align:left}" +
-    ".jw .jw-h{font:900 11px Arial,sans-serif;letter-spacing:.14em;color:#e0bd6a;margin:18px 14px 8px}" +
-    ".jw .jw-go{display:block;margin:12px 12px 0;padding:13px;border-radius:12px;background:#e0bd6a;color:#17130b;text-align:center;font:900 14px Arial,sans-serif;text-decoration:none}" +
-    ".jw .jw-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px}" +
-    ".jw .jw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px}" +
-    ".jw .jw-t{display:block;border-radius:12px;background:#1b1913;border:1px solid #2e2a22;overflow:hidden;color:#f6efdc;text-decoration:none}" +
-    ".jw .jw-t.rd{border-color:#e0bd6a}" +
-    ".jw .jw-dn{font:700 11px 'Courier Prime',monospace;letter-spacing:.08em;padding:6px 8px;color:#f0d27d}" +
-    ".jw .jw-m{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:10px;text-align:center;background:#f1e6c9;color:#1c1913;" +
-      "background-image:radial-gradient(rgba(120,90,40,.10) 1px,transparent 1.2px);background-size:5px 5px;background-position:center;background-repeat:repeat}" +
-    ".jw .jw-m span{font:400 15px/1.15 'Special Elite','Courier New',monospace}" +
-    ".jw .jw-row3 .jw-m span{font-size:12.5px}" +
-    ".jw .jw-m.pic{background-size:cover;color:#fff}" +
-    ".jw .jw-m.pic span{position:absolute;left:6px;right:6px;bottom:6px;font:800 11.5px/1.2 Arial,sans-serif;text-shadow:0 1px 6px #000}" +
-    ".jw .jw-m.vid{background:radial-gradient(circle at 50% 35%,#5b3a1a,#120c06 75%);color:#fff}" +
-    ".jw .jw-m.vid:before{content:'\\25B6';width:40px;height:40px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;background:rgba(0,0,0,.5);font-size:15px;padding-left:3px}" +
-    ".jw .jw-m.vid span{position:absolute;left:6px;right:6px;bottom:6px;font:800 11.5px/1.2 Arial,sans-serif}" +
-    ".jw .jw-m.sq{background:linear-gradient(155deg,#1f6bff,#26d0ce);color:#fff}.jw .jw-m.sq span{font:900 13px/1.2 Arial,sans-serif}" +
-    ".jw .jw-m.rc{background:linear-gradient(160deg,#2a2316,#15120d);color:#f1e6c9;border:2px solid #e0bd6a}" +
-    ".jw .jw-k{font:800 10px Arial,sans-serif;letter-spacing:.1em;color:#9c9484;padding:5px 8px}" +
-    ".jw .jw-acc{padding:0 12px}" +
-    ".jw .jw-mo{border-radius:14px;background:#1b1913;border:1px solid #2e2a22;margin:0 0 8px;overflow:hidden}" +
-    ".jw .jw-mo.open{border-color:#e0bd6a}" +
-    ".jw .jw-mh{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;background:none;color:inherit;text-align:left;cursor:pointer}" +
-    ".jw .jw-mm{flex:none;width:50px;height:50px;border-radius:10px;background:#f1e6c9;color:#b3261e;display:grid;place-items:center;font:400 17px 'Special Elite',monospace;border:2px solid #b3261e;transform:rotate(-3deg)}" +
-    ".jw .jw-mh b{display:block;font:400 17px 'Special Elite',monospace;color:#f1e6c9}.jw .jw-mh small{color:#9c9484;font-size:12.5px}" +
-    ".jw .jw-pr{margin-left:auto;font:900 12px Arial,sans-serif;color:#17130b;background:#e0bd6a;border-radius:999px;padding:3px 8px;white-space:nowrap}" +
-    ".jw .jw-ch{color:#e0bd6a;font-size:16px;margin-left:6px}.jw .jw-mo.lk{opacity:.5}.jw .jw-mo.lk .jw-ch{margin-left:auto}" +
-    ".jw .jw-mo.lk .jw-mh{cursor:default}" +
-    ".jw .jw-more{grid-column:1/-1;text-align:center;margin:4px;color:#f0d27d;font:800 13px Arial,sans-serif}" +
+    ".jw .jw-mos{display:flex;gap:8px;padding:12px 12px 4px;overflow-x:auto;scrollbar-width:none}.jw .jw-mos::-webkit-scrollbar{display:none}" +
+    ".jw .jw-mo{flex:1 0 140px;border-radius:12px;border:1px solid #3a342a;background:#1b1913;padding:7px 10px;font:800 12px Arial,sans-serif;color:#cdbf9f;text-align:left;cursor:pointer}" +
+    ".jw .jw-mo small{display:block;font:700 10px Arial,sans-serif;letter-spacing:.08em;color:#8f8676}" +
+    ".jw .jw-mo.on{background:#e0bd6a;color:#17130b;border-color:#e0bd6a}.jw .jw-mo.on small{color:#4a3c18}" +
+    ".jw .jw-mo.lk{opacity:.55;cursor:default}" +
+    ".jw .jw-prog{margin:8px 12px 2px;display:flex;justify-content:space-between;gap:8px;font:800 13px Arial,sans-serif;color:#f0d27d}" +
+    ".jw .jw-prog i{font-style:normal;color:#cdbf9f;font-weight:700;white-space:nowrap}" +
+    ".jw .jw-strip{display:flex;gap:7px;overflow-x:auto;padding:12px 12px 12px;scrollbar-width:none;cursor:grab}.jw .jw-strip::-webkit-scrollbar{display:none}" +
+    ".jw .jw-d{flex:0 0 54px;height:66px;border-radius:12px;border:1px solid #3a342a;background:#1b1913;color:#cdbf9f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;cursor:pointer;user-select:none;padding:0}" +
+    ".jw .jw-d small{font:800 10px Arial,sans-serif;letter-spacing:.06em;color:#8f8676}" +
+    ".jw .jw-d b{font:900 19px Arial,sans-serif;color:#f1e7cf}" +
+    ".jw .jw-d em{font-style:normal;font:900 11px Arial,sans-serif;color:#6fcf7a;height:13px}" +
+    ".jw .jw-d.miss em{color:#6a6356}" +
+    ".jw .jw-d.today{border:2px solid #e0bd6a;background:#2a2416}.jw .jw-d.today small{color:#e0bd6a}" +
+    ".jw .jw-d.sel{box-shadow:0 0 0 3px #f0d27d inset}" +
+    ".jw .jw-d.lock{opacity:.42;background:#151410}.jw .jw-d.lock em{color:#cdbf9f}" +
+    ".jw .jw-tag{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font:900 8.5px Arial,sans-serif;letter-spacing:.08em;background:#e0bd6a;color:#17130b;border-radius:999px;padding:1px 6px}" +
+    ".jw .jw-post{margin:4px 10px 12px;border:2px solid #2e2a22;border-radius:18px;background:#1b1913;overflow:hidden;padding-bottom:12px}" +
+    ".jw .jw-hd{display:flex;align-items:center;gap:10px;padding:10px 12px}" +
+    ".jw .jw-hd img{width:40px;height:40px;border-radius:50%;border:2px solid #e0bd6a;object-fit:cover}" +
+    ".jw .jw-hd b{display:block;font-size:14.5px;color:#fff}.jw .jw-hd span{font-size:12px;color:#9c9484}" +
+    ".jw .jw-kind{margin-left:auto;font:900 10px Arial,sans-serif;letter-spacing:.08em;color:#17130b;background:#e0bd6a;border-radius:999px;padding:3px 9px}" +
+    ".jw .jw-open{margin:0 14px 10px;font:800 15.5px/1.3 Arial,sans-serif;color:#fff}" +
+    ".jw .jw-media{margin:0 12px;border-radius:14px;overflow:hidden;background:#000}.jw .jw-media img,.jw .jw-media video{display:block;width:100%}" +
+    ".jw .jw-talk{display:block;width:calc(100% - 24px);margin:12px 12px 0;padding:13px;border-radius:12px;border:0;background:#e0bd6a;color:#17130b;text-align:center;font:900 14px Arial,sans-serif;text-decoration:none;cursor:pointer}" +
+    ".jw .jw-talk.did{background:#2b3a26;color:#b9f0b0}" +
     ".jw .jw-empty{margin:12px;padding:20px 16px;border-radius:16px;border:2px dashed #3a342a;text-align:center;color:#cdbf9f}" +
     ".jw .jw-empty b{display:block;font:400 20px 'Special Elite',monospace;color:#f1e6c9;margin-bottom:6px}" +
+    ".jw-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;background:#f1e7cf;color:#17130b;border-radius:14px;padding:12px 16px;font:800 14px Arial,sans-serif;max-width:340px;width:max-content;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6);z-index:99999;pointer-events:none}" +
+    ".jw-toast.show{opacity:1;transform:translateX(-50%)}" +
     ".jw-badge{display:inline-block;margin:8px 0 0;font:700 11px 'Courier Prime',monospace;letter-spacing:.1em;color:#17130b;background:#e0bd6a;padding:4px 10px;border-radius:4px}";
   document.head.appendChild(css);
 
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function today() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function dt(d) { return new Date(d + "T12:00:00"); }
   async function tok() { try { return window.RMAccount && RMAccount.signedIn && RMAccount.signedIn() ? await RMAccount.token() : null; } catch (e) { return null; } }
+  function inPorch() { return !!document.getElementById("feed"); }
 
-  function kindOf(s) {
-    var k = String(s.kind || "").toLowerCase();
-    if (k) return k;
-    return "card";
-  }
-  function tile(s, read) {
-    var k = kindOf(s), t = s.headline || s.takeaway || "", m;
-    if (k === "video" || k === "reel") m = '<div class="jw-m vid"' + (s.media_thumb ? ' style="background:url(' + esc(s.media_thumb) + ') center/cover"' : "") + "><span>" + esc(t) + "</span></div>";
-    else if ((k === "meme" || k === "picture") && s.media_thumb) m = '<div class="jw-m pic" style="background-image:url(' + esc(s.media_thumb) + ')"><span>' + esc(t) + "</span></div>";
-    else if (k === "check") m = '<div class="jw-m sq"><span>' + esc(t) + "</span></div>";
-    else if (k === "recap") m = '<div class="jw-m rc"><span>' + esc(t) + "</span></div>";
-    else m = '<div class="jw-m"><span>' + esc(t) + "</span></div>";
-    return '<a class="jw-t' + (read ? " rd" : "") + '" href="/study?day=' + esc(s.day) + '"><div class="jw-dn">DAY ' + esc(s.day_no || "") + (read ? " \u2713" : "") + "</div>" + m +
-      '<div class="jw-k">' + esc(KIND[k] || "CARD") + "</div></a>";
+  var tt;
+  function toast(m) {
+    var t = document.querySelector(".jw-toast");
+    if (!t) { t = document.createElement("div"); t.className = "jw-toast"; document.body.appendChild(t); }
+    t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
 
   async function render(el) {
     if (!el) return;
     el.classList.add("jw");
-    el.innerHTML = '<div class="jw-h">LOADING THE STUDY\u2026</div>';
+    el.innerHTML = '<div class="jw-empty">Loading the study\u2026</div>';
     var t = await tok(), T = today();
     var H = { apikey: KEY, Authorization: "Bearer " + (t || KEY) };
-    var rows = [];
-    try { var r = await fetch(DB + "/rest/v1/porch_study?day=lte." + T + "&select=*&order=day.desc&limit=400", { headers: H }); if (r.ok) rows = await r.json(); } catch (e) {}
-    var mine = {};
-    if (t && rows.length) {
-      try {
-        var r2 = await fetch(DB + "/rest/v1/rpc/porch_study_my_days", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ p_from: rows[rows.length - 1].day, p_to: T }) });
-        if (r2.ok) (await r2.json() || []).forEach(function (d) { mine[d] = 1; });
-      } catch (e) {}
+    async function get(path) { try { var r = await fetch(DB + "/rest/v1/" + path, { headers: H }); return r.ok ? await r.json() : []; } catch (e) { return []; } }
+    async function rpc(name) { try { var r = await fetch(DB + "/rest/v1/rpc/" + name, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: "{}" }); return r.ok ? await r.json() : []; } catch (e) { return []; } }
+
+    var got = await Promise.all([get("porch_study?day=lte." + T + "&select=*&order=day.asc&limit=400"), rpc("porch_study_calendar"), t ? rpc("porch_study_my_talks") : Promise.resolve([])]);
+    var rows = got[0] || [], cal = got[1] || [], talks = {};
+    (got[2] || []).forEach(function (d) { talks[typeof d === "string" ? d : d.porch_study_my_talks] = 1; });
+    var byDay = {}; rows.forEach(function (s) { byDay[s.day] = s; });
+    cal.forEach(function (c) { if (!byDay[c.day] && c.day <= T) { /* planned but not posted yet (before 5 AM): still locked */ } });
+    var days = cal.length ? cal.map(function (c) { return c.day; }) : rows.map(function (s) { return s.day; });
+    var calOf = {}; cal.forEach(function (c) { calOf[c.day] = c; });
+    rows.forEach(function (s) { if (!calOf[s.day]) { calOf[s.day] = { day: s.day, day_no: s.day_no, step: s.step }; days.push(s.day); } });
+    days = days.filter(function (d, i) { return days.indexOf(d) === i; }).sort();
+    var open = function (d) { return !!byDay[d]; };
+
+    /* the day to show: ?day=, else today, else the latest open day */
+    var want = ""; try { want = new URLSearchParams(location.search).get("day") || ""; } catch (e) {}
+    var openDays = days.filter(open);
+    var sel = open(want) ? want : open(T) ? T : openDays.length ? openDays[openDays.length - 1] : "";
+    var months = []; days.forEach(function (d) { var k = d.slice(0, 7); if (months.indexOf(k) < 0) months.push(k); });
+    var mo = sel ? sel.slice(0, 7) : (months[0] || T.slice(0, 7));
+
+    function streak() {
+      var k = 0, i = openDays.length - 1;
+      if (i >= 0 && openDays[i] === T && !talks[T]) i--;           /* today isn't over yet */
+      for (; i >= 0 && talks[openDays[i]]; i--) k++;
+      return k;
     }
-    var year = +(rows[0] ? rows[0].day : (T < "2027-01-01" ? "2027-01-01" : T)).slice(0, 4);
-    var h = "";
-    var top = rows[0];
-    if (!top) {
-      h += '<div class="jw-empty"><b>The study starts January 1.</b>One step a month. A little Big Book every day. Bring a friend.</div>';
-    } else {
-      h += '<div class="jw-h">' + (top.day === T ? "TODAY \u00b7 DAY " : "LATEST \u00b7 DAY ") + esc(top.day_no || "") + "</div>";
-      h += window.RMStudyCard ? RMStudyCard.html(top) : "";
-      h += '<a class="jw-go" href="/study' + (top.day === T ? "" : "?day=" + top.day) + '">Open ' + (top.day === T ? "today\u2019s" : "the latest") + " card \u203a</a>";
-      var last = rows.slice(1, 4);
-      if (last.length) h += '<div class="jw-h">THE LAST FEW DAYS</div><div class="jw-row3">' + last.map(function (s) { return tile(s, mine[s.day]); }).join("") + "</div>";
-    }
-    /* month by month */
-    var byMo = {}; rows.forEach(function (s) { var k = s.day.slice(0, 7); (byMo[k] = byMo[k] || []).push(s); });
-    var curKey = T.slice(0, 7);
-    h += '<div class="jw-h">THE ' + year + " STUDY \u00b7 MONTH BY MONTH</div><div class=\"jw-acc\">";
-    for (var i = 0; i < 12; i++) {
-      var key = year + "-" + String(i + 1).padStart(2, "0"), list = (byMo[key] || []).slice().sort(function (a, b) { return a.day < b.day ? -1 : 1; });
-      var step = (list[0] && list[0].step) || i + 1;
-      if (!list.length) {
-        h += '<div class="jw-mo lk"><div class="jw-mh"><span class="jw-mm">' + MON[i] + '</span><div><b>Step ' + step + " study</b><small>" +
-          (key > curKey ? "Starts " + MONTH[i] + " 1" : esc(IDEA[i])) + '</small></div><span class="jw-ch">\u25b8</span></div></div>';
-        continue;
+
+    function paint() {
+      var h = "";
+      /* month pills, plus the next month, locked */
+      var last = months[months.length - 1];
+      var pills = months.slice();
+      if (last) { var y = +last.slice(0, 4), m = +last.slice(5, 7); var nx = m === 12 ? (y + 1) + "-01" : y + "-" + String(m + 1).padStart(2, "0"); pills.push(nx); }
+      h += '<div class="jw-mos">' + pills.map(function (k) {
+        var first = days.filter(function (d) { return d.slice(0, 7) === k; })[0];
+        var step = first ? calOf[first].step : (last && calOf[days[days.length - 1]] ? calOf[days[days.length - 1]].step + 1 : null);
+        var mi = +k.slice(5, 7) - 1;
+        var locked = !first || !days.some(function (d) { return d.slice(0, 7) === k && open(d); });
+        if (locked) return '<div class="jw-mo lk">\ud83d\udd12 ' + MONTH[mi].toUpperCase() + "<small>" + (step ? "STEP " + step + " \u00b7 " : "") + "OPENS " + MONTH[mi].slice(0, 3).toUpperCase() + " 1</small></div>";
+        return '<button type="button" class="jw-mo' + (k === mo ? " on" : "") + '" data-jw-mo="' + k + '">' + MONTH[mi].toUpperCase() + "<small>STEP " + esc(step) + "</small></button>";
+      }).join("") + "</div>";
+
+      /* your progress */
+      var inMo = days.filter(function (d) { return d.slice(0, 7) === mo; }), openMo = inMo.filter(open);
+      if (t && openMo.length) {
+        var did = openMo.filter(function (d) { return talks[d]; }).length, k = streak();
+        h += '<div class="jw-prog"><span>You joined in ' + did + " of " + openMo.length + (openMo.length === 1 ? " day" : " days") + "</span><i>" + (k >= 2 ? "\ud83d\udd25 " + k + " in a row" : "") + "</i></div>";
       }
-      var read = list.filter(function (s) { return mine[s.day]; }).length;
-      var days = new Date(year, i + 1, 0).getDate();
-      var open = key === curKey || (key === (top && top.day.slice(0, 7)));
-      h += '<div class="jw-mo' + (open ? " open" : "") + '" data-jw-mo="' + key + '"><button type="button" class="jw-mh" aria-expanded="' + open + '"><span class="jw-mm">' + MON[i] + "</span><div><b>Step " + step + " study</b><small>" + esc(IDEA[i]) + "</small></div>" +
-        (t ? '<span class="jw-pr">' + read + "/" + days + "</span>" : "") + '<span class="jw-ch">' + (open ? "\u25be" : "\u25b8") + "</span></button>" +
-        '<div class="jw-grid"' + (open ? "" : " hidden") + ">" + list.slice().reverse().map(function (s) { return tile(s, mine[s.day]); }).join("") +
-        (key === curKey ? '<p class="jw-more">More ' + MONTH[i] + " days show up as they happen</p>" : "") + "</div></div>";
+
+      /* the day strip */
+      h += '<div class="jw-strip">' + inMo.map(function (d) {
+        var c = "jw-d", em = "", x = dt(d);
+        if (!open(d)) { c += " lock"; em = "\ud83d\udd12"; }
+        else if (t && talks[d]) em = "\u2713";
+        else if (t && d < T) { c += " miss"; em = "\u2022"; }
+        if (d === T) c += " today";
+        if (d === sel) c += " sel";
+        return '<button type="button" class="' + c + '" data-jw-day="' + d + '">' + (d === T ? '<span class="jw-tag">TODAY</span>' : "") +
+          "<small>" + DOW[x.getDay()] + "</small><b>" + x.getDate() + "</b><em>" + em + "</em></button>";
+      }).join("") + "</div>";
+
+      /* the post */
+      var s = byDay[sel];
+      if (!s || sel.slice(0, 7) !== mo) {
+        var first = openDays[0];
+        h += first ? "" : '<div class="jw-empty"><b>The study starts January 1.</b>One step a month. A little Big Book every day. Come back on the 1st.</div>';
+      } else {
+        var media = "";
+        if (s.media && /\.mp4$/.test(s.media)) media = '<div class="jw-media"><video src="' + esc(s.media) + '" poster="' + esc(s.media.replace(".mp4", "-cover.jpg")) + '" controls playsinline preload="none"></video></div>';
+        else if (s.media) media = '<div class="jw-media"><img src="' + esc(s.media) + '" alt=""></div>';
+        var did2 = t && talks[s.day];
+        var talk = inPorch()
+          ? '<button type="button" class="jw-talk' + (did2 ? " did" : "") + '" data-openpost="' + esc(s.post_id) + '">' + (did2 ? "\u2713 You talked about this one. See the comments" : "Talk about it in the comments \ud83d\udc47") + "</button>"
+          : '<a class="jw-talk" href="/p/' + esc(s.post_id) + '">Talk about it in the comments \ud83d\udc47</a>';
+        h += '<article class="jw-post" data-sc-wrap><div class="jw-hd"><img src="' + AV + '" alt=""><div><b>@jaywalker</b><span>Day ' + esc(s.day_no) + " \u00b7 " +
+          (s.day === T ? "today" : dt(s.day).toLocaleDateString("en-US", { month: "short", day: "numeric" })) + '</span></div><span class="jw-kind">' + esc(KIND[s.kind] || "CARD") + "</span></div>" +
+          (s.opener ? '<p class="jw-open">' + esc(s.opener) + "</p>" : "") + media +
+          (window.RMStudyCard ? RMStudyCard.html(s) + RMStudyCard.buttons(s) : "") + talk + "</article>";
+      }
+      el.innerHTML = h;
+
+      var strip = el.querySelector(".jw-strip"), on = strip && strip.querySelector(".sel, .today");
+      if (on) strip.scrollLeft = on.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft - strip.clientWidth / 2 + 27;
+      if (strip) { var dn = false, x0 = 0, l0 = 0, moved = false;
+        strip.addEventListener("mousedown", function (e) { dn = true; moved = false; x0 = e.pageX; l0 = strip.scrollLeft; });
+        window.addEventListener("mouseup", function () { dn = false; });
+        strip.addEventListener("mousemove", function (e) { if (dn) { if (Math.abs(e.pageX - x0) > 4) moved = true; strip.scrollLeft = l0 - (e.pageX - x0); } });
+        strip.addEventListener("click", function (e) { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+      }
     }
-    h += "</div>";
-    el.innerHTML = h;
-    el.querySelectorAll("[data-jw-mo] .jw-mh").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var box = b.parentNode, g = box.querySelector(".jw-grid"), on = !box.classList.contains("open");
-        box.classList.toggle("open", on); g.hidden = !on; b.setAttribute("aria-expanded", on);
-        b.querySelector(".jw-ch").textContent = on ? "\u25be" : "\u25b8";
-      });
+
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-jw-day]");
+      if (b) {
+        var d = b.dataset.jwDay;
+        if (!open(d)) {
+          var n = calOf[d] ? calOf[d].day_no : "";
+          var tm = new Date(dt(T).getTime() + 86400000).toISOString().slice(0, 10);
+          toast(d === tm || d === T ? "Day " + n + " opens " + (d === T ? "this" : "tomorrow") + " morning. See you then. \ud83d\udd12"
+            : "Day " + n + " opens " + dt(d).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) + ". \ud83d\udd12");
+          return;
+        }
+        sel = d; paint(); return;
+      }
+      var m = e.target.closest("[data-jw-mo]");
+      if (m) { mo = m.dataset.jwMo; var od = days.filter(function (d) { return d.slice(0, 7) === mo && open(d); }); sel = od.indexOf(T) > -1 ? T : od[od.length - 1] || ""; paint(); }
     });
+    paint();
   }
 
   window.RMJaywalker = { render: render };
