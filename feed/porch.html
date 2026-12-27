@@ -336,6 +336,18 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .sp2 .sp-r{flex:1;min-width:0}.sp2 .sp-pin{padding:0;font-size:9.5px}
 .sp2 .sp-t{font-size:18px;line-height:1.1;margin-top:4px}.sp2 .sp-s{font-size:12.5px}
 .sp2 .sp-go{display:inline-block;margin-top:9px;padding:8px 13px;font-size:12.5px}
+.sp2 .sp-new{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:999px;background:#d8392b;color:#fff;font:900 9.5px Arial,sans-serif;letter-spacing:.08em}
+#tpop{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+#tpop .tp-card{position:relative;width:100%;max-width:400px;max-height:100%;overflow:auto;background:#1b1913;border:2px solid #e0bd6a;border-radius:20px;padding:18px 16px 16px;color:#f1e7cf;text-align:center}
+#tpop .tp-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:#2e2a22;color:#fff;font:700 16px Arial;cursor:pointer}
+#tpop .tp-new{display:inline-block;padding:3px 10px;border-radius:999px;background:#d8392b;color:#fff;font:900 11px Arial,sans-serif;letter-spacing:.1em}
+#tpop h2{margin:8px 0 4px;font:900 26px Arial,sans-serif;color:#f0d27d}#tpop p{margin:0 0 12px;font:600 14.5px/1.4 Arial,sans-serif;color:#cdbf9f}
+#tpop .tp-vid{position:relative;border-radius:14px;overflow:hidden;background:#000;cursor:pointer}
+#tpop .tp-vid img{display:block;width:100%;max-height:44vh;object-fit:cover}#tpop .tp-vid video{display:block;width:100%;max-height:60vh;object-fit:contain}
+#tpop .tp-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#e0bd6a;color:#17130b;border-radius:999px;padding:12px 20px;font:900 16px Arial,sans-serif;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#tpop .tp-no{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 10px;font:800 16px Arial,sans-serif;color:#fff;cursor:pointer}
+#tpop .tp-no input{width:26px;height:26px;accent-color:#e0bd6a;cursor:pointer}
+#tpop .tp-close{width:100%;height:46px;border:0;border-radius:12px;background:#e0bd6a;color:#17130b;font:900 15px Arial,sans-serif;cursor:pointer}
 #sptov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center}
 #sptov video{max-width:100%;max-height:100%}
 #sptov .spt-x{position:absolute;top:14px;right:14px;z-index:1;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font:700 18px Arial;cursor:pointer}
@@ -2428,7 +2440,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.71</span>
+  <span class="ver" id="ver">v4.72</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4169,9 +4181,39 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var faces = ["jaywalker", "doc", "wildbill", "silky", "lois"].map(function (h) { return '<img src="/assets/house/' + h + '/avatar.webp" alt="">'; }).join("");
     /* v4.68 (Corinna: "she likes that way better"): a small pin so the Porch shows on load. Picture = trailer, button = study. */
     return '<aside class="studypin sp2"><button type="button" class="sp-thumb" data-sptplay aria-label="Watch the trailer"><img src="/assets/study/fellowship-trailer-square.jpg" alt=""><span class="sp-pb">\u25b6</span><small>TRAILER</small></button>' +
-      '<div class="sp-r"><div class="sp-pin">\ud83d\udccc PINNED \u00b7 A NEW BEGINNING</div><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n : "Starts January 1") + "</div>" +
+      '<div class="sp-r"><div class="sp-pin"><b class="sp-new">NEW</b> A NEW BEGINNING</div><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n : "Starts January 1") + "</div>" +
       '<a class="sp-go" data-u="a4045e9c-c434-4b96-91d6-eef7c6ab3e5e" href="/study' + (live ? "?day=" + T : "") + '">' + (live ? "Open today\u2019s study \u2192" : "Open the study \u2192") + "</a></div></aside>";
   }
+
+  /* THE TRAILER POP-UP (v4.72, 27 Dec 2026, Mike: "for all new people have a pop up that prompts you to play the video. You can
+     close it ... and have a real obvious check box at the end ... don't show me this again"). Everyone tab, once per visit to the
+     Porch, until that box is checked (saved on this device). X, Close, a tap outside or the phone's back button closes it. */
+  function trailerPop() {
+    try { if (localStorage.getItem("rm_trailer_pop_off") === "1") return; if (sessionStorage.getItem("rm_trailer_pop_seen") === "1") return; sessionStorage.setItem("rm_trailer_pop_seen", "1"); } catch (e) {}
+    if (tab !== "all" || document.getElementById("tpop")) return;
+    var o = document.createElement("div"); o.id = "tpop";
+    o.innerHTML = '<div class="tp-card" role="dialog" aria-label="A New Beginning"><button type="button" class="tp-x" data-tpclose aria-label="Close">\u2715</button>' +
+      '<div class="tp-new">NEW</div><h2>A New Beginning</h2><p>The Daily Big Book Study starts January 1. Watch the trailer.</p>' +
+      '<div class="tp-vid" data-tpplay><img src="/assets/study/fellowship-trailer-cover.jpg" alt=""><span class="tp-play">\u25b6 Play the trailer</span></div>' +
+      '<label class="tp-no"><input type="checkbox" id="tpoff"><span>Don\u2019t show me this again</span></label>' +
+      '<button type="button" class="tp-close" data-tpclose>Close</button></div>';
+    document.body.appendChild(o);
+    try { history.pushState({ tpop: 1 }, ""); } catch (e) {}
+  }
+  function trailerPopClose(fromBack) {
+    var o = document.getElementById("tpop"); if (!o) return;
+    try { if (document.getElementById("tpoff").checked) localStorage.setItem("rm_trailer_pop_off", "1"); } catch (e) {}
+    o.remove();
+    if (!fromBack && history.state && history.state.tpop) history.back();
+  }
+  document.addEventListener("click", function (e) {
+    if (!document.getElementById("tpop")) return;
+    if (e.target.id === "tpop" || (e.target.closest && e.target.closest("[data-tpclose]"))) { trailerPopClose(false); return; }
+    var v = e.target.closest && e.target.closest("[data-tpplay]");
+    if (v && !v.querySelector("video")) v.innerHTML = '<video src="/assets/study/fellowship-trailer.mp4" poster="/assets/study/fellowship-trailer-cover.jpg" controls autoplay playsinline></video>';
+  });
+  window.addEventListener("popstate", function () { if (document.getElementById("tpop")) trailerPopClose(true); });
+  setTimeout(trailerPop, 1500);
   /* the trailer, full screen, from the small pin. X or the phone's back button closes it. */
   function trailerClose() { var o = document.getElementById("sptov"); if (o) { o.remove(); } }
   document.addEventListener("click", function (e) {
@@ -4194,9 +4236,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* phone only: New Misfits after the first post, Bob after the fifth (computer keeps them in the right column) */
   function phonePlace(home) {
     if (window.matchMedia("(min-width:1024px)").matches) return;
-    [["newrail", 1], ["bob", 5]].forEach(function (x) {
+    [["newrail", 1], ["bob", 0]].forEach(function (x) {   /* v4.72 (Mike: "put high five Bob back up top"): x[1] 0 = stays home, up top */
       var el = $(x[0]), mark = $(x[0] + "-home"), feed = $("feed"); if (!el || !mark || !feed) return;
-      if (home || tab !== "all") { if (el.parentNode === feed) mark.parentNode.insertBefore(el, mark.nextSibling); return; }
+      if (home || tab !== "all" || !x[1]) { if (el.parentNode === feed) mark.parentNode.insertBefore(el, mark.nextSibling); return; }
       if (el.parentNode === feed) return;
       if (x[0] === "bob") { var nr = $("newrail"); if (nr && nr.parentNode === feed) { nr.insertAdjacentElement("afterend", el); return; } }   /* v4.69: Bob right under New Misfits */
       var ps = feed.querySelectorAll(":scope > .post"); if (ps.length < x[1]) return;
