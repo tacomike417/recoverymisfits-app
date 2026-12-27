@@ -291,6 +291,15 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .icard .ic-tx{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;padding:12px;font:600 14px/1.35 Arial,sans-serif;text-align:center}
 .icard b{display:block;margin:8px 10px 1px;font:700 14px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icard i{display:block;margin:0 10px;font:600 12px Arial,sans-serif;font-style:normal;color:var(--gold2,#d9b65a)}
+.studypin{margin:10px 8px 6px;border:2px solid var(--gold2,#e0bd6a);border-radius:18px;background:#1b1913;overflow:hidden;color:#f1e7cf}
+.studypin .sp-pin{padding:9px 12px 0;font:900 10px Arial,sans-serif;letter-spacing:.12em;color:#e0bd6a}
+.studypin .sp-hero{position:relative;margin-top:8px;background:#000;cursor:pointer}.studypin .sp-hero img,.studypin .sp-hero video{display:block;width:100%}.studypin .sp-hero video{max-height:78vh;object-fit:contain}
+.studypin .sp-play{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);border:0;background:rgba(0,0,0,.8);color:#fff;border-radius:999px;padding:9px 16px;font:800 13px Arial,sans-serif;cursor:pointer}
+.studypin .sp-b{padding:12px}.studypin .sp-t{font:900 22px Arial,sans-serif;color:#f0d27d}.studypin .sp-s{font:700 13px Arial,sans-serif;color:#cdbf9f;margin-top:3px}
+.studypin .sp-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.studypin .sp-faces img{width:30px;height:30px;border-radius:50%;border:2px solid #1b1913;margin-left:-8px;object-fit:cover}.studypin .sp-faces img:first-child{margin-left:0}
+.studypin .sp-go{background:#e0bd6a;color:#17130b;border-radius:999px;padding:10px 14px;font:900 13px Arial,sans-serif;text-decoration:none}
+#feed > #bob{margin:12px 12px 4px}
 .bookcard{margin:12px 8px 0;border:1px solid #e2dccf;border-radius:16px;background:#fff;padding:12px 12px 14px;color:#1a1a1a}
 .bookcard .bk-pin{font:800 9px Arial,sans-serif;letter-spacing:.12em;color:#b5541c;margin:0 0 8px}
 .bookcard .bk-row{display:flex;gap:12px;align-items:flex-start}
@@ -2379,7 +2388,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.64</span>
+  <span class="ver" id="ver">v4.65</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3951,6 +3960,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       if (tab === "following" && list.length && !feed.querySelector(".fstrip")) { var fi = realFriends(); if (fi.length) { await loadPeople(fi); fi = realFriends(); feed.insertAdjacentHTML("beforeend", friendsTopHTML(fi)); } }
       var fhtml; try { fhtml = chunk ? planHTML(chunk, list) : null; } catch (pe2) { fhtml = null; plan = null; planOver = true; planWhy = "draw: " + String((pe2 && pe2.message) || pe2); }
       feed.insertAdjacentHTML("beforeend", fhtml === null ? feedWithBook(list) : fhtml);
+      try { phonePlace(false); } catch (ppe) {}
       /* v3.69: if the pattern had to fall back to newest-first, say why in one tiny gray line so it can be fixed */
       if (planWhy && tab === "all" && !feed.querySelector(".planwhy")) feed.insertAdjacentHTML("afterbegin", '<p class="planwhy" style="margin:6px 12px 0;font:11px Arial,sans-serif;color:#8a8272">Feed pattern is off here: ' + esc(planWhy.slice(0, 110)) + "</p>");
       if (!feed.querySelector(".post")) {
@@ -4087,8 +4097,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   })();
   function planHTML(chunk, list) {
     var by = {}, out = ""; list.forEach(function (p) { by[p.id] = p; });
+    if (!$("feed").querySelector(".studypin,.post")) out += studyPinHTML();
     chunk.forEach(function (it) {
-      if (it.book) { out += bookCardHTML(planBook++ > 0); return; }
+      if (it.book) { out += bookCardHTML(true); planBook++; return; }   /* v4.65: the study is the pin now; the book rides along short */
       if (it.intros) {
         var ps = it.intros.map(function (r) { return by[r.id]; }).filter(Boolean);
         if (ps.length > 1) out += '<section class="introswipe"><h4>NEW MISFITS \u00b7 SAY HI <small>swipe \u2192</small></h4><div class="is-row">' + ps.map(introCardHTML).join("") + "</div></section>";
@@ -4108,10 +4119,38 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       (short ? '<p>One short reading a day for 365 days. Honest, funny, and bullshit-free.</p>' : '<p>One short reading a day for 365 days. Real step study from real rooms across America. Honest, funny, and bullshit-free.</p><div class="bk-meta">Another Day Sober \u00b7 Paperback \u00b7 $14.99</div>') +
       '</div></div><a class="bk-btn" href="' + BOOK_URL + '" target="_blank" rel="noopener">Get It on Amazon \u2192</a></aside>';
   }
+  /* THE STUDY PIN (v4.65, 27 Dec 2026). Corinna: "we need to make this whole thing way more simple"; Mike approved the
+     home page mockup: the Big Book Study pinned on top of Everyone with the Season 2 trailer, New Misfits under the first
+     post, Bob the same but down the feed after 5 posts. Before Jan 1: "Starts January 1". From Jan 1: "Today: Day N". */
+  var STUDY_START = "2027-01-01";
+  function studyPinHTML() {
+    var T = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+    var live = T >= STUDY_START, n = live ? Math.round((new Date(T + "T12:00:00") - new Date(STUDY_START + "T12:00:00")) / 864e5) + 1 : 0;
+    var faces = ["jaywalker", "doc", "wildbill", "silky", "lois"].map(function (h) { return '<img src="/assets/house/' + h + '/avatar.webp" alt="">'; }).join("");
+    return '<aside class="studypin"><div class="sp-pin">\ud83d\udccc PINNED</div>' +
+      '<div class="sp-hero" data-sptrailer><img src="/assets/study/season-2-trailer-cover.jpg" alt="Fellowship of the Spirit, Season 2"><button type="button" class="sp-play">\u25b6 Watch the trailer</button></div>' +
+      '<div class="sp-b"><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n + " \u00b7 one step a month" : "Starts January 1 \u00b7 one step a month") + "</div>" +
+      '<div class="sp-row"><div class="sp-faces">' + faces + '</div><a class="sp-go" href="/study' + (live ? "?day=" + T : "") + '">' + (live ? "Open today\u2019s study \u2192" : "Open the study \u2192") + "</a></div></div></aside>";
+  }
+  document.addEventListener("click", function (e) {
+    var h = e.target.closest && e.target.closest("[data-sptrailer]"); if (!h || h.querySelector("video")) return;
+    h.innerHTML = '<video src="/assets/study/season-2-trailer.mp4" poster="/assets/study/season-2-trailer-cover.jpg" controls autoplay playsinline></video>';
+  });
+  /* phone only: New Misfits after the first post, Bob after the fifth (computer keeps them in the right column) */
+  function phonePlace(home) {
+    if (window.matchMedia("(min-width:1024px)").matches) return;
+    [["newrail", 1], ["bob", 5]].forEach(function (x) {
+      var el = $(x[0]), mark = $(x[0] + "-home"), feed = $("feed"); if (!el || !mark || !feed) return;
+      if (home || tab !== "all") { if (el.parentNode === feed) mark.parentNode.insertBefore(el, mark.nextSibling); return; }
+      if (el.parentNode === feed) return;
+      var ps = feed.querySelectorAll(":scope > .post"); if (ps.length < x[1]) return;
+      ps[x[1] - 1].insertAdjacentElement("afterend", el);
+    });
+  }
   function feedWithBook(list) {
     if (tab !== "all") return list.map(postHTML).join("");
     var out = "";
-    if (!$("feed").querySelector(".bookcard") && !$("feed").querySelector(".post")) out += bookCardHTML(false);
+    if (!$("feed").querySelector(".studypin,.post")) out += studyPinHTML();   /* v4.65: the study is the pin now */
     list.forEach(function (p) {
       if (bookSeen && bookSeen % 20 === 0) out += bookCardHTML(true);
       out += postHTML(p); bookSeen++;
@@ -4120,6 +4159,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   }
   async function reloadFeed() {
     posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; plan = null; planOver = false; planOldest = null; planBook = 0; planWhy = ""; $("newpill").hidden = true;
+    phonePlace(true);
     $("feed").innerHTML = '<div class="skel"></div>';
     document.documentElement.classList.toggle("on-groups", tab === "groups");
     document.documentElement.classList.toggle("on-friends", tab === "following");     /* v237: Bob is on Everyone only */
