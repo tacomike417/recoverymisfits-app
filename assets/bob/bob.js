@@ -21,7 +21,9 @@ window.HighFiveBob={mount:async function(root,api){
     btn.setAttribute('aria-label',done?'High five Bob again':'High five Bob');
     count.hidden=!done;btm.hidden=!done;
     if(done){const n=Math.max(0,Number(s.others)||0),nn=n.toLocaleString('en-US');
-      count.innerHTML='<span>You high-fived</span><span>Bob today</span>';
+      /* v4.60 (27 Dec 2026, Mike picked A): 2+ days in a row shows the streak in the gold box */
+      const k=Math.max(0,Number(s.streak)||0);
+      count.innerHTML=k>=2?'<b>\u{1F525} '+k.toLocaleString('en-US')+' days</b><span>in a row</span>':'<span>You high-fived</span><span>Bob today</span>';
       count.setAttribute('aria-label',n>=2?'You and '+nn+' other Misfits high-fived Bob today.':'You high-fived Bob today.')}};
   const slap=(ms)=>new Promise(r=>{img.src=A+'bob-slap.webp';count.hidden=true;btm.hidden=true;setTimeout(r,ms)});
   let last={highFived:false,others:0};
