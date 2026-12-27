@@ -93,7 +93,7 @@
     /* the day to show: ?day=, else today, else the latest open day */
     var want = ""; try { want = new URLSearchParams(location.search).get("day") || sessionStorage.getItem("rm_jw_day") || ""; sessionStorage.removeItem("rm_jw_day"); } catch (e) {}
     var openDays = days.filter(open);
-    var sel = open(want) ? want : open(T) ? T : openDays.length ? openDays[openDays.length - 1] : "";
+    var sel = open(want) ? want : open(T) ? T : openDays.length ? (T < openDays[0] ? openDays[0] : openDays[openDays.length - 1]) : "";
     var months = []; days.forEach(function (d) { var k = d.slice(0, 7); if (months.indexOf(k) < 0) months.push(k); });
     var mo = sel ? sel.slice(0, 7) : (months[0] || T.slice(0, 7));
 
