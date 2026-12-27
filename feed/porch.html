@@ -337,7 +337,7 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .sp2 .sp-t{font-size:18px;line-height:1.1;margin-top:4px}.sp2 .sp-s{font-size:12.5px}
 .sp2 .sp-go{display:inline-block;margin-top:9px;padding:8px 13px;font-size:12.5px}
 .studypin.sp2.tall{flex-direction:column;align-items:stretch;gap:12px;padding:12px}
-.sp2.tall .sp-thumb{flex:1 1 auto;width:100%;height:auto;min-height:150px}
+.sp2.tall .sp-thumb{flex:1 1 0;width:100%;height:auto;min-height:0}.sp2.tall .sp-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sp2.tall .sp-pb{top:50%;width:64px;height:64px;font-size:24px}
 .sp2.tall .sp-thumb small{font-size:11px;padding:5px 0}
 .sp2.tall .sp-r{flex:none;text-align:center}.sp2.tall .sp-t{font-size:24px}.sp2.tall .sp-s{font-size:14px}
@@ -2446,7 +2446,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.74</span>
+  <span class="ver" id="ver">v4.75</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4245,13 +4245,13 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      post down so you'd have to scroll to see it"). Phone only: the pin stretches from where it starts down to the bottom bar. */
   function pinFill() {
     var pin = document.querySelector("#feed > .studypin"); if (!pin) return;
-    if (window.matchMedia("(min-width:1024px)").matches) { pin.classList.remove("tall"); pin.style.minHeight = ""; return; }
+    if (window.matchMedia("(min-width:1024px)").matches) { pin.classList.remove("tall"); pin.style.minHeight = ""; pin.style.height = ""; return; }
     var nav = document.getElementById("rm-bottom-nav"), bottom = window.innerHeight;
     if (nav) { var nr = nav.getBoundingClientRect(); if (nr.height && nr.top > 0) bottom = nr.top; }
     var top = pin.getBoundingClientRect().top + window.scrollY;
     var h = Math.round(bottom - top - 10);
-    if (h < 240) { pin.classList.remove("tall"); pin.style.minHeight = ""; return; }
-    pin.classList.add("tall"); pin.style.minHeight = h + "px";
+    if (h < 240) { pin.classList.remove("tall"); pin.style.minHeight = ""; pin.style.height = ""; return; }
+    pin.classList.add("tall"); pin.style.minHeight = ""; pin.style.height = h + "px";
   }
   window.addEventListener("resize", function () { try { pinFill(); } catch (e) {} });
   /* things above the pin (Bob's picture, the chips) load late and push it down: measure again whenever they change size */
