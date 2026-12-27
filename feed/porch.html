@@ -336,12 +336,15 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .sp2 .sp-r{flex:1;min-width:0}.sp2 .sp-pin{padding:0;font-size:9.5px}
 .sp2 .sp-t{font-size:18px;line-height:1.1;margin-top:4px}.sp2 .sp-s{font-size:12.5px}
 .sp2 .sp-go{display:inline-block;margin-top:9px;padding:8px 13px;font-size:12.5px}
-.studypin.sp2.tall{flex-direction:column;align-items:stretch;gap:12px;padding:12px}
-.sp2.tall .sp-thumb{flex:1 1 0;width:100%;height:auto;min-height:0}.sp2.tall .sp-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.sp2.tall .sp-pb{top:50%;width:64px;height:64px;font-size:24px}
-.sp2.tall .sp-thumb small{font-size:11px;padding:5px 0}
-.sp2.tall .sp-r{flex:none;text-align:center}.sp2.tall .sp-t{font-size:24px}.sp2.tall .sp-s{font-size:14px}
-.sp2.tall .sp-go{display:block;margin-top:10px;padding:13px;font-size:15px;text-align:center}
+.studypin.sp2.tall{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}
+.sp2.tall .sp-thumb{flex:1 1 0;width:100%;height:auto;min-height:0;border-radius:0}
+.sp2.tall .sp-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.sp2.tall .sp-pb,.sp2.tall .sp-thumb small{display:none}
+.sp2.tall .sp-thumb::after{content:"\25B6\00a0 Watch the trailer";position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.72);border:1px solid rgba(224,189,106,.7);color:#fff;border-radius:999px;padding:8px 16px;font:800 13.5px Arial,sans-serif}
+.sp2.tall .sp-r{flex:none;text-align:center;padding:14px 14px 14px;background:linear-gradient(#1b1913,#17150f);border-top:1px solid #3a342a}
+.sp2.tall .sp-nb{display:none}.sp2.tall .sp-new{margin:0}
+.sp2.tall .sp-t{font-size:23px;margin-top:8px}.sp2.tall .sp-s{font-size:14px;margin-top:4px}
+.sp2.tall .sp-go{display:block;margin-top:12px;padding:13px;font-size:15px;text-align:center}
 .sp2 .sp-new{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:999px;background:#d8392b;color:#fff;font:900 9.5px Arial,sans-serif;letter-spacing:.08em}
 #tpop{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px}
 #tpop .tp-card{position:relative;width:100%;max-width:400px;max-height:100%;overflow:auto;background:#1b1913;border:2px solid #e0bd6a;border-radius:20px;padding:18px 16px 16px;color:#f1e7cf;text-align:center}
@@ -2446,7 +2449,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.75</span>
+  <span class="ver" id="ver">v4.76</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4188,7 +4191,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var faces = ["jaywalker", "doc", "wildbill", "silky", "lois"].map(function (h) { return '<img src="/assets/house/' + h + '/avatar.webp" alt="">'; }).join("");
     /* v4.68 (Corinna: "she likes that way better"): a small pin so the Porch shows on load. Picture = trailer, button = study. */
     return '<aside class="studypin sp2"><button type="button" class="sp-thumb" data-sptplay aria-label="Watch the trailer"><img src="/assets/study/fellowship-trailer-square.jpg" alt=""><span class="sp-pb">\u25b6</span><small>TRAILER</small></button>' +
-      '<div class="sp-r"><div class="sp-pin"><b class="sp-new">NEW</b> A NEW BEGINNING</div><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n : "Starts January 1") + "</div>" +
+      '<div class="sp-r"><div class="sp-pin"><b class="sp-new">NEW</b><span class="sp-nb"> A NEW BEGINNING</span></div><div class="sp-t">DAILY BIG BOOK STUDY</div><div class="sp-s">' + (live ? "Today: Day " + n : "Starts January 1") + "</div>" +
       '<a class="sp-go" data-u="a4045e9c-c434-4b96-91d6-eef7c6ab3e5e" href="/study' + (live ? "?day=" + T : "") + '">' + (live ? "Open today\u2019s study \u2192" : "Open the study \u2192") + "</a></div></aside>";
   }
 
@@ -4252,6 +4255,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var h = Math.round(bottom - top - 10);
     if (h < 240) { pin.classList.remove("tall"); pin.style.minHeight = ""; pin.style.height = ""; return; }
     pin.classList.add("tall"); pin.style.minHeight = ""; pin.style.height = h + "px";
+    var im = pin.querySelector(".sp-thumb img"); if (im && im.getAttribute("src").indexOf("-wide") < 0) im.src = "/assets/study/fellowship-trailer-wide.jpg";   /* v4.76: the whole title shows */
   }
   window.addEventListener("resize", function () { try { pinFill(); } catch (e) {} });
   /* things above the pin (Bob's picture, the chips) load late and push it down: measure again whenever they change size */
