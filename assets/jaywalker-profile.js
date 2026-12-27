@@ -77,10 +77,12 @@
     async function get(path) { try { var r = await fetch(DB + "/rest/v1/" + path, { headers: H }); return r.ok ? await r.json() : []; } catch (e) { return []; } }
     async function rpc(name) { try { var r = await fetch(DB + "/rest/v1/rpc/" + name, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: "{}" }); return r.ok ? await r.json() : []; } catch (e) { return []; } }
 
-    var got = await Promise.all([get("porch_study?day=lte." + T + "&select=*&order=day.asc&limit=400"), rpc("porch_study_calendar"), t ? rpc("porch_study_my_talks") : Promise.resolve([])]);
+    var got = await Promise.all([get("porch_study?day=lte." + T + "&select=*&order=day.asc&limit=400"), rpc("porch_study_calendar"), t ? rpc("porch_study_my_talks") : Promise.resolve([]), t ? rpc("porch_study_preview") : Promise.resolve([])]);
     var rows = got[0] || [], cal = got[1] || [], talks = {};
     (got[2] || []).forEach(function (d) { talks[typeof d === "string" ? d : d.porch_study_my_talks] = 1; });
     var byDay = {}; rows.forEach(function (s) { byDay[s.day] = s; });
+    /* preview (27 Dec 2026, Mike: let Corinna see the entire study): the server only answers for people on porch_study_previewers */
+    (got[3] || []).forEach(function (r) { var s = r && r.porch_study_preview ? r.porch_study_preview : r; if (s && s.day && !byDay[s.day]) { byDay[s.day] = s; rows.push(s); } });
     cal.forEach(function (c) { if (!byDay[c.day] && c.day <= T) { /* planned but not posted yet (before 5 AM): still locked */ } });
     var days = cal.length ? cal.map(function (c) { return c.day; }) : rows.map(function (s) { return s.day; });
     var calOf = {}; cal.forEach(function (c) { calOf[c.day] = c; });
@@ -146,7 +148,9 @@
         if (s.media && /\.mp4$/.test(s.media)) media = '<div class="jw-media"><video src="' + esc(s.media) + '" poster="' + esc(s.media.replace(".mp4", "-cover.jpg")) + '" controls playsinline preload="none"></video></div>';
         else if (s.media) media = '<div class="jw-media"><img src="' + esc(s.media) + '" alt=""></div>';
         var did2 = t && talks[s.day];
-        var talk = inPorch()
+        var talk = s.preview
+          ? '<div class="jw-talk did">\ud83d\udc41 Preview \u00b7 comments open on ' + esc(dt(s.day).toLocaleDateString("en-US", { month: "short", day: "numeric" })) + "</div>"
+          : inPorch()
           ? '<button type="button" class="jw-talk' + (did2 ? " did" : "") + '" data-openpost="' + esc(s.post_id) + '">' + (did2 ? "\u2713 You talked about this one. See the comments" : "Talk about it in the comments \ud83d\udc47") + "</button>"
           : '<a class="jw-talk" href="/p/' + esc(s.post_id) + '">Talk about it in the comments \ud83d\udc47</a>';
         h += '<article class="jw-post" data-sc-wrap><div class="jw-hd"><img src="' + AV + '" alt=""><div><b>@jaywalker</b><span>Day ' + esc(s.day_no) + " \u00b7 " +
