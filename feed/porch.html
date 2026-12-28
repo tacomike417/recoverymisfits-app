@@ -2449,7 +2449,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.80</span>
+  <span class="ver" id="ver">v4.81</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3256,7 +3256,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* FELLOWSHIP OF THE SPIRIT (v4.27, 24 Dec 2026, Mike: Season 1 satire crew). A small FELLOWSHIP tag after the name
      on their shares, comments and profile, so nobody takes them for real members. */
   var FELLOW = ["wildbill", "doc", "ebster", "silky", "iggy", "aa3", "wwjcd", "godsquad", "lois"];
-  var FELLOW_NAME = { wildbill: "Wild Bill", doc: "Doc", ebster: "Ebster", silky: "Silky", iggy: "Iggy", aa3: "AA #3", wwjcd: "WWJ&CD", godsquad: "GodSquad", lois: "Lois" };
+  var FELLOW_NAME = { wildbill: "Wild Bill", doc: "Doc", ebster: "Ebster", silky: "Silky", iggy: "Sister Iggy", aa3: "AA #3", wwjcd: "WWJ&CD", godsquad: "GodSquad", lois: "Lois" };
   function sealOf(h) { h = String(h || "").toLowerCase(); return (CERT.indexOf(h) >= 0 ? SEAL : "") + (FELLOW.indexOf(h) >= 0 ? '<span class="fchip">FELLOWSHIP</span>' : ""); }
   /* the Season 1 banner at the top of the Porch; the X hides it for that person on that device */
   function paintSeason() {
@@ -3514,6 +3514,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       (text ? '<div class="body' + (long ? " clamp" : "") + '">' + linkify(text) + "</div>" +
         (long ? '<button type="button" class="chair" data-read>' + ico("read") + "Pull up a chair · " + mins + " min read</button>" : "") : "") + media +
       (part > 1 ? '<button type="button" class="catchup un" data-u="' + p.user_id + '">Missed the start? Catch up on ' + esc(name(p.user_id)) + "'s page \u203a</button>" : "") +
+      /* v4.81: "High five Sister Iggy" under her weekly posters (assets/crew-profiles.js; counts by the week, like Bob by the day) */
+      (photos.length && !p.reshare_of && !p.wall_of && window.RMCrew && name(p.user_id) === "iggy" ? RMCrew.iggyHF() : "") +
       voteSlot(p.id) +
       gtagHTML(p.tag_group_id) +
       (p.reshare_of ? origHTML(p.reshare_of) : "") +
@@ -5638,6 +5640,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   async function openProfile(uid) {
     if (!uid) return;
     var m = people[uid] || { handle: "misfit" };
+    if (window.RMCrew) RMCrew.clear($("pfpage"));   /* v4.81: the last profile may have been one of the crew's special pages */
     $("pfpage").innerHTML = '<div class="pcover">' + BK.replace('class="bk"', 'class="bk over"') + '</div><div class="pav">' + avatar(m) + '</div><div class="pname"><h2>' + esc(m.handle) + sealOf(m.handle) + "</h2></div>";
     open("profile"); $("pfpage").scrollTop = 0;
     document.documentElement.classList.remove("rm-dl");
@@ -5731,6 +5734,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
          @jaywalker's page is the study (assets/jaywalker-profile.js): today, the last few days, then month by month. */
       (m.handle === "jaywalker" ? '<div style="text-align:center"><span class="jw-badge">JAYWALKER\u2019S DAILY BIG BOOK STUDY</span></div><div id="jwstudy"></div>' :
       m.handle === "wwjcd" ? '<div id="jcstudy"></div>' :
+      /* v4.81: the eight crew pages (assets/crew-profiles.js) draw themselves in here instead of the two tabs */
+      window.RMCrew && RMCrew.has(m.handle) && !isSample(uid) ? '<div id="crewpg"></div>' :
       '<div class="pa-tabs"><button type="button" class="on" data-ptab="shares">SHARES</button><button type="button" data-ptab="photos">PHOTOS</button></div>' +
       '<div data-ppane="shares" class="pa-one"><div id="pfspins" class="sprow" hidden></div>' + tabBody.shares + "</div>" +
       '<div data-ppane="photos" class="pa-one" hidden>' + tabBody.photos + "</div>");
@@ -5763,6 +5768,11 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       cst.parentNode.insertBefore(cbody, cst.nextSibling); cbody.classList.add("jw-below");
       if (window.RMJoeCharlie) RMJoeCharlie.render(cst);
     } catch (jce) {}
+    /* v4.81 (28 Dec 2026, Mike approved all eight mockups 27 Dec, fellowship/profile-mockups/): Wild Bill, Doc, Lois,
+       Silky, Ebster, Sister Iggy, AA #3 and GodSquad each get their own page, the way Jaywalker and Joe & Charlie do.
+       The page is built in assets/crew-profiles.js from this profile's real posts; the real Friend/Message row moves
+       up under the hero and the bio, wall line and friends go underneath. Everybody else's profile is untouched. */
+    if (window.RMCrew && RMCrew.has(m.handle) && $("crewpg")) try { RMCrew.render($("pfpage"), { m: m, uid: uid, posts: list, mine: mineP }); } catch (cwe) { try { console.error(cwe); } catch (e2) {} }
     if (!isSample(uid)) { fillMore(uid); fillLinks(uid); }
     /* THE ROW UNDER THE NAME (v180, Mike, pointing at his Infinite Pulls profile: "Active now ... we need those
        counts ... and the online versus offline type thing"). Friends and Groups only: no followers ("you either
@@ -5799,7 +5809,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     });
     if (window.PorchSpins && !isSample(uid)) {
       var row = $("pfspins");
-      Promise.resolve(window.PorchSpins.profileGrid(row, uid)).then(function () { if ($("pfspins") === row) row.hidden = !row.querySelector(".sp-grid"); }, function () {});
+      Promise.resolve(window.PorchSpins.profileGrid(row, uid)).then(function () { if (row && $("pfspins") === row) row.hidden = !row.querySelector(".sp-grid"); }, function () {});
     }
   }
   function openSingle(id) {
@@ -8800,6 +8810,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     toast: toast, gate: gate, open: open, closeTop: closeTop, openProfile: openProfile, openHandle: openHandle,
     /* hashtags + tag a group, for the Spins (4 Oct 2026) */
     openTag: openTag, openGroup: function (id) { return openGroup(id); }, watchAt: watchAt, myOpenGroups: myOpenGroups, gtagHTML: gtagHTML,
+    /* v4.81, for the crew's profile pages (assets/crew-profiles.js) */
+    pic: pic, tile: tileHTML, openPostAt: function (postId, commentId) { return openNoteTarget(postId, null, commentId, null); },
     openCommentsFor: openCommentsFor, isMuted: function (u) { return !!muted[u]; }, toggleMute: toggleMute, commentCount: function (id) { return (comments[id] || []).length; },
     pickFriendToSend: function (text, card) { openPick(text, card); },
     passItOn: function (spinId, url, card) { openPick(url, card, spinId); },
@@ -10074,6 +10086,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 <script src="/assets/study-card.js?v=6"></script>
 <script src="/assets/jaywalker-profile.js?v=7"></script>
 <script src="/assets/jc-profile.js?v=1"></script>
+<script src="/assets/crew-profiles.js?v=1"></script>   <!-- v4.81: the eight crew profile pages + High five Sister Iggy -->
 <script src="/feed/study.js?v=7" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
 <script src="/feed/what-is-this.js?v=5" defer></script>   <!-- v4.41: "What is this?" box, shows from 1 Jan 2027 until the X -->
 <script src="/corner.js?v=429" defer></script>   <!-- v3.27: the milestone ladder for Your Corner on a computer (draws nothing here) -->
