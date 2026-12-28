@@ -15,6 +15,9 @@ import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.join(HERE, "jc-graphic.png")
 GAP, END, FPS = 0.35, 3.0, 30
+FIX = {"bill": "Bill", "bob": "Bob", "dr": "Dr", "Roland": "Rowland", "every Thatcher": "Ebby Thacher", "Thatcher": "Thacher",
+       "Silk worth": "Silkworth", "silk worth": "Silkworth", "Lewis": "Lois", "a a": "AA", "A.A.": "AA", "Ann": "Anne",
+       "big book": "Big Book", "alcoholics anonymous": "Alcoholics Anonymous", "Alcoholics anonymous": "Alcoholics Anonymous"}
 
 
 def ts(s):
@@ -25,6 +28,17 @@ def build(c, outdir):
     work = os.path.abspath(os.path.join(outdir, f"work{c['part']:03d}")); os.makedirs(work, exist_ok=True)
     W = [l.split(" ", 1) for l in open(c["words"]).read().split("\n") if " " in l]
     W = [(float(t), x) for t, x in W]
+    # spelling fixes for the captions: whole-word swaps (global FIX, then this clip's "fix"), and "a b" pairs
+    fx = {**FIX, **c.get("fix", {})}
+    W2 = []
+    for t, x in W:
+        core = x.strip(",.?!"); tail = x[len(core):] if x.startswith(core) else ""
+        if W2 and (core.startswith("-") or core in ("%", "'s")):   # whisper splits "clear -cut", "50 %"
+            W2[-1] = (W2[-1][0], W2[-1][1] + (core if core != "%" else "%") + tail); continue
+        if W2 and (W2[-1][1].strip(",.?!") + " " + core) in fx:
+            W2[-1] = (W2[-1][0], fx[W2[-1][1].strip(",.?!") + " " + core] + tail); continue
+        W2.append((t, fx.get(core, core) + tail if core in fx else x))
+    W = W2
     parts, words, off = [], [], 0.0
     for i, (a, b) in enumerate(c["pieces"]):
         f = f"{work}/p{i}.wav"
@@ -34,6 +48,7 @@ def build(c, outdir):
         for t, x in W:
             if a <= t < b: words.append((off + t - a, x))
         off += b - a + GAP
+    if words: words[0] = (words[0][0], words[0][1][:1].upper() + words[0][1][1:])
     dur = off - GAP; total = dur + END
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", str(GAP), f"{work}/gap.wav"], check=True)
     open(f"{work}/list.txt", "w").write("".join(f"file '{p}'\nfile '{work}/gap.wav'\n" for p in parts))
@@ -42,7 +57,7 @@ def build(c, outdir):
     chunks, cur = [], []
     for t, x in words:
         cur.append((t, x))
-        if len(cur) >= 4 or x.endswith((".", "?", "!")) or x.endswith(",") and len(cur) >= 2:
+        if len(cur) >= 4 or (x.endswith((".", "?", "!")) and x not in ("Dr.", "Mr.", "Mrs.")) or x.endswith(",") and len(cur) >= 2:
             chunks.append(cur); cur = []
     if cur: chunks.append(cur)
     ev = []
