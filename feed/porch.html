@@ -2449,7 +2449,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.79</span>
+  <span class="ver" id="ver">v4.80</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -5730,6 +5730,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       /* v4.48 (Mike: "have the Jaywalker's profile different than everybody else's ... the main focus is the step study"):
          @jaywalker's page is the study (assets/jaywalker-profile.js): today, the last few days, then month by month. */
       (m.handle === "jaywalker" ? '<div style="text-align:center"><span class="jw-badge">JAYWALKER\u2019S DAILY BIG BOOK STUDY</span></div><div id="jwstudy"></div>' :
+      m.handle === "wwjcd" ? '<div id="jcstudy"></div>' :
       '<div class="pa-tabs"><button type="button" class="on" data-ptab="shares">SHARES</button><button type="button" data-ptab="photos">PHOTOS</button></div>' +
       '<div data-ppane="shares" class="pa-one"><div id="pfspins" class="sprow" hidden></div>' + tabBody.shares + "</div>" +
       '<div data-ppane="photos" class="pa-one" hidden>' + tabBody.photos + "</div>");
@@ -5748,6 +5749,20 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       jst.parentNode.insertBefore(jbody, jst.nextSibling); jbody.classList.add("jw-below");
     } catch (jwe) {}
     if (m.handle === "jaywalker" && window.RMJaywalker) RMJaywalker.render(document.getElementById("jwstudy"));
+    /* v4.80 (27 Dec 2026, Mike approved fellowship/jc-spins/profile-mockup.html): @wwjcd is Joe & Charlie's Big Book
+       study, built like Jaywalker's page: thin cover, "Joe & Charlie" + "@wwjcd · The Big Book study tapes", the
+       Friend/Message row up top, then the study (assets/jc-profile.js); bio, wall and friends move under it. */
+    if (m.handle === "wwjcd") try {
+      var cpg = $("pfpage"), cbody = cpg.querySelector(".pa-body"), cst = $("jcstudy"), chd = cpg.querySelector(".pahead"), cnm = cpg.querySelector(".pa-nm");
+      cpg.querySelector(".pcover").classList.add("jw-thin"); chd.classList.add("jw-hd2");
+      var ch2 = cnm.querySelector("h2"); if (ch2 && ch2.firstChild && ch2.firstChild.nodeType === 3) ch2.firstChild.nodeValue = "Joe & Charlie";
+      var creal = cnm.querySelector(".pa-real"); if (creal) creal.remove();
+      var csub = document.createElement("p"); csub.className = "pa-real"; csub.textContent = "@wwjcd \u00b7 The Big Book study tapes";
+      ch2.parentNode.insertBefore(csub, ch2.nextSibling);
+      var cfw = cbody.querySelector(".pa-them"); if (cfw) { cfw.classList.add("jw-hfb"); chd.appendChild(cfw); }
+      cst.parentNode.insertBefore(cbody, cst.nextSibling); cbody.classList.add("jw-below");
+      if (window.RMJoeCharlie) RMJoeCharlie.render(cst);
+    } catch (jce) {}
     if (!isSample(uid)) { fillMore(uid); fillLinks(uid); }
     /* THE ROW UNDER THE NAME (v180, Mike, pointing at his Infinite Pulls profile: "Active now ... we need those
        counts ... and the online versus offline type thing"). Friends and Groups only: no followers ("you either
@@ -10049,7 +10064,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=96" defer></script>
+<script src="/feed/spins/spins.js?v=97" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/photo-edit.js?v=1" defer></script>
@@ -10058,6 +10073,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 <script src="/feed/daily-stack.js?v=275" defer></script>
 <script src="/assets/study-card.js?v=6"></script>
 <script src="/assets/jaywalker-profile.js?v=7"></script>
+<script src="/assets/jc-profile.js?v=1"></script>
 <script src="/feed/study.js?v=7" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
 <script src="/feed/what-is-this.js?v=5" defer></script>   <!-- v4.41: "What is this?" box, shows from 1 Jan 2027 until the X -->
 <script src="/corner.js?v=429" defer></script>   <!-- v3.27: the milestone ladder for Your Corner on a computer (draws nothing here) -->

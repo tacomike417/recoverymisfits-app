@@ -160,6 +160,10 @@
 .sp-note{margin:10px 16px;color:var(--faint);font-size:12.5px}
 
 .sp{position:fixed;inset:0;background:#000;color:#fff}
+.sp-plab{position:absolute;z-index:2;top:calc(62px + env(safe-area-inset-top,0px));left:14px;right:14px;font:800 13px/1.3 Arial,sans-serif;text-shadow:0 1px 4px #000;pointer-events:none}
+.sp-plab span{color:#3fe0c5}
+.sp-endc{display:flex;align-items:center;justify-content:center;text-align:center;background:#0d0f0f}
+.sp-endc b{display:block;font:900 24px/1.25 Arial,sans-serif;color:#eaf4f1;padding:0 24px}.sp-endc small{display:block;margin-top:10px;font:700 14px Arial,sans-serif;color:#86a09a}
 .sp-list{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .sp-list::-webkit-scrollbar{display:none}
 /* ON A COMPUTER (v3.32, 14 Dec 2026, Mike: "aspect ratio gets weird"): the player is one phone-shaped column in the
@@ -543,6 +547,7 @@
       <div class="sp-bg" style="background-image:url('${esc(thumbFor(l))}')"></div>
       <video playsinline loop muted preload="none" poster="${esc(thumbFor(l))}" data-src="${esc(srcFor(l))}"${l.width && l.height ? ` style="aspect-ratio:${l.width}/${l.height}"` : ''}></video>
       <div class="sp-shade"></div>
+      ${series && l.part_no ? `<div class="sp-plab"><span>PART ${esc(l.part_no)}</span> · ${esc(l.talk_title || '')}${l.bb_page ? ' · p. ' + esc(l.bb_page) : ''}</div>` : ''}
       ${l.muted ? '<span class="sp-muted">🔇 No sound on this one</span>' : ''}
       <span class="sp-paused" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span>
       <span class="sp-flash" aria-hidden="true">${HEART}</span>
@@ -776,6 +781,7 @@
     });
   }
   function closePlayer() {
+    if (series && sp) { const s0 = series; series = null; try { seriesSave(s0, true); } catch (_) {} try { s0.onClose && s0.onClose(); } catch (_) {} }
     if (io) { io.disconnect(); io = null; }
     if (sp) { sp.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} }); sp.remove(); sp = null; }
   }
@@ -787,7 +793,7 @@
     /* GO THROUGH ALL OF THEM (v3.18): the first 40 go in now; the next 40 join as you get near the end */
     const ready = list.filter((l) => l.status === 'ready');
     start = Math.max(0, ready.indexOf(list[start]));
-    const cutAt = Math.max(BATCH, start + 10);
+    const cutAt = series ? ready.length : Math.max(BATCH, start + 10);
     spList = ready.slice(0, cutAt); spMore = ready.slice(cutAt);
     start = Math.min(start, spList.length - 1);
     list = spList;
@@ -796,7 +802,7 @@
     await Promise.all([P().loadPeople(spList.map((l) => l.user_id).concat(spList.map((l) => l.respunBy).filter(Boolean))), loadMarks(spList)]);
     sp = document.createElement('div');
     sp.className = 'sp'; sp.setAttribute('role', 'dialog'); sp.setAttribute('aria-label', 'Sober Spins');
-    sp.innerHTML = `<div class="sp-list">${spList.map(itemHTML).join('')}</div>
+    sp.innerHTML = `<div class="sp-list">${spList.map(itemHTML).join('')}${series && series.endText ? `<section class="sp-item sp-endc" data-sp-item="${spList.length}"><div><b>${esc(series.endText)}</b><small>${esc(series.endSub || '')}</small></div></section>` : ''}</div>
       <button type="button" class="sp-x" data-sp-close aria-label="Close Spins, back to the Porch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <span class="sp-top">${SPIN_ICO}SOBER SPINS</span>
       <button type="button" class="sp-snd" data-sp-snd aria-label="Sound on or off">
@@ -810,6 +816,7 @@
     io = new IntersectionObserver((ents) => { ents.forEach((e) => { if (e.isIntersecting && e.intersectionRatio >= 0.6) wake(Number(e.target.getAttribute('data-sp-item'))); }); }, { root: listEl, threshold: [0.6] });
     sp.querySelectorAll('[data-sp-item]').forEach((el) => io.observe(el));
     wake(start);
+    if (series) seriesStart(start);
     sp.addEventListener('click', onPlayerClick);
     /* swipe down on the first Spin closes, the way Reels and Stories do */
     let y0 = null;
@@ -1410,5 +1417,33 @@
     refreshRows();
   }
 
-  window.PorchSpins = { bumpPass: (id) => { passN.set(id, (passN.get(id) || 0) + 1); if (sp) spList.forEach((x, k) => { if (x.id === id) paintSide(k); }); }, fbWatch, paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
+  /* A SERIES (v4.80, 27 Dec 2026, Mike approved the Joe & Charlie profile mockup): one account's Spins in a set order
+     (Joe & Charlie's Big Book study parts). Only that list, swipe up = the next part, an end card past the last one
+     ("Part N drops tomorrow at 8 AM"), a PART N label on each. The spot you're at (part + seconds) is handed back
+     through onPos every few seconds and when the player closes (X or the phone's back button), then onClose runs.
+     openSeries(list, startIndex, { startAt, endText, endSub, onPos(item, seconds), onClose() }) */
+  let series = null;
+  function seriesSave(s0, force) {
+    if (!s0 || !s0.onPos || !sp) return;
+    const i = current(), l = spList[i]; if (!l) return;
+    const v = sp.querySelector(`[data-sp-item="${i}"] video`); const t = v ? v.currentTime || 0 : 0;
+    const now = Date.now(); if (!force && now - (s0.savedAt || 0) < 5000) return;
+    s0.savedAt = now; s0.onPos(l, t);
+  }
+  function seriesStart(i) {
+    const s0 = series, v = sp && sp.querySelector(`[data-sp-item="${i}"] video`);
+    if (v && s0.startAt > 1) {
+      const go = () => { try { v.currentTime = s0.startAt; } catch (_) {} };
+      if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go, { once: true });
+    }
+    sp.querySelectorAll('[data-sp-item] video').forEach((x) => x.addEventListener('timeupdate', () => { if (series === s0) seriesSave(s0, false); }));
+  }
+  async function openSeries(list, start, opts) {
+    closePlayer();
+    series = Object.assign({ savedAt: 0 }, opts || {});
+    await openPlayer(list, start || 0);
+    if (!sp) series = null;
+  }
+
+  window.PorchSpins = { openSeries, bumpPass: (id) => { passN.set(id, (passN.get(id) || 0) + 1); if (sp) spList.forEach((x, k) => { if (x.id === id) paintSide(k); }); }, fbWatch, paintRail, profileGrid, openLatest, openById, openPost, start, startWith, refreshRows, askLonger, shareFb, respin, fbInline };
 })();
