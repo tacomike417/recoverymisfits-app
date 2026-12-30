@@ -3,7 +3,11 @@
  * in their own voice from fellowship/season-1-personalities.txt (ChatGPT, 24 Dec 2026).
  *   - Only runs while fos_switch.live = true. ?check=1 is a dry run: shows what it would say, posts nothing.
  *   - Crisis, relapse, self-harm, abuse, medical trouble: NO reply, no joke. Mike gets an email instead.
- *   - One reply per member comment, never a DM, never on anyone else's posts. Waits 3+ minutes so it feels human.
+ *   - One reply per member comment, never a DM. Waits 3+ minutes so it feels human.
+ * 30 Dec 2026 (Mike: "comment on everybody's posts... you just never know if Wild Bill is going to razz you"):
+ *   - Real members' own Porch posts too: about 1 in 3 gets one comment from a random crew member, 10-60 min after posting.
+ *     Porch only (no group posts, no wall posts). Posts about stress, relapse, crisis etc. are left alone (no comment).
+ *     Each post is decided once (fos_post_seen).
  * Secrets: ANTHROPIC_API_KEY (already set), RESEND_API_KEY + REPORT_TO (already set for daily-left)
  * Deploy:  npx supabase functions deploy fos-reply --no-verify-jwt --project-ref rlytvfehbglsjfvprtbp --yes
  */
@@ -53,6 +57,25 @@ A real member, @${memberName}, wrote: ${JSON.stringify(body)}
 First decide: does their comment show crisis, relapse, wanting to drink or use, self-harm, suicide, abuse, a medical emergency, grief, or real pain? If yes, answer {"flag": true, "why": "<few words>"} and nothing else. Comedy stops when someone is hurting; a human will reach out.
 Otherwise answer {"flag": false, "reply": "<your reply>"}: warm, funny, in your voice, 1 or 2 short sentences, under 220 characters. Talk TO them. Real member is a participant, never a punchline. No advice like a sponsor, therapist or doctor. No made-up quotes from real people. No links. Answer with the JSON only.`;
 }
+function promptPost(who: string, memberName: string, body: string, pics: number) {
+  const v = VOICES[who];
+  return `You are ${v.name} (@${who}), a fictional cartoon character on Recovery Misfits, a social site for people in recovery. The crew is open satire: long-gone AA pioneers hanging out on the Porch like it's their Facebook. You are a Misfits character inspired by a real person, NOT that person. Never claim to be them, never quote them, never speak for AA.
+
+YOUR PERSONALITY: ${v.personality}
+HOW YOU WRITE: ${v.writing}
+YOUR CATCHPHRASES (use rarely): ${v.catchphrases}
+HOW YOU REPLY TO REAL MEMBERS: ${v.reply}
+YOU NEVER: ${v.never}
+
+A real member, @${memberName}, just posted on the Porch${pics ? ` (with ${pics} picture${pics > 1 ? "s" : ""} you can't see)` : ""}: ${JSON.stringify(body || "(no words, just the picture)")}
+You're dropping a comment on their post, like a friend scrolling by.
+
+First decide: does their post show crisis, relapse, wanting to drink or use, self-harm, suicide, abuse, a medical emergency, grief, stress they're struggling with, or real pain? If yes, answer {"flag": true, "why": "<few words>"} and nothing else. We leave those posts alone.
+Otherwise answer {"flag": false, "reply": "<your comment>"}: warm, funny, in your voice, maybe a friendly razz, 1 or 2 short sentences, under 200 characters. Talk TO them about what they posted. The member is never the punchline. No advice like a sponsor, therapist or doctor. No made-up quotes from real people. No links. Don't guess what's in a picture. Answer with the JSON only.`;
+}
+const hashN = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const POSTERS = ["wildbill", "doc", "ebster", "silky", "iggy", "aa3", "godsquad", "lois"];
+
 async function answer(who: string, ctx: string, isComment: boolean, memberName: string, body: string) {
   return await claude(prompt(who, ctx, isComment, memberName, body));
 }
@@ -107,13 +130,53 @@ Deno.serve(async (req) => {
       .is("hidden_at", null).is("held_at", null).gte("created_at", since).lte("created_at", settle).limit(200);
     (data || []).forEach((c: any) => { if (!cand.find((x) => x.id === c.id)) cand.push(c); });
   }
+  const out: any[] = [];
+
+  /* real members' own Porch posts: about 1 in 3 gets a crew comment */
+  {
+    const { data: mp } = await admin.from("porch_posts").select("id, user_id, body, photo_paths, created_at")
+      .is("hidden_at", null).is("held_at", null).is("group_id", null).is("wall_of", null)
+      .gte("created_at", new Date(Date.now() - 12 * 3600e3).toISOString()).lte("created_at", new Date(Date.now() - 10 * 60e3).toISOString())
+      .order("created_at").limit(100);
+    const fresh = (mp || []).filter((p: any) => !house.has(String(p.user_id)));
+    if (fresh.length) {
+      const { data: ps } = await admin.from("fos_post_seen").select("post_id").in("post_id", fresh.map((p: any) => p.id));
+      const pseen = new Set((ps || []).map((d: any) => d.post_id));
+      let n = 0;
+      for (const p of fresh) {
+        if (pseen.has(p.id) || n >= 4) continue;
+        const h = hashN(p.id);
+        const wait = 10 + (h % 51);  // this post's own 10-60 minute wait
+        if (Date.now() - new Date(p.created_at).getTime() < wait * 60e3) continue;
+        n++;
+        if (h % 3 !== 0) { if (!check) await admin.from("fos_post_seen").insert({ post_id: p.id, status: "skipped" }); out.push({ post: p.id, skipped: true }); continue; }
+        const who = POSTERS[Math.floor(h / 3) % POSTERS.length];
+        if (!VOICES[who]) continue;
+        const { data: mem } = await admin.from("porch_members").select("handle").eq("user_id", p.user_id).maybeSingle();
+        const memberName = mem?.handle || "friend";
+        const body = String(p.body || "").replace(/\[pic:[^\]]*\]/g, "[a picture]").slice(0, 800);
+        let flag = HARD.test(body), reply = "", why = flag ? "words" : "";
+        if (!flag) {
+          try { const res = await claude(promptPost(who, memberName, body, (p.photo_paths || []).length)); flag = !!res.flag; reply = String(res.reply || "").trim().slice(0, 400); why = res.why || ""; }
+          catch (e) { out.push({ post: p.id, error: String(e) }); continue; }
+        }
+        if (flag || !reply) { if (!check) await admin.from("fos_post_seen").insert({ post_id: p.id, handle: who, status: "flagged", note: why }); out.push({ post: p.id, who, left_alone: why }); continue; }
+        if (!check) {
+          const crewUid = crewIds.find((u) => crewOf[u] === who)!;
+          const { data: ins } = await admin.from("porch_comments").insert({ post_id: p.id, user_id: crewUid, body: reply }).select("id").single();
+          await admin.from("fos_post_seen").insert({ post_id: p.id, handle: who, status: "commented", comment_id: ins?.id || null });
+        }
+        out.push({ post: p.id, member: memberName, who, comment: reply });
+      }
+    }
+  }
+
   const real = cand.filter((c) => !house.has(String(c.user_id)));
-  if (!real.length) return json({ ok: true, replied: 0, flagged: 0 });
+  if (!real.length) return json({ ok: true, check, results: out });
   const { data: done } = await admin.from("fos_replied").select("comment_id").in("comment_id", real.map((c) => c.id));
   const seen = new Set((done || []).map((d: any) => d.comment_id));
   const todo = real.filter((c) => !seen.has(c.id)).slice(0, 8);
 
-  const out: any[] = [];
   for (const c of todo) {
     const parentCrew = c.parent_id && crewCom[c.parent_id] ? crewOf[crewCom[c.parent_id].user_id] : null;
     const post = postOf[c.post_id] || (await admin.from("porch_posts").select("id, user_id, body").eq("id", c.post_id).maybeSingle()).data;
@@ -144,3 +207,4 @@ Deno.serve(async (req) => {
   }
   return json({ ok: true, check, results: out });
 });
+
