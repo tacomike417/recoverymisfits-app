@@ -2449,7 +2449,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.85</span>
+  <span class="ver" id="ver">v4.86</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3142,11 +3142,20 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (!r.ok) { var e = new Error("rest " + r.status); e.status = r.status; throw e; }
     return r.status === 204 || opt.method ? null : r.json();
   }
+  var FN_REGION = "us-west-2", warmAt = 0;
+  /* wake the posting function up as soon as somebody opens the box, so Send doesn't wait on a cold start */
+  function warmPorch() {
+    if (Date.now() - warmAt < 240000 || !signedIn()) return; warmAt = Date.now();
+    try { fn("porch", { action: "warm" }); } catch (e) {}
+  }
   async function fn(name, body) {
     var t = await tok();
     if (!t) return { error: "Sign in first.", status: 401 };
     try {
-      var r = await fetch(DB + "/functions/v1/" + name, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      /* v4.86 (31 Dec 2026, Mike: "when you click to post a comment or pic or spin it lags"): the database lives in
+         us-west-2, and the function used to run wherever the member was (us-east for Ohio), so each of its ~8
+         database checks crossed the country. Run it next to the database instead: one long hop, not eight. */
+      var r = await fetch(DB + "/functions/v1/" + name + "?forceFunctionRegion=" + FN_REGION, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify(body) });
       var j = await r.json().catch(function () { return {}; });
       j.status = r.status; return j;
     } catch (e) { return { error: "No connection. Try again when you have signal." }; }
@@ -4647,6 +4656,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   document.querySelectorAll("[data-ico]").forEach(function (el) { el.innerHTML = ico(el.dataset.ico); });
 
   async function openCompose(m, fresh) {
+    warmPorch();
     if (fresh !== false) editingPost = null;
     if (fresh !== false) { composeGroup = nextComposeGroup; nextComposeGroup = null; tagGroup = null; composeWall = nextComposeWall; nextComposeWall = null; }
     var ed = editingPost && posts[editingPost];
@@ -5099,8 +5109,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     }
     await closeAll();
     window.scrollTo(0, 0);
+    if (!r.care) toast("Shared 💛");         /* v4.86: say so right away, then bring the feed in */
     await reloadFeed();
-    if (r.care) open("care"); else { toast("Shared 💛"); setTimeout(async function () { if (!(await askPush())) askInvite(); }, 1800); }   /* alerts first: a buzz is what brings them back (3 Oct 2026) */
+    if (r.care) open("care"); else { setTimeout(async function () { if (!(await askPush())) askInvite(); }, 1800); }   /* alerts first: a buzz is what brings them back (3 Oct 2026) */
   }
   /* INVITE A FRIEND, ONCE, AFTER THE FIRST SHARE (3 Oct 2026). It used to be a step in the sign-up
      walk, before they had even seen the place. Now it's one quiet offer when they have something
@@ -5226,7 +5237,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   function findComment(id) { return (comments[openPost] || []).find(function (c) { return c.id === id; }); }
   function openComments(id) {
     if (openPost !== id) clearBox();
-    openPost = id; paintComments(); paintReplyBar(); open("comments");
+    openPost = id; paintComments(); paintReplyBar(); open("comments"); warmPorch();
     $("cme").innerHTML = me.member ? avatar(me.member) : "";
     loadCHearts(comments[id]).then(function () { if (openPost === id) paintComments(); });
     setTimeout(function () { var l = $("clist"); l.scrollTop = l.scrollHeight; }, 30);
@@ -5275,8 +5286,32 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   $("cpicx").addEventListener("click", function () { cPic = null; paintCPic(); });
   async function sendComment(sure) {
     var t = $("cin").value.trim(); if (!t && !(cPic && !editingC)) return;
-    $("cgo").disabled = true; $("cgo").textContent = cPic && !editingC ? "Checking picture…" : "…";
     var r, local = isSample(openPost) || (editingC && String(editingC.id).indexOf("local-") === 0);
+    /* v4.86: a plain new comment shows the instant you tap Send, and goes to the server behind it.
+       If the server says no (a pause, a blocked word, no signal) it comes back out and the words go back in the box. */
+    if (!editingC && !cPic && !local) {
+      var oPost = openPost, oReply = replyTo, ol = $("clist"), oKeep = ol.scrollTop;
+      var tmp = { id: "pend-" + Date.now(), post_id: oPost, user_id: me.uid, body: t, parent_id: oReply ? (oReply.parent_id || oReply.id) : null, created_at: new Date().toISOString() };
+      var dim = function () { var pe = ol.querySelector('[data-comment="' + tmp.id + '"]'); if (pe) pe.style.opacity = ".55"; return pe; };
+      (comments[oPost] = comments[oPost] || []).push(tmp);
+      clearBox(); paintComments(); refreshComments(oPost);
+      var pe0 = dim(); if (oReply) { ol.scrollTop = oKeep; if (pe0) pe0.scrollIntoView({ block: "nearest" }); } else ol.scrollTop = ol.scrollHeight;
+      r = await fn("porch", { action: "comment", post_id: oPost, body: t, parent_id: oReply ? oReply.id : undefined, sure: !!sure });
+      var here = openPost === oPost;
+      if (r.pause || !r.ok) {
+        comments[oPost] = (comments[oPost] || []).filter(function (c) { return c !== tmp; });
+        refreshComments(oPost);
+        if (here) { paintComments(); if (!$("cin").value.trim()) { replyTo = oReply; $("cin").value = t; paintReplyBar(); grow(); } }
+        if (r.pause && here) { pauseFor = "comment"; return open("pause"); }
+        return toast(r.pause ? "That comment wasn't sent. Open the share and try it again." : (r.error || "That didn't send."));
+      }
+      tmp.id = r.id; tmp.body = r.body || t; tmp.parent_id = r.parent_id || null;
+      if (here) { var st = ol.scrollTop; paintComments(); ol.scrollTop = st; }
+      refreshComments(oPost);
+      if (r.care) open("care"); else if (!oReply) setTimeout(askPush, 1500);
+      return;
+    }
+    $("cgo").disabled = true; $("cgo").textContent = cPic && !editingC ? "Checking picture…" : "…";
     if (editingC) r = local ? { ok: true, edited_at: new Date().toISOString() } : await fn("porch", { action: "edit", comment_id: editingC.id, body: t, sure: !!sure });
     else {
       var parent = replyTo ? (replyTo.parent_id || replyTo.id) : null;

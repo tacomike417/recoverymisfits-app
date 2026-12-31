@@ -1050,7 +1050,7 @@
     const t = await P().tok();
     if (!t) return { error: 'Sign in first.' };
     try {
-      const r = await fetch(P().DB + '/functions/v1/spins', { method: 'POST', headers: { apikey: P().KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(P().DB + '/functions/v1/spins?forceFunctionRegion=us-west-2', { method: 'POST', headers: { apikey: P().KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok && !j.error) j.error = "That didn't go through. Try again.";
       return j;
@@ -1095,7 +1095,7 @@
         return r.blob();
       }
       const t = await P().tok();
-      const r = await fetch(P().DB + '/functions/v1/spins', { method: 'POST', headers: { apikey: P().KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'music_file', id }) });
+      const r = await fetch(P().DB + '/functions/v1/spins?forceFunctionRegion=us-west-2', { method: 'POST', headers: { apikey: P().KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'music_file', id }) });
       if (!r.ok) throw new Error('music');
       return r.blob();
     }

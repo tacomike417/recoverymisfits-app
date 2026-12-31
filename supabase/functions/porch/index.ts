@@ -410,13 +410,16 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
+  let b: Record<string, any> = {};
+  try { b = await req.json(); } catch { /* empty */ }
+  /* WARM (v4.86, 31 Dec 2026): the app knocks when somebody opens the share box or the comments, so the
+     function is already awake when they tap Send. Does nothing and says nothing about anybody. */
+  if (b.action === "warm") return json({ ok: true });
+
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const { data: who } = await admin.auth.getUser(jwt);
   const user = who?.user;
   if (!user) return json({ error: "Sign in first." }, 401);
-
-  let b: Record<string, any> = {};
-  try { b = await req.json(); } catch { /* empty */ }
 
   /* LEAVE THE PORCH: everything they ever put here, gone. Their app account
      (sober date, settings) stays. Works even if they're paused. */
@@ -572,6 +575,14 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  /* v4.86 (Mike: posting lags): the lookups a share or a comment always needs start together here instead of one
+     after another. The checks below still run in the same order and say the same things. */
+  const UUID = /^[0-9a-f-]{36}$/i;
+  const isC = b.action === "comment" && UUID.test(String(b.post_id || ""));
+  const cntP = b.action === "post" ? countSince("porch_posts", user.id, 60) : b.action === "comment" ? countSince("porch_comments", user.id, 60) : null;
+  const cPostP = isC ? admin.from("porch_posts").select("user_id, hidden_at").eq("id", b.post_id).maybeSingle() : null;
+  const cSeeP = isC ? admin.rpc("porch_post_ok", { p: b.post_id, u: user.id }) : null;
+  const cParP = isC && UUID.test(String(b.parent_id || "")) ? admin.from("porch_comments").select("id, post_id, parent_id, user_id, hidden_at").eq("id", b.parent_id).maybeSingle() : null;
   const { data: me } = await admin.from("porch_members").select("*").eq("user_id", user.id).maybeSingle();
   if (!me?.verified_at) return json({ error: "Confirm who you are to post.", need: "confirm" }, 403);
   if (me.frozen_at) return json({ error: "Your account is paused while someone looks at a report. Hang tight." }, 403);
@@ -602,8 +613,9 @@ Deno.serve(async (req) => {
 
   if (b.action === "post" || b.action === "comment") {
     const isPost = b.action === "post";
-    if (isPost && (await countSince("porch_posts", user.id, 60)) >= 10) return json({ error: "That's a lot of posts. Take a breather and try again in a bit." }, 429);
-    if (!isPost && (await countSince("porch_comments", user.id, 60)) >= 60) return json({ error: "That's a lot of comments. Try again in a bit." }, 429);
+    const sofar = (await cntP) || 0;
+    if (isPost && sofar >= 10) return json({ error: "That's a lot of posts. Take a breather and try again in a bit." }, 429);
+    if (!isPost && sofar >= 60) return json({ error: "That's a lot of comments. Try again in a bit." }, 429);
     if (text.length > (isPost ? 2000 : 1000)) return json({ error: "That's too long." }, 400);
 
     const w = checkWords(text); if (w) return json({ error: w }, 400);
@@ -618,20 +630,23 @@ Deno.serve(async (req) => {
       const cphoto = typeof b.photo === "string" && /^data:image\//.test(b.photo) ? b.photo : "";
       const words = text.replace(/\[pic:[^\]]*\]/g, "").trim();
       if (!words && !cphoto) return json({ error: "Say something first." }, 400);
-      const { data: post } = await admin.from("porch_posts").select("user_id, hidden_at").eq("id", b.post_id).maybeSingle();
+      const post = cPostP ? (await cPostP).data : null;
       if (!post || post.hidden_at) return json({ error: "That post is gone." }, 404);
-      const { data: blocked } = await admin.rpc("porch_blocked", { a: user.id, b: post.user_id });
-      if (blocked) return json({ error: "You can't comment there." }, 403);
+      const pc = b.parent_id ? (cParP ? (await cParP).data : null) : null;
+      /* both "has either one blocked the other" checks go out together (v4.86) */
+      const [bl1, bl2] = await Promise.all([
+        admin.rpc("porch_blocked", { a: user.id, b: post.user_id }),
+        pc ? admin.rpc("porch_blocked", { a: user.id, b: pc.user_id }) : Promise.resolve({ data: false }),
+      ]);
+      if (bl1.data) return json({ error: "You can't comment there." }, 403);
       // a share in a group: only people who can see it can comment on it (1 Oct 2026)
-      const { data: seeIt } = await admin.rpc("porch_post_ok", { p: b.post_id, u: user.id });
+      const seeIt = cSeeP ? (await cSeeP).data : null;
       if (seeIt === false) return json({ error: "That post is gone." }, 404);
       // a reply hangs under the first comment in its thread (one level deep, like Facebook)
       let parent: string | null = null;
       if (b.parent_id) {
-        const { data: pc } = await admin.from("porch_comments").select("id, post_id, parent_id, user_id, hidden_at").eq("id", b.parent_id).maybeSingle();
         if (!pc || pc.hidden_at || pc.post_id !== b.post_id) return json({ error: "That comment is gone." }, 404);
-        const { data: pblocked } = await admin.rpc("porch_blocked", { a: user.id, b: pc.user_id });
-        if (pblocked) return json({ error: "You can't reply there." }, 403);
+        if (bl2.data) return json({ error: "You can't reply there." }, 403);
         parent = pc.parent_id || pc.id;
       }
       let cbody = words;
@@ -706,16 +721,21 @@ Deno.serve(async (req) => {
     }
     if (!text && !photos.length && !coin && !reshareOf) return json({ error: "Say something or add a photo." }, 400);
     const paths: string[] = coin ? ["/assets/coins/" + coin] : [];
+    /* v4.86: every photo is checked at the same time, and only when ALL of them pass are they saved (also at the
+       same time). Same checks, same order of answers; four photos no longer wait in line behind each other. */
+    const pics: { b64: string; bytes: Uint8Array }[] = [];
     for (const p of coin ? [] : photos) {
       const b64 = String(p).replace(/^data:image\/\w+;base64,/, "");
-      let bytes: Uint8Array;
-      try { bytes = decodeBase64(b64); } catch { return json({ error: "That photo couldn't be read." }, 400); }
-      const bad = await photoOk(bytes, b64, !!b.faces_ok);
+      try { pics.push({ b64, bytes: decodeBase64(b64) }); } catch { return json({ error: "That photo couldn't be read." }, 400); }
+    }
+    const verdicts = await Promise.all(pics.map((x) => photoOk(x.bytes, x.b64, !!b.faces_ok)));
+    for (const bad of verdicts) {
       if (bad === NEED_FACES) return json({ error: FACES_MSG, need: "faces" }, 400);
       if (bad) return json({ error: bad }, 400);
-      const path = await storePhoto(user.id, bytes); if (!path) return json({ error: "The photo didn't upload. Try again." }, 500);
-      paths.push(path);
     }
+    const stored = await Promise.all(pics.map((x) => storePhoto(user.id, x.bytes)));
+    if (stored.some((x) => !x)) { await dropPhotos(stored.filter(Boolean) as string[]); return json({ error: "The photo didn't upload. Try again." }, 500); }
+    for (const path of stored) paths.push(path as string);
     const style = Number.isInteger(b.card_style) ? Math.max(0, Math.min(23, b.card_style)) : null;
     const link_preview = paths.length ? null : await previewFor(text);
     const { data, error } = await admin.from("porch_posts")
