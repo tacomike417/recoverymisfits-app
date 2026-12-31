@@ -354,7 +354,11 @@
       if (seen.has(l.id) || muted(l.user_id)) return;
       seen.add(l.id); (new Date(l.created_at).getTime() >= cut ? fresh : old).push(l);
     });
-    order = shuffle(fresh).concat(shuffle(old)); orderAt = Date.now();
+    /* OURS FIRST (v4.89, 31 Dec 2026, Mike: "bump those ahead of the game instead of the Facebook shares. I kind of
+       want to wash out all that era"): Spins made here always come ahead of the old Facebook reel shares (fb_id).
+       The shares aren't hidden, they just play after ours run out. Inside each group: this week's first, mixed. */
+    const fb = (l) => !!l.fb_id, ours = (l) => !l.fb_id;
+    order = shuffle(fresh.filter(ours)).concat(shuffle(old.filter(ours)), shuffle(fresh.filter(fb)), shuffle(old.filter(fb))); orderAt = Date.now();
     return order;
   }
   async function latest(n) {
