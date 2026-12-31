@@ -12,6 +12,8 @@
    RMStudyCard.buttons(row)         SHARE TO FACEBOOK + TEXT IT
    RMStudyCard.link(row)            https://recoverymisfits.org/study?day=YYYY-MM-DD
    Clicks on [data-sc-fb] / [data-sc-text] are handled here.
+   30 Dec 2026 (Corinna, Mike picked it from a mockup): a red "ANSWER IN THE COMMENTS" tag over the questions,
+   and the bottom tag now says "COMMENT BELOW" (was "JOIN THE STUDY").
    ========================================================================== */
 (function () {
   "use strict";
@@ -42,9 +44,10 @@
     ".sctw .sc-q small{display:block;font:700 11px 'Courier Prime',monospace;margin-top:4px;letter-spacing:.06em}" +
     ".sctw .sc-read{font:400 13px/1.35 'Courier Prime',monospace;margin:10px 0 0}.sctw .sc-read b{font-weight:700;letter-spacing:.06em}" +
     ".sctw .sc-sec{font:700 11.5px 'Courier Prime',monospace;letter-spacing:.1em;margin:0 0 4px}" +
+    ".sctw .sc-ask{display:inline-block;background:#b3261e;color:#fff;font:700 12px 'Courier Prime',monospace;letter-spacing:.08em;padding:4px 8px;border-radius:3px;margin:0 0 6px;transform:rotate(-1deg)}" +
     ".sctw ol{margin:0 0 12px;padding-left:22px;font:400 14.5px/1.35 'Courier Prime',monospace}.sctw ol li{margin:0 0 4px}" +
     ".sctw .sc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1.5px dashed #1c1913;padding-top:8px;font:700 11.5px 'Courier Prime',monospace;letter-spacing:.04em}" +
-    ".sctw .sc-foot b{background:#1c1913;color:#f1e6c9;padding:3px 7px;border-radius:3px;white-space:nowrap}" +
+    ".sctw .sc-foot b{background:#b3261e;color:#f1e6c9;padding:3px 7px;border-radius:3px;white-space:nowrap}" +
     ".scbtns{display:flex;gap:8px;margin:12px 12px 0}" +
     ".scbtns button{flex:1;min-height:44px;padding:10px 6px;border:0;border-radius:12px;font:900 12.5px Arial,sans-serif;cursor:pointer}" +
     ".scbtns .scfb{background:#1877f2;color:#fff}.scbtns .sctx{background:#e0bd6a;color:#17130b}" +
@@ -68,7 +71,7 @@
       (s.headline && s.takeaway ? '<p class="sc-idea">' + esc(s.takeaway) + "</p>" : "") +
       (s.quote ? '<p class="sc-q' + (WHO[s.who] ? " sc-qa" : "") + '">' + (WHO[s.who] ? '<img class="sc-av" src="/assets/house/' + s.who + '/avatar.webp" alt="">' : "") + '\u201c' + esc(s.quote) + "\u201d" + (s.quote_ref ? "<small>\u2014 " + esc(String(s.quote_ref).toUpperCase()) + "</small>" : "") + "</p>" : "") +
       (s.search && s.search.items ? '<div class="sc-srch"><div class="sc-sbar"><span aria-hidden="true">\ud83d\udd0d</span>' + esc(s.search.q) + '</div><ul>' + s.search.items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" : "") +
-      (q.length ? '<div class="sc-sec">TALK ABOUT IT:</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
+      (q.length ? '<div class="sc-sec">TALK ABOUT IT:</div><div class="sc-ask">ANSWER IN THE COMMENTS \ud83d\udc47</div><ol>' + q.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" : "") +
       (s.read ? '<p class="sc-read"><b>GO DEEPER:</b> Read ' + esc(s.read) + ".</p>" : "") +
       '<div class="sc-foot"><span>RECOVERYMISFITS.ORG/STUDY</span><b>JOIN THE STUDY</b></div>' +
       "</div>";

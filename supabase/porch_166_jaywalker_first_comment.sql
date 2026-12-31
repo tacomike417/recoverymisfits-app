@@ -1,0 +1,3 @@
+-- porch_166 (30 Dec 2026, Corinna/Mike): every Jaywalker study post gets Jaywalker's own first comment,
+-- "Drop your answers right here 👇 I read every one." (1 second after the post, so it sits at the top).
+-- Applied live through the Supabase connector: it is porch_study_tick() plus one insert into porch_comments.
