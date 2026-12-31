@@ -39,7 +39,7 @@
     return longInfo;
   }
   const RAIL_N = 14;
-  const COLS = 'id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views,fb_id,thumb_url,passable';
+  const COLS = 'id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views,fb_id,thumb_url,passable,rail_pos';
 
   const P = () => window.Porch;
   const back = () => window.PorchBack;
@@ -428,6 +428,10 @@
   async function railHTML() {
     let list = [];
     try { list = await latest(RAIL_N); } catch (_) { return ''; }
+    /* THE STRIP IS HAND-PICKED WHEN ANYTHING IS PICKED (v4.88, 31 Dec 2026, Mike: "put the trailer then the 3ms then
+       the rest"). Any ready Spin with a rail_pos (porch_spins.rail_pos, 1 first) makes the strip show only those, in
+       that order. Nothing picked: the strip is the newest Spins, as before. */
+    try { const picked = (await allSpins()).filter((l) => l.rail_pos != null && !l.respunBy).sort((a, b) => a.rail_pos - b.rail_pos); if (picked.length) list = picked; } catch (_) {}
     if (!list.length && !meId()) return '';
     await P().loadPeople(list.map((l) => l.user_id).concat(list.map((l) => l.respunBy).filter(Boolean)));
     sets.set('rail', list);

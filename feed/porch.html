@@ -2380,7 +2380,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   .on-groups #pchips{display:none!important}
   .on-friends #pchips [data-chip=bob]{display:none}
   html:not(.pc-stack) #dstack{display:none!important}
-  html:not(.pc-spins) #spinrail{display:none!important}
+  /* v4.88 (31 Dec 2026, Mike: bring the Spins strip back on the phone, "push it down the porch a ways"): it only
+     shows once phonePlace() has seated it down in the feed, never up top */
+  #spinrail-home + #spinrail{display:none!important}
   html:not(.pc-days) .rm-rail-fit{display:none!important}
   /* the logo strip is slimmer on a phone so the first share is closer to the top */
   #chrome .rm-topbar-inner{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:4px}
@@ -2449,7 +2451,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.87</span>
+  <span class="ver" id="ver">v4.88</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -2514,7 +2516,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="dbox-btns"><button type="button" data-dbox="snap"><b>📷</b>Photo</button><button type="button" data-dbox="spin"><b>🎬</b>Spin</button><button type="button" data-dbox="sign"><b>🅰️</b>Card</button></div></div>
   <!-- SEASON 1 BANNER (v4.27, 24 Dec 2026, Mike approved the mockup: "I like that season header") -->
   <section id="season1" hidden></section>
-  <div id="spinrail"></div>
+  <span id="spinrail-home" hidden></span><div id="spinrail"></div>
   <span id="newrail-home" hidden></span><section class="newrail" id="newrail" hidden></section>
   <div id="feed" style="padding-top:2px"><div class="skel"></div><div class="skel"></div></div>
   <div id="sentinel" style="height:1px"></div>
@@ -4272,9 +4274,10 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* things above the pin (Bob's picture, the chips) load late and push it down: measure again whenever they change size */
   (function () { var n = 0, t = setInterval(function () { try { pinFill(); } catch (e) {} if (++n > 12) clearInterval(t); }, 500);
     try { var ro = new ResizeObserver(function () { try { pinFill(); } catch (e) {} }); ["pchips", "bob", "rm-bottom-nav"].forEach(function (id) { var el = document.getElementById(id); if (el) ro.observe(el); }); } catch (e) {} })();
+  var SPINRAIL_AFTER = 6;   /* v4.88: the Spins strip sits after this many shares on a phone */
   function phonePlace(home) {
     if (window.matchMedia("(min-width:1024px)").matches) return;
-    [["newrail", 1], ["bob", 0]].forEach(function (x) {   /* v4.72 (Mike: "put high five Bob back up top"): x[1] 0 = stays home, up top */
+    [["newrail", 1], ["bob", 0], ["spinrail", SPINRAIL_AFTER]].forEach(function (x) {   /* v4.72 (Mike: "put high five Bob back up top"): x[1] 0 = stays home, up top */
       var el = $(x[0]), mark = $(x[0] + "-home"), feed = $("feed"); if (!el || !mark || !feed) return;
       if (home || tab !== "all" || !x[1]) { if (el.parentNode === feed) mark.parentNode.insertBefore(el, mark.nextSibling); return; }
       if (el.parentNode === feed) return;
@@ -10111,7 +10114,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
 })();
 </script>
 <script src="/feed/sound.js?v=3" defer></script>
-<script src="/feed/spins/spins.js?v=97" defer></script>
+<script src="/feed/spins/spins.js?v=98" defer></script>
 <script src="/assets/share-sheet.js" defer></script>
 <script src="/feed/photo-fun.js?v=2" defer></script>
 <script src="/feed/photo-edit.js?v=1" defer></script>
