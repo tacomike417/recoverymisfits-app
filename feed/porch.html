@@ -748,6 +748,13 @@ html.fullon #main{visibility:hidden}
 .pswhy .pw-x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(240,210,125,.7);background:#11110f;color:#f0d27d;font:900 16px/1 Arial;cursor:pointer}
 .pinstudy.off .ps-body{display:none}.pinstudy .ps-body>.post{margin-top:0;margin-bottom:0}
 .cmp .av{width:28px;height:28px;font-size:11px;flex:none}
+.cmp-c{flex:1;min-width:0}.cmp-c .cmp-b{display:block}   /* v5.07 preview: love + Reply under each comment in the feed */
+.cmact{display:flex;align-items:center;gap:16px;margin:3px 0 2px 12px;font:700 12.5px "RM Inter",Inter,Arial,sans-serif;color:#8a8272}
+.cmact button{all:unset;cursor:pointer;padding:6px 0;font-weight:800;color:#e6b13c}
+.cmact .ilove{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:5px 6px;color:#e0352b}
+.cmact .ilove svg{width:20px;height:20px;fill:none;stroke:#8a8272;stroke-width:1.9}
+.cmact .ilove.on svg{fill:#e0352b;stroke:#e0352b}.cmact .ilove.got svg{stroke:#e0352b}
+.cmact .ilove i{font-style:normal;font-weight:800;font-size:12.5px}
 .cmp-b{flex:1;min-width:0;padding:6px 10px;border-radius:14px;background:#fffdf7;border:1px solid #e2d8c2;font:14.5px/1.35 Arial,sans-serif;word-wrap:break-word}
 .cmp-b b{display:block;font-size:13px;color:#1b1a17}
 .cm .cmp-b b,.cm .cmp-b .un{color:#1b1a17}
@@ -2468,7 +2475,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.06</span>
+  <span class="ver" id="ver">v5.07</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3611,6 +3618,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      with your own face: "Say something to <them>". A share nobody answered yet says "Be the first". Counts follow
      the never-a-zero rule: the header only shows from two comments up. */
   var cmTo = {};
+  /* v5.07 PREVIEW (?cm=1): every share shows its whole thread, with the love and Reply right there, the way the Comments sheet does */
+  var CM_OPEN = /[?&]cm=1(&|$)/.test(location.search);
   function isHot(id) {
     var l = comments[id] || []; if (l.length < 4) return false;
     return Date.now() - new Date(l[l.length - 1].created_at).getTime() < 24 * 3600000;
@@ -3636,17 +3645,42 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (chQ.length) chT = setTimeout(chLoad, 120);
   }
   function chN(c) { var h = cHearts[c.id]; return h ? Object.keys(h).length : 0; }
+  function cmAct(c) {
+    var own = c.user_id === me.uid, h = cHearts[c.id] || {}, n = Object.keys(h).length, loved = !!h[me.uid];
+    var num = n >= 2 ? "<i>" + n + "</i>" : "";
+    return '<small class="cmact"><span>' + ago(c.created_at) + '</span><button type="button" data-ireply>Reply</button>' +
+      (own ? (n ? '<span class="ilove on">' + CHEART + num + "</span>" : "")
+           : '<button type="button" class="ilove' + (loved ? " on" : n ? " got" : "") + '" data-ilove aria-pressed="' + loved + '" aria-label="' + (loved ? "Take back your love" : "Love this comment") + '">' + CHEART + num + "</button>") + "</small>";
+  }
+  async function loveInline(pid, cid) {
+    var c = (comments[pid] || []).find(function (x) { return x.id === cid; }); if (!c) return;
+    if (c.user_id === me.uid) return toast("That's your comment. Others can love it.");
+    var h = cHearts[cid] = cHearts[cid] || {}, on = !h[me.uid];
+    if (on) h[me.uid] = 1; else delete h[me.uid];
+    refreshComments(pid);
+    if (isSample(cid)) return;
+    try {
+      if (on) await rest("porch_comment_hearts", { method: "POST", body: { comment_id: cid, user_id: me.uid } });
+      else await rest("porch_comment_hearts?comment_id=eq." + cid + "&user_id=eq." + me.uid, { method: "DELETE" });
+    } catch (e) {
+      if (e.status === 409) return;
+      if (on) delete h[me.uid]; else h[me.uid] = 1;
+      refreshComments(pid);
+      toast(e.status === 401 || e.status === 403 ? "Confirm your email first, then you can cheer people on." : "That didn't go through.");
+    }
+  }
   function commentsPreview(id, to) {
     if (to) cmTo[id] = to; else to = cmTo[id];
     var list = comments[id] || [], whom = to && people[to] ? " to " + name(to) : "";
     var seat = '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + esc(list.length ? "Say something\u2026" : "Be the first to say something\u2026") + "</span></button>";
     if (!list.length) return '<div class="cm-paper cm2 quiet">' + seat + "</div>";
     /* v4.91: the pinned study post shows its whole thread, replies tucked under what they answer */
-    if (id === pinStudyId) {
+    if (id === pinStudyId || CM_OPEN) {
+      if (CM_OPEN) chWant(id, list);
       var pids = {}; list.forEach(function (c) { pids[c.id] = 1; });
       var one = function (c, rp) {
         return '<div class="cmp' + (rp ? " cmrp" : "") + '" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) +
-          '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span></div></div>";
+          '</button>' + (CM_OPEN ? '<div class="cmp-c">' : "") + '<div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span></div>" + (CM_OPEN ? cmAct(c) + "</div>" : "") + "</div>";
       };
       return '<div class="cm-paper cm2 cmfull">' + (list.length >= 2 ? '<button type="button" class="all" data-comments>' + list.length + " comments</button>" : "") +
         list.filter(function (c) { return !c.parent_id || !pids[c.parent_id]; }).map(function (c) {
@@ -8367,6 +8401,10 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
     if (lk) { setLook(lk.dataset.look); paintLooks(); return; }
     var rb = t.closest("[data-react]");
     if (rb && id) return gate(function () { react(id, rb.dataset.react, rb); });
+    var ilv = t.closest("[data-ilove]");
+    if (ilv && id) return gate(function () { loveInline(id, ilv.closest("[data-cmid]").dataset.cmid); });
+    var irp = t.closest("[data-ireply]");
+    if (irp && id) return gate(function () { var rc = irp.closest("[data-cmid]").dataset.cmid; openComments(id); setTimeout(function () { startReply(rc); }, 150); });
     var cmid = t.closest("[data-cmid]");
     if (cmid && id && !t.closest("a")) {
       openComments(id);
