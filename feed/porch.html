@@ -732,6 +732,8 @@ html.fullon #main{visibility:hidden}
 .cm-paper{padding:8px 10px;border-radius:14px;background:#f7f1e3;color:#1b1a17;border:1px solid #d8ceb6}
 .cm-paper .all{display:block;padding:2px 2px 6px;border:0;background:none;color:#6e675b;font:700 13px Arial,sans-serif;cursor:pointer}
 .cmp{display:flex;gap:8px;padding:4px 0;cursor:pointer}
+.cmfull .cmp-b span{display:block;-webkit-line-clamp:unset;overflow:visible}.cmp.cmrp{margin-left:36px}   /* v4.91: the pinned study shows whole comments */
+.pinstudy{margin:10px 0 6px}.pinstudy .ps-h{margin:0 8px;padding:8px 12px;border-radius:14px 14px 0 0;background:#e0bd6a;color:#17130b;font:900 11px Arial,sans-serif;letter-spacing:.1em}
 .cmp .av{width:28px;height:28px;font-size:11px;flex:none}
 .cmp-b{flex:1;min-width:0;padding:6px 10px;border-radius:14px;background:#fffdf7;border:1px solid #e2d8c2;font:14.5px/1.35 Arial,sans-serif;word-wrap:break-word}
 .cmp-b b{display:block;font-size:13px;color:#1b1a17}
@@ -2451,7 +2453,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.90</span>
+  <span class="ver" id="ver">v4.91</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3624,6 +3626,18 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var list = comments[id] || [], whom = to && people[to] ? " to " + name(to) : "";
     var seat = '<button type="button" class="cm-say" data-csay>' + (me.member ? avatar(me.member) : '<span class="av cm-anon"></span>') + "<span>" + esc(list.length ? "Say something\u2026" : "Be the first to say something\u2026") + "</span></button>";
     if (!list.length) return '<div class="cm-paper cm2 quiet">' + seat + "</div>";
+    /* v4.91: the pinned study post shows its whole thread, replies tucked under what they answer */
+    if (id === pinStudyId) {
+      var pids = {}; list.forEach(function (c) { pids[c.id] = 1; });
+      var one = function (c, rp) {
+        return '<div class="cmp' + (rp ? " cmrp" : "") + '" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) +
+          '</button><div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span></div></div>";
+      };
+      return '<div class="cm-paper cm2 cmfull">' + (list.length >= 2 ? '<button type="button" class="all" data-comments>' + list.length + " comments</button>" : "") +
+        list.filter(function (c) { return !c.parent_id || !pids[c.parent_id]; }).map(function (c) {
+          return one(c, false) + list.filter(function (x) { return x.parent_id === c.id; }).map(function (x) { return one(x, true); }).join("");
+        }).join("") + seat + "</div>";
+    }
     chWant(id, list.slice(-30));
     var top = list[list.length - 1], best = 0, i, n;
     for (i = list.length - 1; i >= 0; i--) { n = chN(list[i]); if (n > best) { best = n; top = list[i]; } }
@@ -4036,6 +4050,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       feed.insertAdjacentHTML("beforeend", fhtml === null ? feedWithBook(list) : fhtml);
       try { phonePlace(false); } catch (ppe) {}
       try { pinFill(); } catch (pfe) {}
+      try { pinToday(); } catch (pte) {}
       /* v3.69: if the pattern had to fall back to newest-first, say why in one tiny gray line so it can be fixed */
       if (planWhy && tab === "all" && !feed.querySelector(".planwhy")) feed.insertAdjacentHTML("afterbegin", '<p class="planwhy" style="margin:6px 12px 0;font:11px Arial,sans-serif;color:#8a8272">Feed pattern is off here: ' + esc(planWhy.slice(0, 110)) + "</p>");
       if (!feed.querySelector(".post")) {
@@ -4259,6 +4274,31 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   /* phone only: New Misfits after the first post, Bob after the fifth (computer keeps them in the right column) */
   /* v4.73 (Mike, on his phone: "make the fellowship big book study post as big as the space it would fill and move that ...
      post down so you'd have to scroll to see it"). Phone only: the pin stretches from where it starts down to the bottom bar. */
+  /* TODAY'S STUDY POST, PINNED OPEN (v4.91, 1 Jan 2027). Mike: "each day i want the post of the big book study to be pinned
+     at the top of the porch, open, so you can see the full thread comments and all make it easy to find for people".
+     The newest study post takes the small pin's place on Everyone, with every comment showing.
+     PREVIEW ONLY until Mike says go: /feed/porch.html?pin=1 */
+  var pinStudyId = null, pinBusy = false, PIN_ON = /[?&]pin=1/.test(location.search);
+  async function pinToday() {
+    if (!PIN_ON || tab !== "all" || pinBusy || $("pinstudy")) return;
+    var pin = document.querySelector("#feed > .studypin"); if (!pin) return;
+    pinBusy = true;
+    try {
+      var r = await rest("porch_posts?need=eq.study&order=created_at.desc&limit=1&select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of");
+      var p = r[0]; if (!p) return;
+      var cs = await rest("porch_comments?post_id=eq." + p.id + "&select=id,post_id,user_id,body,created_at,parent_id,edited_at&order=created_at.asc");
+      await loadPeople([p.user_id].concat(cs.map(function (c) { return c.user_id; })));
+      posts[p.id] = p; comments[p.id] = cs; mine[p.id] = mine[p.id] || {};
+      if (me.uid) { try { (await rest("porch_reactions?user_id=eq." + me.uid + "&post_id=eq." + p.id + "&select=kind")).forEach(function (x) { mine[p.id][x.kind] = true; }); } catch (e) {} }
+      if (tab !== "all" || $("pinstudy") || !pin.isConnected) return;
+      pinStudyId = p.id;
+      var fmt = function (d) { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d); };
+      var isToday = fmt(new Date(p.created_at)) === fmt(new Date());
+      pin.insertAdjacentHTML("afterend", '<section id="pinstudy" class="pinstudy"><div class="ps-h">\ud83d\udccc PINNED \u00b7 ' + (isToday ? "TODAY\u2019S " : "") + "BIG BOOK STUDY</div>" + postHTML(p) + "</section>");
+      pin.style.display = "none";
+    } catch (e) { try { console.error("pin study", e); } catch (x) {} }
+    finally { pinBusy = false; }
+  }
   function pinFill() {
     var pin = document.querySelector("#feed > .studypin"); if (!pin) return;
     if (window.matchMedia("(min-width:1024px)").matches) { pin.classList.remove("tall"); pin.style.minHeight = ""; pin.style.height = ""; return; }
