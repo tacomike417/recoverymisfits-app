@@ -733,7 +733,13 @@ html.fullon #main{visibility:hidden}
 .cm-paper .all{display:block;padding:2px 2px 6px;border:0;background:none;color:#6e675b;font:700 13px Arial,sans-serif;cursor:pointer}
 .cmp{display:flex;gap:8px;padding:4px 0;cursor:pointer}
 .cmfull .cmp-b span{display:block;-webkit-line-clamp:unset;overflow:visible}.cmp.cmrp{margin-left:36px}   /* v4.91: the pinned study shows whole comments */
-.pinstudy{margin:10px 0 6px}.pinstudy .ps-h{margin:0 8px;padding:8px 12px;border-radius:14px 14px 0 0;background:#e0bd6a;color:#17130b;font:900 11px Arial,sans-serif;letter-spacing:.1em}
+.pinstudy{margin:10px 8px 12px;border:2px solid #e0bd6a;border-radius:18px;overflow:hidden;background:#15120d;box-shadow:0 0 0 4px rgba(224,189,106,.14)}
+.pinstudy .ps-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px;background:#e0bd6a;color:#17130b;font:900 11px Arial,sans-serif;letter-spacing:.1em}
+.pinstudy .ps-sw{flex:none;display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px;cursor:pointer;color:#17130b;font:900 11px Arial,sans-serif;letter-spacing:.08em}
+.pinstudy .ps-sw em{font-style:normal}.pinstudy .ps-sw i{position:relative;width:40px;height:22px;border-radius:999px;background:#17130b;transition:background .15s}
+.pinstudy .ps-sw i::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#f0d27d;transition:left .15s}
+.pinstudy.off .ps-sw i{background:#8a7440}.pinstudy.off .ps-sw i::after{left:3px;background:#e9dcb8}
+.pinstudy.off .ps-body{display:none}.pinstudy .ps-body>.post{margin-top:0;margin-bottom:0}
 .cmp .av{width:28px;height:28px;font-size:11px;flex:none}
 .cmp-b{flex:1;min-width:0;padding:6px 10px;border-radius:14px;background:#fffdf7;border:1px solid #e2d8c2;font:14.5px/1.35 Arial,sans-serif;word-wrap:break-word}
 .cmp-b b{display:block;font-size:13px;color:#1b1a17}
@@ -2453,7 +2459,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.91</span>
+  <span class="ver" id="ver">v4.92</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4279,6 +4285,13 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      The newest study post takes the small pin's place on Everyone, with every comment showing.
      PREVIEW ONLY until Mike says go: /feed/porch.html?pin=1 */
   var pinStudyId = null, pinBusy = false, PIN_ON = /[?&]pin=1/.test(location.search);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-pstog]"); if (!b) return;
+    var box = $("pinstudy"); if (!box) return;
+    var off = !box.classList.contains("off"); box.classList.toggle("off", off);
+    b.setAttribute("aria-checked", String(!off)); b.querySelector("em").textContent = off ? "OFF" : "ON";
+    try { if (off) localStorage.setItem("rm_pinstudy_off", "1"); else localStorage.removeItem("rm_pinstudy_off"); } catch (x) {}
+  });
   async function pinToday() {
     if (!PIN_ON || tab !== "all" || pinBusy || $("pinstudy")) return;
     var pin = document.querySelector("#feed > .studypin"); if (!pin) return;
@@ -4294,7 +4307,11 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       pinStudyId = p.id;
       var fmt = function (d) { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d); };
       var isToday = fmt(new Date(p.created_at)) === fmt(new Date());
-      pin.insertAdjacentHTML("afterend", '<section id="pinstudy" class="pinstudy"><div class="ps-h">\ud83d\udccc PINNED \u00b7 ' + (isToday ? "TODAY\u2019S " : "") + "BIG BOOK STUDY</div>" + postHTML(p) + "</section>");
+      /* v4.92 (Mike: "more in its own container ... give the user the option to turn it off and on in the top of the container"):
+         a gold box of its own with a switch in its top bar. Off folds it down to the bar; this phone remembers. */
+      var psOff = false; try { psOff = localStorage.getItem("rm_pinstudy_off") === "1"; } catch (e) {}
+      pin.insertAdjacentHTML("afterend", '<section id="pinstudy" class="pinstudy' + (psOff ? " off" : "") + '"><div class="ps-h"><span>\ud83d\udccc PINNED \u00b7 ' + (isToday ? "TODAY\u2019S " : "") + 'BIG BOOK STUDY</span>' +
+        '<button type="button" class="ps-sw" data-pstog role="switch" aria-checked="' + (!psOff) + '" aria-label="Show the pinned Big Book Study"><em>' + (psOff ? "OFF" : "ON") + '</em><i></i></button></div><div class="ps-body">' + postHTML(p) + "</div></section>");
       pin.style.display = "none";
     } catch (e) { try { console.error("pin study", e); } catch (x) {} }
     finally { pinBusy = false; }
