@@ -739,6 +739,13 @@ html.fullon #main{visibility:hidden}
 .pinstudy .ps-sw em{font-style:normal}.pinstudy .ps-sw i{position:relative;width:40px;height:22px;border-radius:999px;background:#17130b;transition:background .15s}
 .pinstudy .ps-sw i::after{content:"";position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:50%;background:#f0d27d;transition:left .15s}
 .pinstudy.off .ps-sw i{background:#8a7440}.pinstudy.off .ps-sw i::after{left:3px;background:#e9dcb8}
+.pinstudy .ps-h>span{flex:1;min-width:0}
+.pinstudy .ps-i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #17130b;background:none;color:#17130b;font:italic 900 14px/1 Georgia,serif;cursor:pointer;padding:0}
+.pswhy{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.pswhy .pw-card{position:relative;width:100%;max-width:420px;margin:auto;padding:22px 18px 18px;border-radius:20px;border:2px solid #e0bd6a;background:linear-gradient(170deg,#2a2112,#15120d 60%);color:#f1e7cf;font:16px/1.5 Arial,sans-serif;box-shadow:0 0 50px rgba(240,210,125,.3)}
+.pswhy h2{margin:0 40px 12px 0;font:900 20px/1.15 Arial,sans-serif;color:#f0d27d;letter-spacing:.03em}.pswhy p{margin:0 0 12px}.pswhy p b{color:#fff}
+.pswhy .pw-end{margin:14px 0 0;font:900 15px Arial,sans-serif;color:#f0d27d}
+.pswhy .pw-x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(240,210,125,.7);background:#11110f;color:#f0d27d;font:900 16px/1 Arial;cursor:pointer}
 .pinstudy.off .ps-body{display:none}.pinstudy .ps-body>.post{margin-top:0;margin-bottom:0}
 .cmp .av{width:28px;height:28px;font-size:11px;flex:none}
 .cmp-b{flex:1;min-width:0;padding:6px 10px;border-radius:14px;background:#fffdf7;border:1px solid #e2d8c2;font:14.5px/1.35 Arial,sans-serif;word-wrap:break-word}
@@ -2459,7 +2466,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v4.94</span>
+  <span class="ver" id="ver">v4.95</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4292,6 +4299,31 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     b.setAttribute("aria-checked", String(!off)); b.querySelector("em").textContent = off ? "OFF" : "ON";
     try { if (off) localStorage.setItem("rm_pinstudy_off", "1"); else localStorage.removeItem("rm_pinstudy_off"); } catch (x) {}
   });
+  /* v4.95 (Mike: "one of those i circle things and when you click it i want a light box to come up and say why are we
+     doing this"). His approved words. Closes with the X, a tap outside, Esc or the phone's back button. */
+  function psWhyClose(fromPop) {
+    var o = $("pswhy"); if (!o) return; o.remove();
+    if (!fromPop) { try { if (history.state && history.state.pswhy) history.back(); } catch (x) {} }
+  }
+  window.addEventListener("popstate", function () { psWhyClose(true); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") psWhyClose(false); });
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t.closest) return;
+    if (t.closest("[data-pswhy]")) {
+      if ($("pswhy")) return;
+      var o = document.createElement("div"); o.id = "pswhy"; o.className = "pswhy"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Why are we doing this?");
+      o.innerHTML = '<div class="pw-card"><button type="button" class="pw-x" data-pswhyx aria-label="Close">\u2715</button><h2>WHY ARE WE DOING THIS?</h2>' +
+        "<p>We saw a need for it. The world has changed, and so has everybody\u2019s attention span. <b>RECOVERY HAS NOT CHANGED.</b></p>" +
+        "<p>A lot of people use this app as they leave treatment, and we wanted the hand of AA to be there to greet them.</p>" +
+        "<p>Whether you spend 5 minutes on this Big Book study or an hour, the simple fact is you\u2019re better off than you were before. That\u2019s the point.</p>" +
+        "<p>And here\u2019s the part that matters most: when you drop a comment, you\u2019re helping the newcomer. That little bit of wisdom you leave behind gets passed on to somebody who needs it today.</p>" +
+        '<p class="pw-end">Keep coming back. Post often. Service work saves lives.</p></div>';
+      document.body.appendChild(o);
+      try { history.pushState({ pswhy: 1 }, ""); } catch (x) {}
+      return;
+    }
+    if (t.closest("[data-pswhyx]") || t.id === "pswhy") psWhyClose(false);
+  });
   async function pinToday() {
     if (!PIN_ON || tab !== "all" || pinBusy || $("pinstudy")) return;
     var pin = document.querySelector("#feed > .studypin"); if (!pin) return;
@@ -4311,6 +4343,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
          a gold box of its own with a switch in its top bar. Off folds it down to the bar; this phone remembers. */
       var psOff = false; try { psOff = localStorage.getItem("rm_pinstudy_off") === "1"; } catch (e) {}
       pin.insertAdjacentHTML("afterend", '<section id="pinstudy" class="pinstudy' + (psOff ? " off" : "") + '"><div class="ps-h"><span>\ud83d\udccc PINNED \u00b7 ' + (isToday ? "TODAY\u2019S " : "") + 'BIG BOOK STUDY</span>' +
+        '<button type="button" class="ps-i" data-pswhy aria-label="Why are we doing this?">i</button>' +
         '<button type="button" class="ps-sw" data-pstog role="switch" aria-checked="' + (!psOff) + '" aria-label="Show the pinned Big Book Study"><em>' + (psOff ? "OFF" : "ON") + '</em><i></i></button></div><div class="ps-body">' + postHTML(p) + "</div></section>");
       pin.style.display = "none";
     } catch (e) { try { console.error("pin study", e); } catch (x) {} }
