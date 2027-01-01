@@ -1279,8 +1279,7 @@ html.t-classic #dsread .fine{color:#bdb5a7}
 .atbar{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .atbar:empty{display:none}
 .tglow{position:absolute;z-index:0;pointer-events:none;overflow:hidden;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;box-sizing:border-box;margin:0}
-.tglow b{font-weight:inherit;color:#9c7428;text-shadow:.55px 0 0 currentColor,-.55px 0 0 currentColor;background:rgba(224,189,106,.3);border-radius:4px}   /* v5.00: heavy without getting wider, so the letters stay under the cursor */
-html.t-classic #comments .tglow b{color:#f0d27d}
+.tglow b{font-weight:inherit;color:#8a5a00;text-shadow:.6px 0 0 currentColor,-.6px 0 0 currentColor;background:rgba(224,189,106,.5);border-radius:4px;box-shadow:0 0 0 2px rgba(224,189,106,.5)}   /* v5.00: heavy without getting wider, so the letters stay under the cursor */
 /* HASHTAGS + TAG A GROUP (4 Oct 2026) */
 .hash{color:var(--gold);font-weight:700;cursor:pointer}
 .cm-paper .hash,#comments .hash{color:var(--pink)}
@@ -2469,7 +2468,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.00</span>
+  <span class="ver" id="ver">v5.01</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -6910,14 +6909,15 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         if (core.length < 3 || !tagKnown(core.toLowerCase())) return m;
         any = true; return pre + "<b>@" + core + "</b>" + tail;
       });
-      if (!any) { if (on) { on = false; back.hidden = true; box.style.color = keep.color; box.style.caretColor = keep.caret; box.style.background = keep.bg; box.style.position = keep.pos; box.style.zIndex = keep.z; } return; }
+      if (!any) { if (on) { on = false; back.hidden = true; ["color", "caret-color", "background"].forEach(function (k) { box.style.removeProperty(k); if (keep[k]) box.style.setProperty(k, keep[k]); }); box.style.position = keep.pos; box.style.zIndex = keep.z; } return; }
       if (!on) {
         var cs = getComputedStyle(box);
-        keep = { color: box.style.color, caret: box.style.caretColor, bg: box.style.background, pos: box.style.position, z: box.style.zIndex };
+        keep = { color: box.style.getPropertyValue("color"), "caret-color": box.style.getPropertyValue("caret-color"), background: box.style.getPropertyValue("background"), pos: box.style.position, z: box.style.zIndex };
         back.style.color = cs.color; back.style.background = cs.backgroundColor;
         ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "paddingTop", "paddingBottom", "paddingLeft", "borderRadius", "textIndent"].forEach(function (k) { back.style[k] = cs[k]; });
         back.style.border = cs.borderTopWidth + " solid transparent";
-        box.style.caretColor = cs.color; box.style.color = "transparent"; box.style.background = "transparent";
+        var ink = cs.color;   /* the box's own colors are set with !important in places, so these have to be too */
+        box.style.setProperty("caret-color", ink, "important"); box.style.setProperty("color", "transparent", "important"); box.style.setProperty("background", "transparent", "important");
         if (cs.position === "static") box.style.position = "relative"; box.style.zIndex = "1";
         on = true; back.hidden = false;
       }
