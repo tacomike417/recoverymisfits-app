@@ -2468,7 +2468,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.03</span>
+  <span class="ver" id="ver">v5.04</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4101,15 +4101,28 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       if (!rows.length) { plan = null; planOver = true; planWhy = "plan: empty"; return; }
       planOldest = rows[rows.length - 1].created_at;
       if (!newest || rows[0].created_at > newest) newest = rows[0].created_at;
+      try { await loadCrew(); } catch (ce) {}
       plan = planOrder(rows);
     } catch (e) { try { console.error("porch plan", e); } catch (x) {} plan = null; planOver = true; planWhy = "plan: " + String((e && e.message) || e); }
   }
+  /* TODAY'S STREAM (v5.04, 1 Jan 2027). Mike: "you see the big book post first, you can scroll past that and you start seeing
+     everybody's posts that are supposed to post, like Bill and Lois and all those guys on a schedule ... and in the
+     meantime, if like I post or Creeper post or Corinna post or a real person post, it kind of sneaks in between those."
+     Under the pinned study: the crew's posts and real members' posts from the last 3 days, newest first, mixed together
+     by time. The mix pattern (house accounts, memes, ads, older stuff) starts after that. New-member hello rows are unchanged. */
+  var CREW_HANDLES = ["wildbill", "doc", "lois", "iggy", "silky", "ebster", "aa3", "wwjcd", "godsquad", "jaywalker", "soberwithattitude", "frontrowdarlene"], crewIds = null;
+  async function loadCrew() {
+    if (crewIds) return;
+    var r = await rest("porch_members?handle=in.(" + CREW_HANDLES.join(",") + ")&select=user_id");
+    crewIds = {}; r.forEach(function (x) { crewIds[x.user_id] = 1; });
+  }
   function planOrder(rows) {
-    var now = Date.now(), DAY = 86400000, top = [], intros = [], hot = [];
+    var now = Date.now(), DAY = 86400000, top = [], intros = [], hot = [], stream = [];
     var pools = { people: [], cert: [], note: [], spin: [], meme: [], tape: [], ad: [] };
     rows.forEach(function (r) {
       if (muted[r.user_id]) return;
       var age = now - new Date(r.created_at).getTime(), realOne = r.cat === "real" || r.cat === "help" || r.cat === "intro";
+if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.cat === "help")) { stream.push(r); return; }   /* v5.04 */
       if (r.user_id === me.uid && age < 30 * 60000) { top.unshift(r); return; }
       if (r.cat === "help" && age < 3 * DAY) { top.push(r); return; }
       if (r.cat === "intro") { intros.push(r); return; }
@@ -4176,7 +4189,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
        row lands somewhere between post 6 and post 9. */
     if (out.length && out[0].book) out.shift();
     intros = intros.filter(function (r) { return now - new Date(r.created_at).getTime() < 7 * DAY; });
-    var all = top.concat(out);
+    stream.sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; });
+    var all = top.concat(stream, out);
     function afterPost(k, item) { var seen = 0, at = all.length; for (var q = 0; q < all.length; q++) { if (!all[q].book && !all[q].intros && ++seen === k) { at = q + 1; break; } } all.splice(at, 0, item); }
     if (intros.length > 1) afterPost(6 + Math.floor(Math.random() * 4), { intros: intros }); else if (intros.length) afterPost(6 + Math.floor(Math.random() * 4), intros[0]);
     afterPost(3, { book: 1 });
