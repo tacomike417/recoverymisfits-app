@@ -751,10 +751,12 @@ html.fullon #main{visibility:hidden}
 .cmp-c{flex:1;min-width:0}.cmp-c .cmp-b{display:block}   /* v5.07 preview: love + Reply under each comment in the feed */
 .cmact{display:flex;align-items:center;gap:16px;margin:3px 0 2px 12px;font:700 12.5px "RM Inter",Inter,Arial,sans-serif;color:#8a8272}
 .cmact button{all:unset;cursor:pointer;padding:6px 0;font-weight:800;color:#e6b13c}
-.cmact .ilove{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:5px 6px;color:#e0352b}
-.cmact .ilove svg{width:20px;height:20px;fill:none;stroke:#8a8272;stroke-width:1.9}
-.cmact .ilove.on svg{fill:#e0352b;stroke:#e0352b}.cmact .ilove.got svg{stroke:#e0352b}
-.cmact .ilove i{font-style:normal;font-weight:800;font-size:12.5px}
+.cmp-c .cmp-b{position:relative}
+.cmp-b .ilove{all:unset;position:absolute;right:10px;bottom:-13px;display:inline-flex;align-items:center;gap:3px;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;justify-content:center;border-radius:999px;background:#fff;border:1px solid #e2d8c2;box-shadow:0 1px 4px rgba(0,0,0,.28);cursor:pointer;color:#e0352b}
+.cmp-b .ilove svg{width:16px;height:16px;fill:none;stroke:#8a8272;stroke-width:2}
+.cmp-b .ilove.on svg{fill:#e0352b;stroke:#e0352b}.cmp-b .ilove.got svg{fill:#e0352b;stroke:#e0352b}
+.cmp-b .ilove i{font:800 12.5px "RM Inter",Inter,Arial,sans-serif;font-style:normal;color:#1b1a17}
+.cmp-c .cmact{padding-right:52px}
 .cmp-b{flex:1;min-width:0;padding:6px 10px;border-radius:14px;background:#fffdf7;border:1px solid #e2d8c2;font:14.5px/1.35 Arial,sans-serif;word-wrap:break-word}
 .cmp-b b{display:block;font-size:13px;color:#1b1a17}
 .cm .cmp-b b,.cm .cmp-b .un{color:#1b1a17}
@@ -2475,7 +2477,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.07</span>
+  <span class="ver" id="ver">v5.08</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3646,11 +3648,14 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   }
   function chN(c) { var h = cHearts[c.id]; return h ? Object.keys(h).length : 0; }
   function cmAct(c) {
+    return '<small class="cmact"><span>' + ago(c.created_at) + '</span><button type="button" data-ireply>Reply</button></small>';
+  }
+  /* v5.08: the love sits on the corner of the comment bubble (Mike: "put it on the corner of the comment ... instead of outside the comment box") */
+  function cmLove(c) {
     var own = c.user_id === me.uid, h = cHearts[c.id] || {}, n = Object.keys(h).length, loved = !!h[me.uid];
     var num = n >= 2 ? "<i>" + n + "</i>" : "";
-    return '<small class="cmact"><span>' + ago(c.created_at) + '</span><button type="button" data-ireply>Reply</button>' +
-      (own ? (n ? '<span class="ilove on">' + CHEART + num + "</span>" : "")
-           : '<button type="button" class="ilove' + (loved ? " on" : n ? " got" : "") + '" data-ilove aria-pressed="' + loved + '" aria-label="' + (loved ? "Take back your love" : "Love this comment") + '">' + CHEART + num + "</button>") + "</small>";
+    if (own) return n ? '<span class="ilove on">' + CHEART + num + "</span>" : "";
+    return '<button type="button" class="ilove' + (loved ? " on" : n ? " got" : "") + '" data-ilove aria-pressed="' + loved + '" aria-label="' + (loved ? "Take back your love" : "Love this comment") + '">' + CHEART + num + "</button>";
   }
   async function loveInline(pid, cid) {
     var c = (comments[pid] || []).find(function (x) { return x.id === cid; }); if (!c) return;
@@ -3680,7 +3685,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       var pids = {}; list.forEach(function (c) { pids[c.id] = 1; });
       var one = function (c, rp) {
         return '<div class="cmp' + (rp ? " cmrp" : "") + '" data-cmid="' + c.id + '"><button type="button" class="ubtn" data-u="' + c.user_id + '" style="all:unset;cursor:pointer">' + avatar(people[c.user_id]) +
-          '</button>' + (CM_OPEN ? '<div class="cmp-c">' : "") + '<div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span></div>" + (CM_OPEN ? cmAct(c) + "</div>" : "") + "</div>";
+          '</button>' + (CM_OPEN ? '<div class="cmp-c">' : "") + '<div class="cmp-b"><b><button type="button" class="un" data-u="' + c.user_id + '">' + esc(name(c.user_id)) + sealOf(name(c.user_id)) + "</button></b><span>" + cmBody(c.body) + "</span>" + (CM_OPEN ? cmLove(c) : "") + "</div>" + (CM_OPEN ? cmAct(c) + "</div>" : "") + "</div>";
       };
       return '<div class="cm-paper cm2 cmfull">' + (list.length >= 2 ? '<button type="button" class="all" data-comments>' + list.length + " comments</button>" : "") +
         list.filter(function (c) { return !c.parent_id || !pids[c.parent_id]; }).map(function (c) {
