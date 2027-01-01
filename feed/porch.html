@@ -2468,7 +2468,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.01</span>
+  <span class="ver" id="ver">v5.02</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -6861,7 +6861,9 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         Object.keys(people).forEach(function (k) { var h = people[k].handle || ""; if (h.toLowerCase().indexOf(q) === 0 && k !== me.uid) found[h] = people[k]; });
         try { (await rest("porch_members?handle=ilike." + encodeURIComponent(q) + "*&select=user_id,handle,avatar_path&limit=8"))
           .forEach(function (r) { people[r.user_id] = people[r.user_id] || r; if (r.user_id !== me.uid) found[r.handle] = r; }); } catch (e) {}
-        bar.innerHTML = Object.keys(found).slice(0, 8).map(function (h) { return '<button type="button" data-pick="' + esc(h) + '">' + avatar(found[h]) + "@" + esc(h) + "</button>"; }).join("");
+        /* v5.02 @everyone (Mike: "one of those @everyone tags ... people can use"): comments only, it alerts every member, once a day each */
+        var evy = box.id !== "cbody" && box.id !== "winbody" && "everyone".indexOf(q) === 0 ? '<button type="button" data-pick="everyone"><span class="av" style="display:grid;place-items:center;background:#e0bd6a;color:#17130b">\ud83d\udce3</span>@everyone</button>' : "";
+        bar.innerHTML = evy + Object.keys(found).slice(0, 8).map(function (h) { return '<button type="button" data-pick="' + esc(h) + '">' + avatar(found[h]) + "@" + esc(h) + "</button>"; }).join("");
       }, 150);
     });
     bar.addEventListener("click", function (e) {
@@ -6906,7 +6908,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       var v = box.value; if (!force && v === last) return; last = v;
       var any = false, html = esc(v).replace(TAG_RE, function (m, pre, h) {
         var tail = (h.match(/[._-]+$/) || [""])[0], core = tail ? h.slice(0, -tail.length) : h;
-        if (core.length < 3 || !tagKnown(core.toLowerCase())) return m;
+        var evOK = core.toLowerCase() === "everyone" && box.id !== "cbody" && box.id !== "winbody";
+        if (core.length < 3 || (!evOK && (core.toLowerCase() === "everyone" || !tagKnown(core.toLowerCase())))) return m;
         any = true; return pre + "<b>@" + core + "</b>" + tail;
       });
       if (!any) { if (on) { on = false; back.hidden = true; ["color", "caret-color", "background"].forEach(function (k) { box.style.removeProperty(k); if (keep[k]) box.style.setProperty(k, keep[k]); }); box.style.position = keep.pos; box.style.zIndex = keep.z; } return; }
@@ -8272,7 +8275,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     var u = t.closest("[data-u]"); if (u && !t.closest("#cprev")) { e.preventDefault(); return openProfile(u.dataset.u); }
     var hs = t.closest("[data-hash]"); if (hs && !t.closest("#cprev")) { e.preventDefault(); return openTag(hs.dataset.hash); }
     var gtb = t.closest("[data-gtag]"); if (gtb && !t.closest("#cprev")) { e.preventDefault(); return openGroup(gtb.dataset.gtag); }
-    var at = t.closest("[data-h]"); if (at && !t.closest("#cprev")) return openHandle(at.dataset.h);
+    var at = t.closest("[data-h]"); if (at && !t.closest("#cprev")) { if (String(at.dataset.h).toLowerCase() === "everyone") return toast("@everyone tags every member. Once a day each."); return openHandle(at.dataset.h); }
     var op = t.closest("[data-openpost]"); if (op) return openSingle(op.dataset.openpost);
     if (t.closest("[data-memenu]")) return openMeMenu();
     var fr = t.closest("[data-friend]"); if (fr) return gate(function () { friendTap(fr.dataset.friend); });
