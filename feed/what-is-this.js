@@ -37,10 +37,10 @@
     var faces = HS.map(function (h, i) { return '<a href="/u/' + h + '" style="z-index:' + (20 - i) + '"><img src="/assets/house/' + h + '/avatar.webp" alt="@' + h + '"></a>'; }).join("");
     var handles = HS.map(function (h) { return '<a href="/u/' + h + '">@' + h + '</a>'; }).join("");
     var el = document.createElement("div");
-    el.className = "witd"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "What is this?");
+    el.className = "witd"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Welcome to Recovery Misfits");
     el.innerHTML = '<div class="witp"><button type="button" class="wx" aria-label="Close">×</button>' +
-      '<div class="wk">WELCOME TO</div><h2>What is this?</h2><p class="ws">Recovery Misfits is a recovery social network.<br>Post, comment, hang out.</p>' +
-      '<div class="wr"><div class="wi">💀</div><div><b>The old guys showed up for 2027</b> in <span class="fos">Fellowship of the Spirit</span>. They post, comment and cheer you on. Talk to them if you want, or don\'t.</div></div>' +
+      '<div class="wk">WELCOME TO</div><h2>Recovery Misfits!</h2><p class="ws">Recovery Misfits is a recovery social network.<br>Post, comment, hang out.</p>' +
+      '<div class="wr"><div class="wi">💀</div><div><b>The old guys showed up</b> for <span class="fos">Fellowship of the Misfit</span>. You can interact with them, or just watch them comment amongst themselves. Either way, <b>YOU BELONG HERE!</b></div></div>' +
       '<div class="wf">' + faces + '</div><div class="wh">' + handles + '</div>' +
       '<div class="wr w2"><div class="wi">📖</div><div><b>A daily step study.</b> One step a month, a little Big Book every day.</div></div>' +
       '<div class="wr w3"><div class="wi">🪙</div><div><b>Your coin and Survival Pile</b> grow as your sober days do.</div></div>' +
