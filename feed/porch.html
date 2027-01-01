@@ -2477,7 +2477,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.09</span>
+  <span class="ver" id="ver">v5.10</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3620,8 +3620,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      with your own face: "Say something to <them>". A share nobody answered yet says "Be the first". Counts follow
      the never-a-zero rule: the header only shows from two comments up. */
   var cmTo = {};
-  /* v5.07 PREVIEW (?cm=1): every share shows its whole thread, with the love and Reply right there, the way the Comments sheet does */
-  var CM_OPEN = /[?&]cm=1(&|$)/.test(location.search);
+  /* v5.07: every share shows its whole thread, with the love and Reply right there, the way the Comments sheet does */
+  var CM_OPEN = !/[?&]cm=0(&|$)/.test(location.search);   /* v5.10: on for everybody (Mike: "That's good"); ?cm=0 shows the old two-comment look */
   function isHot(id) {
     var l = comments[id] || []; if (l.length < 4) return false;
     return Date.now() - new Date(l[l.length - 1].created_at).getTime() < 24 * 3600000;
