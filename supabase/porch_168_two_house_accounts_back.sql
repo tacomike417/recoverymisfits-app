@@ -1,0 +1,15 @@
+-- porch_168_two_house_accounts_back.sql  (1 Jan 2027, Mike)
+-- Mike: "bring out a few of the house accounts to play again ... to show people they can post on the porch."
+-- He picked @soberwithattitude and @frontrowdarlene, checked off the pictures that are not good
+-- (fellowship/preview/house-pics.html), and said "every other keep it moving".
+-- ALREADY RUN on the live database. Kept here as the record.
+--   @soberwithattitude: her 6 good unused picture posts (queue ids 1100-1105), every other day from Jan 1.
+--     Dated captions trimmed (Christmas, December 26, end of year).
+--   @frontrowdarlene: her held posts in their old order, every other day from Jan 2, first picture post first.
+--     The New Year's Eve one stays held.
+--   The hourly knock 'porch-house-queue' (:02) is back on. Every other house account's rows are still 'held'.
+-- NOT GOOD pictures, never to be used: frontrowdarlene xmas26; soberwithattitude post-0002, 0010, 0014, 0016,
+--   0020, 0024, 0026, 0027, 0030, 0032, 0033, 0036, 0037, 0038, 0045, xmas26. (13 of them are old posts; Mike: leave those up.)
+-- Turn it back off:  select cron.unschedule('porch-house-queue');
+--                    update porch_house_queue set status='held' where status='waiting';
+select 'record only' as note;
