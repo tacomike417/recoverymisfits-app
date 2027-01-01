@@ -102,7 +102,7 @@
     var card = window.RMStudyCard ? RMStudyCard.html(s) + RMStudyCard.buttons(s) : cardHTML(s);
     /* v4.61: the day's picture or video sits on top of the card (the approved media-day look) */
     var med = "";
-    if (s.media && /\.mp4$/.test(s.media)) med = '<div style="margin:8px 12px 0;border-radius:14px;overflow:hidden;background:#000"><video src="' + esc(s.media) + '" poster="' + esc(s.media.replace(".mp4", "-cover.jpg")) + '" controls playsinline preload="none" style="display:block;width:100%"></video></div>';
+    if (s.media && /\.mp4$/.test(s.media)) med = '<div class="rmvpw" style="margin:8px 12px 0;border-radius:14px;overflow:hidden;background:#000"><video src="' + esc(s.media) + '" poster="' + esc(s.media.replace(".mp4", "-cover.jpg")) + '" controls playsinline preload="none" style="display:block;width:100%"></video><button type="button" class="rmvp" data-rmvp aria-label="Play the video">\u25b6<small>TAP TO PLAY</small></button></div>';
     else if (s.media) med = '<div style="margin:8px 12px 0;border-radius:14px;overflow:hidden;background:#000"><img src="' + esc(s.media) + '" alt="" style="display:block;width:100%"></div>';
     w.innerHTML = med + card + (isToday ? streakHTML(s) + whoHTML(s) : "");
     var body = art.querySelector(".body"), ph = art.querySelector(".ph");
@@ -164,4 +164,21 @@
     _me: function (m) { if (m !== undefined) me = m; return me; },
     _counts: counts
   };
+})();
+
+/* v5.03 (Mike: "i want a playbutton on so its obvious you can play that spin"): a big gold play button on the study video.
+   One tap plays it; the button goes away while it plays and comes back when it ends. */
+(function () {
+  if (window.__rmvp) return; window.__rmvp = 1;
+  var c = document.createElement("style");
+  c.textContent = ".rmvpw{position:relative}.rmvp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;border:4px solid #17130b;background:#f0d27d;color:#17130b;font:900 34px/1 Arial,sans-serif;padding:0 0 0 7px;cursor:pointer;box-shadow:0 0 0 5px rgba(240,210,125,.35),0 8px 26px rgba(0,0,0,.6)}.rmvp small{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:12px;white-space:nowrap;padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.8);color:#fff;font:900 12px Arial,sans-serif;letter-spacing:.1em}.rmvpw.on .rmvp{display:none}";
+  document.head.appendChild(c);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rmvp]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var w = b.closest(".rmvpw"), v = w && w.querySelector("video"); if (!v) return;
+    w.classList.add("on"); try { var p = v.play(); if (p && p.catch) p.catch(function () { w.classList.remove("on"); }); } catch (x) { w.classList.remove("on"); }
+  }, true);
+  document.addEventListener("play", function (e) { var w = e.target.closest && e.target.closest(".rmvpw"); if (w) w.classList.add("on"); }, true);
+  document.addEventListener("ended", function (e) { var w = e.target.closest && e.target.closest(".rmvpw"); if (w) w.classList.remove("on"); }, true);
 })();
