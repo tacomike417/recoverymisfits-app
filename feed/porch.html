@@ -2482,7 +2482,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.24</span>
+  <span class="ver" id="ver">v5.25</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3297,8 +3297,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
   var SEAL = '<svg class="seal" viewBox="0 0 24 24" role="img" aria-label="Certified Misfit"><defs><radialGradient id="sealg" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#050505"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#sealg)" stroke="#6a6a6a" stroke-width="1"/><ellipse cx="9.5" cy="6.6" rx="5.6" ry="3" fill="#fff" opacity=".14"/><path d="M7 12.4l3.4 3.4L17.2 8.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   /* FELLOWSHIP OF THE SPIRIT (v4.27, 24 Dec 2026, Mike: Season 1 satire crew). A small FELLOWSHIP tag after the name
      on their shares, comments and profile, so nobody takes them for real members. */
-  var FELLOW = ["wildbill", "doc", "ebster", "silky", "iggy", "aa3", "wwjcd", "godsquad", "lois"];
-  var FELLOW_NAME = { wildbill: "Wild Bill", doc: "Doc", ebster: "Ebster", silky: "Silky", iggy: "Sister Iggy", aa3: "AA #3", wwjcd: "WWJ&CD", godsquad: "GodSquad", lois: "Lois" };
+  var FELLOW = ["wildbill", "doc", "ebster", "silky", "sisteriggy", "aa3", "wwjcd", "godsquad", "lois"];
+  var FELLOW_NAME = { wildbill: "Wild Bill", doc: "Doc", ebster: "Ebster", silky: "Silky", sisteriggy: "Sister Iggy", aa3: "AA #3", wwjcd: "WWJ&CD", godsquad: "GodSquad", lois: "Lois" };
   function sealOf(h) { h = String(h || "").toLowerCase(); return (CERT.indexOf(h) >= 0 ? SEAL : "") + (FELLOW.indexOf(h) >= 0 ? '<span class="fchip">FELLOWSHIP</span>' : ""); }
   /* the Season 1 banner at the top of the Porch; the X hides it for that person on that device */
   function paintSeason() {
@@ -3557,7 +3557,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
         (long ? '<button type="button" class="chair" data-read>' + ico("read") + "Pull up a chair · " + mins + " min read</button>" : "") : "") + media +
       (part > 1 ? '<button type="button" class="catchup un" data-u="' + p.user_id + '">Missed the start? Catch up on ' + esc(name(p.user_id)) + "'s page \u203a</button>" : "") +
       /* v4.81: "High five Sister Iggy" under her weekly posters (assets/crew-profiles.js; counts by the week, like Bob by the day) */
-      (photos.length && !p.reshare_of && !p.wall_of && window.RMCrew && name(p.user_id) === "iggy" ? RMCrew.iggyHF() : "") +
+      (photos.length && !p.reshare_of && !p.wall_of && window.RMCrew && name(p.user_id) === "sisteriggy" ? RMCrew.iggyHF() : "") +
       voteSlot(p.id) +
       gtagHTML(p.tag_group_id) +
       (p.reshare_of ? origHTML(p.reshare_of) : "") +
@@ -4157,7 +4157,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      meantime, if like I post or Creeper post or Corinna post or a real person post, it kind of sneaks in between those."
      Under the pinned study: the crew's posts and real members' posts from the last 3 days, newest first, mixed together
      by time. The mix pattern (house accounts, memes, ads, older stuff) starts after that. New-member hello rows are unchanged. */
-  var CREW_HANDLES = ["wildbill", "doc", "lois", "iggy", "silky", "ebster", "aa3", "wwjcd", "godsquad", "jaywalker", "soberwithattitude", "frontrowdarlene"], crewIds = null;
+  var CREW_HANDLES = ["wildbill", "doc", "lois", "sisteriggy", "silky", "ebster", "aa3", "wwjcd", "godsquad", "jaywalker", "soberwithattitude", "frontrowdarlene"], crewIds = null;
   async function loadCrew() {
     if (crewIds) return;
     var r = await rest("porch_members?handle=in.(" + CREW_HANDLES.join(",") + ")&select=user_id");
@@ -10407,9 +10407,9 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
 <script src="/assets/study-card.js?v=6"></script>
 <script src="/assets/jaywalker-profile.js?v=8"></script>
 <script src="/assets/jc-profile.js?v=3"></script>
-<script src="/assets/crew-profiles.js?v=1"></script>   <!-- v4.81: the eight crew profile pages + High five Sister Iggy -->
+<script src="/assets/crew-profiles.js?v=2"></script>   <!-- v4.81: the eight crew profile pages + High five Sister Iggy -->
 <script src="/feed/study.js?v=10" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
-<script src="/feed/what-is-this.js?v=6" defer></script>   <!-- v4.41: "What is this?" box, shows from 1 Jan 2027 until the X -->
+<script src="/feed/what-is-this.js?v=7" defer></script>   <!-- v4.41: "What is this?" box, shows from 1 Jan 2027 until the X -->
 <script src="/corner.js?v=429" defer></script>   <!-- v3.27: the milestone ladder for Your Corner on a computer (draws nothing here) -->
 </body>
 </html>

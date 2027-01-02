@@ -5,7 +5,7 @@
    Handles only, never real names. Preview any day: /feed/porch.html?wit=1 */
 (function () {
   var START = "2027-01-01", KEY = "rm-wit-closed";
-  var HS = ["wildbill", "doc", "lois", "iggy", "silky", "ebster", "aa3", "wwjcd", "godsquad"];
+  var HS = ["wildbill", "doc", "lois", "sisteriggy", "silky", "ebster", "aa3", "wwjcd", "godsquad"];
   var force = /[?&]wit=1/.test(location.search), shown = false;
   function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function closed() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }

@@ -6,7 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const REL = "https://raw.githubusercontent.com/tacomike417/recoverymisfits-app/main/fellowship/crew-jan/";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const J = (d: unknown) => new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json" } });
-const CREW = ["wildbill", "doc", "lois", "iggy", "silky", "ebster", "aa3", "godsquad", "jaywalker"];
+const CREW = ["wildbill", "doc", "lois", "sisteriggy", "silky", "ebster", "aa3", "godsquad", "jaywalker"];
 
 Deno.serve(async (req) => {
   let tag = "jan", chapter = "jan27";

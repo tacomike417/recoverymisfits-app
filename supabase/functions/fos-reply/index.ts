@@ -17,7 +17,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d, null, 2), { status, headers: { "Content-Type": "application/json" } });
 const MODEL = "claude-sonnet-5-5";
 const FROM = "Recovery Misfits <hello@recoverymisfits.org>";
-const CREW = ["wildbill", "doc", "ebster", "silky", "iggy", "aa3", "wwjcd", "godsquad", "lois"];
+const CREW = ["wildbill", "doc", "ebster", "silky", "sisteriggy", "aa3", "wwjcd", "godsquad", "lois"];
 const HARD = /\b(relaps\w*|slipp?ed|used again|drank again|picked up|funeral|passed away|died|suicid\w*|kill myself|end it all|self[- ]?harm|cutting|overdos\w*|od'?d|hospital|icu|hopeless|can'?t do this anymore|crisis|abuse\w*|assault\w*|want to (drink|use)|craving|detox|withdrawal|9-?8-?8|911)\b/i;
 /* each character's voice lives in house_accounts.persona.voice (from fellowship/season-1-personalities.txt), so it can change without a deploy */
 let VOICES: Record<string, any> = {};
@@ -74,7 +74,7 @@ First decide: does their post show crisis, relapse, wanting to drink or use, sel
 Otherwise answer {"flag": false, "reply": "<your comment>"}: warm, funny, in your voice, maybe a friendly razz, 1 or 2 short sentences, under 200 characters. Talk TO them about what they posted. The member is never the punchline. No advice like a sponsor, therapist or doctor. No made-up quotes from real people. No links. Don't guess what's in a picture. Answer with the JSON only.`;
 }
 const hashN = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
-const POSTERS = ["wildbill", "doc", "ebster", "silky", "iggy", "aa3", "godsquad", "lois"];
+const POSTERS = ["wildbill", "doc", "ebster", "silky", "sisteriggy", "aa3", "godsquad", "lois"];
 
 async function answer(who: string, ctx: string, isComment: boolean, memberName: string, body: string) {
   return await claude(prompt(who, ctx, isComment, memberName, body));

@@ -8,7 +8,7 @@
      @lois      purple influencer page: ring picture, highlight bubbles, her posts
      @silky     hospital ID badge + chart, prescription-pad notes
      @ebster    The Messenger: counters, "Got a God shot?", the polaroid wall
-     @iggy      Sister Iggy's Recruiting Office (sepia): the nun box, this week's poster, High five, coming orders
+     @sisteriggy Sister Iggy's Recruiting Office (sepia): the nun box, this week's poster, High five, coming orders
      @aa3       The Man on the Bed: the service sheet, counters, From the Porch, slogan cards
      @godsquad  glowing gold: he never posts, so the page is his latest comments and where he left them
 
@@ -34,7 +34,7 @@
   var MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var SPIN_COLS = "id,user_id,post_id,video_guid,caption,muted,status,pinned,length_s,width,height,resolutions,music,created_at,expires_at,tag_group_id,views,fb_id,thumb_url,passable";
-  var CREW = ["wildbill", "doc", "lois", "silky", "ebster", "iggy", "aa3", "godsquad"];
+  var CREW = ["wildbill", "doc", "lois", "silky", "ebster", "sisteriggy", "aa3", "godsquad"];   /* v5.25: Sister Iggy's handle is @sisteriggy (her pictures and page look keep the short name) */
   /* Sister Iggy's weekly orders, in order, recycled (fellowship/sister-iggy-orders.txt) */
   var ORDERS = ["go to a meeting","get a sponsor","call your sponsor","get a home group","make the coffee","read the Big Book","raise your hand","pick up a chip","get phone numbers","set up chairs","share in a meeting","stay for the meeting after the meeting","work the steps","welcome the new guy","make the coffee","greet at the door","pray in the morning","say thanks at night","go to 90 meetings in 90 days","chair a meeting","take a commitment","clean up after","call a newcomer","go to a business meeting","do service","keep coming back"];
 
@@ -623,7 +623,7 @@
   function has(h) { return CREW.indexOf(String(h || "").toLowerCase()) >= 0; }
 
   function render(pg, ctx) {
-    var h = String(ctx.m.handle || "").toLowerCase(), fn = PAGES[h], slot = pg.querySelector("#crewpg");
+    var h = String(ctx.m.handle || "").toLowerCase(); if (h === "sisteriggy") h = "iggy"; var fn = PAGES[h], slot = pg.querySelector("#crewpg");
     if (!fn || !slot) return;
     ctx.page = pg;
     clear(pg); pg.classList.add("crew", "crew-" + h);
