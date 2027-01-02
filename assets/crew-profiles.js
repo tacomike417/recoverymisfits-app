@@ -536,7 +536,7 @@
   function iggy(ctx, slot) {
     var mineL = own(ctx), posters = mineL.filter(hasPic), cur = posters[0], n = Math.max(1, posters.length), coming = "";
     for (var i = 0; i < 4; i++) coming += '<div class="ig-mini"><div class="a">I WANT YOU</div><div class="b">...to ' + esc(ORDERS[(n + i) % ORDERS.length]) + '</div><div class="c">WEEK ' + (n + i + 1) + "</div></div>";
-    slot.innerHTML = '<div class="ig-who"><h1>SISTER IGGY</h1><div class="h">@IGGY \u00b7 FELLOWSHIP OF THE MISFIT</div></div>' + BTNS +
+    slot.innerHTML = '<div class="ig-who"><h1>SISTER IGGY</h1><div class="h">@SISTERIGGY \u00b7 FELLOWSHIP OF THE MISFIT</div></div>' + BTNS +
       '<div class="ig-why">Already did whatever you\u2019re planning. Now I want <b>you</b> to show up.</div>' +
       '<div class="ig-nun"><div class="q">WHY IS A NUN TELLING ME TO GO TO A MEETING?</div>' +
         "<p>Because the real one helped start this thing. <b>Sister Ignatia</b> ran admissions at St. Thomas Hospital in Akron, Ohio. Starting in 1939 she worked side by side with Dr. Bob, AA\u2019s co-founder, getting drunks into the hospital when nobody else would. With her help, Dr. Bob guided some 5,000 alcoholics to recovery. People called her the <b>\u201cAngel of Alcoholics Anonymous.\u201d</b></p>" +
