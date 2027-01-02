@@ -2478,7 +2478,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.16</span>
+  <span class="ver" id="ver">v5.17</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -7305,6 +7305,7 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
       var wasN = unread;
       unread = parseInt((r.headers.get("content-range") || "*/0").split("/")[1], 10) || 0;
       if (notesChecked && unread > wasN && window.RMSound) window.RMSound.ding();
+      if (unread > wasN || !notesGot) { if (unread > wasN) notesGot = notesGot && Object.assign(notesGot, { at: 0 }); setTimeout(notesWarm, 50); }   /* v5.17: have the list ready before the bell is tapped */
       notesChecked = true;
     } catch (e) {}
     var n = $("belln"); n.hidden = !unread; n.textContent = unread > 99 ? "99+" : unread;
@@ -7343,32 +7344,48 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
     if (p.card_style != null && fitsCard(p.body || "")) { var c = CARDS[p.card_style % CARDS.length]; return '<span class="nd-th" style="background:' + c.bg + ";color:" + c.ink + '">' + esc((p.body || "").slice(0, 40)) + "</span>"; }
     return '<span class="nd-th txt">' + esc((p.body || "").slice(0, 60)) + "</span>";
   }
-  async function openNotes() {
-    if (!signedIn()) return open("join");
-    var bar = $("chrome").getBoundingClientRect();
-    document.documentElement.style.setProperty("--ndtop", Math.max(8, bar.bottom + 6) + "px");
-    $("nlist").innerHTML = '<div class="skel" style="height:180px;margin:10px"></div>';
-    paintSwitch(); paintSnd();
-    open("notes");
-    var list = [];
-    try { list = await rest("porch_notes?user_id=eq." + me.uid + "&select=*&order=created_at.desc&limit=50"); } catch (e) {}
-    await loadPeople(list.map(function (n) { return n.actor_id; }));
-    var gids = list.filter(function (n) { return n.group_id && !groups[n.group_id]; }).map(function (n) { return n.group_id; });
-    try { if (gids.length) (await rest("porch_groups?id=in.(" + gids.filter(function (x, i) { return gids.indexOf(x) === i; }).join(",") + ")&select=*")).forEach(function (g) { groups[g.id] = g; }); } catch (e) {}
-    var cids = list.filter(function (n) { return n.comment_id; }).map(function (n) { return n.comment_id; }), words = {};
-    var pids = list.filter(function (n) { return n.post_id && !noteThumbs[n.post_id]; }).map(function (n) { return n.post_id; });
-    try {
-      if (cids.length) (await rest("porch_comments?id=in.(" + cids.join(",") + ")&select=id,body")).forEach(function (c) { words[c.id] = c.body; });
-      if (pids.length) (await rest("porch_posts?id=in.(" + pids.filter(function (x, i) { return pids.indexOf(x) === i; }).join(",") + ")&select=id,need,body,photo_paths,card_style")).forEach(function (p) { noteThumbs[p.id] = p; });
-    } catch (e) {}
-    /* MESSAGES belong here too (1 Oct 2026, Mike): "___ messaged you", tap = that chat */
-    var dms = [];
-    try {
-      dms = (await rest("porch_threads?or=(a.eq." + me.uid + ",b.eq." + me.uid + ")&select=*&order=last_at.desc&limit=15"))
-        .filter(function (t) { return t.last_from && t.last_from !== me.uid; });
-      await loadPeople(dms.map(otherOf));
-    } catch (e) {}
-    var gdms = []; try { gdms = (await loadGChats()).filter(function (c) { return c.last_from && c.last_from !== me.uid; }).slice(0, 10); } catch (e) {}
+  /* v5.17 (Mike, 2 Jan 2027: "there's a big lag ... click the little bell, and then it lags until the notifications come up"):
+     1) everything the list needs is fetched side by side instead of one after another;
+     2) the last list is kept, so the bell opens with it instantly and freshens it a beat later;
+     3) it is fetched ahead of time: a few seconds after the Porch loads, whenever the number on the bell goes up,
+        and the moment a finger touches the bell. */
+  var notesP = null, notesGot = null;
+  function notesFetch() {
+    if (notesP) return notesP;
+    if (!me.uid) return Promise.resolve({ list: [], words: {}, dms: [], gdms: [], at: 0 });
+    notesP = (async function () {
+      var list = [], words = {}, dms = [], gdms = [];
+      await Promise.all([
+        (async function () {
+          try { list = await rest("porch_notes?user_id=eq." + me.uid + "&select=*&order=created_at.desc&limit=50"); } catch (e) {}
+          var gids = list.filter(function (n) { return n.group_id && !groups[n.group_id]; }).map(function (n) { return n.group_id; });
+          var cids = list.filter(function (n) { return n.comment_id; }).map(function (n) { return n.comment_id; });
+          var pids = list.filter(function (n) { return n.post_id && !noteThumbs[n.post_id]; }).map(function (n) { return n.post_id; });
+          await Promise.all([
+            loadPeople(list.map(function (n) { return n.actor_id; })).catch(function () {}),
+            gids.length ? rest("porch_groups?id=in.(" + gids.filter(function (x, i) { return gids.indexOf(x) === i; }).join(",") + ")&select=*").then(function (r) { r.forEach(function (g) { groups[g.id] = g; }); }).catch(function () {}) : null,
+            cids.length ? rest("porch_comments?id=in.(" + cids.join(",") + ")&select=id,body").then(function (r) { r.forEach(function (c) { words[c.id] = c.body; }); }).catch(function () {}) : null,
+            pids.length ? rest("porch_posts?id=in.(" + pids.filter(function (x, i) { return pids.indexOf(x) === i; }).join(",") + ")&select=id,need,body,photo_paths,card_style").then(function (r) { r.forEach(function (p) { noteThumbs[p.id] = p; }); }).catch(function () {}) : null
+          ]);
+        })(),
+        /* MESSAGES belong here too (1 Oct 2026, Mike): "___ messaged you", tap = that chat */
+        (async function () {
+          try {
+            dms = (await rest("porch_threads?or=(a.eq." + me.uid + ",b.eq." + me.uid + ")&select=*&order=last_at.desc&limit=15"))
+              .filter(function (t) { return t.last_from && t.last_from !== me.uid; });
+            await loadPeople(dms.map(otherOf));
+          } catch (e) {}
+        })(),
+        (async function () { try { gdms = (await loadGChats()).filter(function (c) { return c.last_from && c.last_from !== me.uid; }).slice(0, 10); } catch (e) {} })()
+      ]);
+      return { list: list, words: words, dms: dms, gdms: gdms, at: Date.now() };
+    })().then(function (d) { notesGot = d; notesP = null; return d; }, function (e) { notesP = null; throw e; });
+    return notesP;
+  }
+  function notesWarm() { try { if (me.uid && me.member && !(notesGot && Date.now() - notesGot.at < 8000)) notesFetch().catch(function () {}); } catch (e) {} }
+  function notesKey(d) { return d.list.map(function (n) { return n.id + (n.read_at ? "r" : "n"); }).join(",") + "|" + d.dms.map(function (t) { return t.id + t.last_at; }).join(",") + "|" + d.gdms.map(function (c) { return c.id + c.last_at + (c.unread ? "u" : ""); }).join(","); }
+  function notesPaint(d) {
+    var list = d.list, words = d.words, dms = d.dms, gdms = d.gdms;
     function dmRow(t) {
       var o = otherOf(t), isNew = !myReadOf(t) || t.last_at > myReadOf(t), pv = previewWords(t.last_preview);
       return '<div role="button" tabindex="0" class="nd-row' + (isNew ? " is-new" : "") + '" data-ndm="' + o + '">' +
@@ -7426,12 +7443,31 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
     $("nlist").innerHTML = all.length
       ? (freshAll.length ? '<p class="nd-sec">NEW</p>' + freshAll.map(html1).join("") : "") + (oldAll.length ? '<p class="nd-sec">EARLIER</p>' + oldAll.map(html1).join("") : "")
       : '<p class="nd-empty">Nothing yet. When somebody comments, cheers you on, tags you or sends you a friend request, it shows up here.</p>';
+    return fresh;
+  }
+  async function openNotes() {
+    if (!signedIn()) return open("join");
+    var bar = $("chrome").getBoundingClientRect();
+    document.documentElement.style.setProperty("--ndtop", Math.max(8, bar.bottom + 6) + "px");
+    var shown = null, fresh = [];
+    if (notesGot) { fresh = notesPaint(notesGot); shown = notesKey(notesGot); }
+    else $("nlist").innerHTML = '<div class="skel" style="height:180px;margin:10px"></div>';
+    paintSwitch(); paintSnd();
+    open("notes");
+    var stale = !notesGot || Date.now() - notesGot.at > 4000 || unread > fresh.length;
+    if (stale || notesP) {
+      var d = null; try { d = await notesFetch(); } catch (e) { d = notesGot; }
+      if (d && stack.indexOf($("notes")) >= 0 && notesKey(d) !== shown) fresh = notesPaint(d);
+      else if (!d && shown === null) $("nlist").innerHTML = '<p class="nd-empty">That didn\'t load. Close this and tap the bell again.</p>';
+    }
     /* marked read the moment it opens (rows keep their NEW look until next time) */
     if (fresh.length || unread) {
       try { await rest("porch_notes?user_id=eq." + me.uid + "&read_at=is.null", { method: "PATCH", body: { read_at: new Date().toISOString() } }); } catch (e) {}
       unread = 0; checkNotes();
+      if (notesGot) { var nowISO = new Date().toISOString(); notesGot.list.forEach(function (n) { if (!n.read_at) n.read_at = nowISO; }); }
     }
   }
+  try { ["pointerdown", "touchstart", "mouseenter"].forEach(function (ev) { $("bell").addEventListener(ev, notesWarm, { passive: true }); }); } catch (be) {}
   /* where a notification takes you */
   async function openNoteTarget(postId, actor, commentId, kind) {
     if (!postId) return openProfile(actor);
