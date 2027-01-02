@@ -2478,7 +2478,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.15</span>
+  <span class="ver" id="ver">v5.16</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4396,7 +4396,11 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
       var p = r[0]; if (!p) return null;
       var got = await Promise.all([
         rest("porch_comments?post_id=eq." + p.id + "&select=id,post_id,user_id,body,created_at,parent_id,edited_at&order=created_at.asc"),
-        me.uid ? rest("porch_reactions?user_id=eq." + me.uid + "&post_id=eq." + p.id + "&select=kind").catch(function () { return []; }) : Promise.resolve([])
+        me.uid ? rest("porch_reactions?user_id=eq." + me.uid + "&post_id=eq." + p.id + "&select=kind").catch(function () { return []; }) : Promise.resolve([]),
+        (async function () {      /* the study card's own data, so the card draws with the post (feed/study.js loads a beat after this script) */
+          for (var i = 0; i < 40 && !(window.RMStudy && window.RMStudy.prime); i++) await new Promise(function (r) { setTimeout(r, 50); });
+          if (window.RMStudy && window.RMStudy.prime) await window.RMStudy.prime([p.id]);
+        })().catch(function () {})
       ]);
       var cs = got[0];
       await loadPeople([p.user_id].concat(cs.map(function (c) { return c.user_id; })));
@@ -4423,6 +4427,8 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
         '<button type="button" class="ps-i" data-pswhy aria-label="Why are we doing this?">i</button>' +
         '<button type="button" class="ps-sw" data-pstog role="switch" aria-checked="' + (!psOff) + '" aria-label="Show the pinned Big Book Study"><em>' + (psOff ? "OFF" : "ON") + '</em><i></i></button></div><div class="ps-body">' + postHTML(p) + "</div></section>");
       pin.style.display = "none";
+      try { if (window.RMStudy && window.RMStudy.scan) window.RMStudy.scan(); } catch (se) {}   /* v5.15: the card goes in right now */
+      try { rightNow(); } catch (rne) {}                                                       /* and so does the Right now line */
     } catch (e) { try { console.error("pin study", e); } catch (x) {} }
     finally { pinBusy = false; }
   }
@@ -10362,7 +10368,7 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
 <script src="/assets/jaywalker-profile.js?v=8"></script>
 <script src="/assets/jc-profile.js?v=1"></script>
 <script src="/assets/crew-profiles.js?v=1"></script>   <!-- v4.81: the eight crew profile pages + High five Sister Iggy -->
-<script src="/feed/study.js?v=8" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
+<script src="/feed/study.js?v=9" defer></script>   <!-- v4.31: Jaywalker study card + your streak -->
 <script src="/feed/what-is-this.js?v=6" defer></script>   <!-- v4.41: "What is this?" box, shows from 1 Jan 2027 until the X -->
 <script src="/corner.js?v=429" defer></script>   <!-- v3.27: the milestone ladder for Your Corner on a computer (draws nothing here) -->
 </body>

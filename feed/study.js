@@ -134,16 +134,26 @@
     });
     if (queue.length && !timer) timer = setTimeout(flush, 250);
   }
-  async function flush() {
-    timer = null; var ids = queue.splice(0, 80); if (!ids.length) return;
+  async function take(ids) {
     var got = await getRows(ids).catch(function () { return []; });
-    if (!got || !got.length) return;
+    if (!got || !got.length) return false;
     if (me === null && await tok()) me = await rpc("porch_study_me", {});
     for (var i = 0; i < got.length; i++) {
       var s = got[i]; rows[s.post_id] = s;
       if (!counts[s.day]) counts[s.day] = await rpc("porch_study_count", { p_day: s.day }) || { read: 0, streak30: 0 };
     }
-    redraw();
+    return true;
+  }
+  async function flush() {
+    timer = null; var ids = queue.splice(0, 80); if (!ids.length) return;
+    if (await take(ids)) redraw();
+  }
+  /* v5.15: the Porch asks for a study post's card BEFORE it draws the post, so the card is there in the same beat
+     and the comments under it don't jump down a second later. */
+  async function prime(ids) {
+    ids = (ids || []).filter(function (id) { return !rows[id] && /^[0-9a-f-]{36}$/.test(id); });
+    ids.forEach(function (id) { seen[id] = 1; });
+    if (ids.length) await take(ids);
   }
 
   document.addEventListener("click", async function (e) {
@@ -159,6 +169,8 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
   window.RMStudy = {
+    prime: prime,
+    scan: scan,
     decorate: decorate,
     streakBox: streakBox,
     _me: function (m) { if (m !== undefined) me = m; return me; },
