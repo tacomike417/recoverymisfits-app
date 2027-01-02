@@ -82,7 +82,7 @@
     var p = P(), l = list();
     if (!l.length || !window.PorchSpins || !window.PorchSpins.openSeries) return;
     var nx = state.next;
-    window.PorchSpins.openSeries(l, Math.max(0, Math.min(i, l.length - 1)), {
+    return window.PorchSpins.openSeries(l, Math.max(0, Math.min(i, l.length - 1)), {
       startAt: at || 0,
       endText: nx ? "Part " + nx.part_no + " drops " + when(nx) : "",
       endSub: nx ? "Joe & Charlie \u00b7 Jaywalker\u2019s Big Book Study" : "",
@@ -90,7 +90,7 @@
         state.me = { part_no: item.part_no, pos_s: t };
         if (p.me && p.me.uid) p.rpc("porch_jc_save", { p_part: item.part_no, p_pos: Math.round(t * 10) / 10 }).then(function () {}, function () {});
       },
-      onClose: function () { if (el.isConnected) paint(el); }
+      onClose: function () { if (el && el.isConnected) paint(el); }
     });
   }
 
@@ -141,5 +141,27 @@
     });
   }
 
-  window.RMJoeCharlie = { render: render };
+  /* v5.19 (Mike, 2 Jan 2027: "keep the whole Joe and Charlie Big Book study in order ... whenever I swipe up, it goes to
+     the next one"): a Joe & Charlie Spin opened from ANYWHERE (the Porch, the Spins strip, a link, an alert) plays as the
+     study, in part order, starting at the part that was tapped. Answers false for any other Spin, and the regular
+     player takes it. spin = the Spin's row (id, user_id). */
+  var jcUid = null, jcAt = 0;
+  async function openFromSpin(spin, then) {
+    try {
+      if (!spin || !spin.id || !window.PorchSpins || !window.PorchSpins.openSeries) return false;
+      if (jcUid && spin.user_id !== jcUid) return false;                       /* somebody else's Spin */
+      if (!state.spins[spin.id] && Date.now() - jcAt > 30000) {
+        await load(); jcAt = Date.now();
+        for (var k in state.spins) { jcUid = state.spins[k].user_id; break; }
+      }
+      var l = list(), i = -1;
+      for (var n = 0; n < l.length; n++) if (l[n].id === spin.id) i = n;
+      if (i < 0) return false;
+      await play(null, i, 0);
+      if (then) { try { then(); } catch (e) {} }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  window.RMJoeCharlie = { render: render, openFromSpin: openFromSpin };
 })();

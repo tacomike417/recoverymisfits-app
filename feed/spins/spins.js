@@ -1365,7 +1365,7 @@
       return;
     }
     const ready = list.filter((x) => x.status === 'ready');
-    openPlayer(ready, ready.indexOf(l));
+    jcOpen(l).then((ok) => { if (!ok) openPlayer(ready, ready.indexOf(l)); });
   }, true);
 
   /* ---- the SPINS button on the rail: newest Spins, or the maker if there are none ---- */
@@ -1379,6 +1379,10 @@
   /* KEEP SWIPING (3 Oct 2026, Mike: "when you click a spin in the normal feed I think it should
      let you keep swiping spins"). The one they tapped plays first; the latest Spins line up
      behind it. Same for a Spin opened from a link or a message. */
+  /* v5.19: a Joe & Charlie Spin plays as their Big Book study, in part order (assets/jc-profile.js) */
+  async function jcOpen(l, then) {
+    try { return !!(window.RMJoeCharlie && window.RMJoeCharlie.openFromSpin && await window.RMJoeCharlie.openFromSpin(l, then)); } catch (_) { return false; }
+  }
   async function andMore(first) {
     let rest = [];
     try { rest = await latest(0); } catch (_) {}
@@ -1388,6 +1392,7 @@
     try {
       const d = await P().rest('porch_spins?id=eq.' + id + '&select=' + COLS);
       if (!d[0]) return say('That Spin is gone.');
+      if (await jcOpen(d[0], commentId ? () => P().openCommentsFor(d[0].post_id, null, commentId) : null)) return;
       openPlayer(await andMore(d[0]), 0, commentId ? () => P().openCommentsFor(d[0].post_id, null, commentId) : null);
     } catch (_) { say("That Spin didn't load."); }
   }
@@ -1395,6 +1400,7 @@
     try {
       const d = await P().rest('porch_spins?post_id=eq.' + postId + '&select=' + COLS);
       if (!d[0]) return say('That Spin is gone.');
+      if (await jcOpen(d[0], commentId ? () => P().openCommentsFor(postId, null, commentId) : null)) return;
       openPlayer(await andMore(d[0]), 0, commentId ? () => P().openCommentsFor(postId, null, commentId) : null);
     } catch (_) { say("That Spin didn't load."); }
   }
