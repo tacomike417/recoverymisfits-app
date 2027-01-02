@@ -2478,7 +2478,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.14</span>
+  <span class="ver" id="ver">v5.15</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -4047,6 +4047,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (tab === "groups") return;
     if (loading || done) return;
     loading = true;
+    if (tab === "all" && !$("pinstudy")) { try { pinLoad(); } catch (ple0) {} }   /* v5.15: fetch the pinned study alongside the feed */
     try {
       var q = "porch_posts?select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of&group_id=is.null&order=created_at.desc&limit=" + PAGE +
         (oldest ? "&created_at=lt." + encodeURIComponent(oldest) : "");
@@ -4103,6 +4104,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
       feed.querySelectorAll(".skel,.err").forEach(function (x) { x.remove(); });
       if (tab === "following" && list.length && !feed.querySelector(".fstrip")) { var fi = realFriends(); if (fi.length) { await loadPeople(fi); fi = realFriends(); feed.insertAdjacentHTML("beforeend", friendsTopHTML(fi)); } }
       var fhtml; try { fhtml = chunk ? planHTML(chunk, list) : null; } catch (pe2) { fhtml = null; plan = null; planOver = true; planWhy = "draw: " + String((pe2 && pe2.message) || pe2); }
+      if (PIN_ON && tab === "all" && !$("pinstudy")) { try { await Promise.race([pinLoad(), new Promise(function (r) { setTimeout(r, 2500); })]); } catch (ple) {} }   /* v5.15 */
       feed.insertAdjacentHTML("beforeend", fhtml === null ? feedWithBook(list) : fhtml);
       try { phonePlace(false); } catch (ppe) {}
       try { pinFill(); } catch (pfe) {}
@@ -4381,17 +4383,35 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
     }
     if (t.closest("[data-pswhyx]") || t.id === "pswhy") psWhyClose(false);
   });
+  /* v5.15 (Mike, 2 Jan 2027: "it'll show like the container and then jump to the post"): the pinned study is fetched
+     while the feed is loading and drawn in the same beat as the first shares, so the little trailer card never shows first
+     and nothing jumps. A redraw inside a minute reuses what was fetched. */
+  var pinP = null, pinAt = 0;
+  function pinLoad() {
+    if (!PIN_ON) return Promise.resolve(null);
+    if (pinP && Date.now() - pinAt < 60000) return pinP;
+    pinAt = Date.now();
+    pinP = (async function () {
+      var r = await rest("porch_posts?need=eq.study&order=created_at.desc&limit=1&select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of");
+      var p = r[0]; if (!p) return null;
+      var got = await Promise.all([
+        rest("porch_comments?post_id=eq." + p.id + "&select=id,post_id,user_id,body,created_at,parent_id,edited_at&order=created_at.asc"),
+        me.uid ? rest("porch_reactions?user_id=eq." + me.uid + "&post_id=eq." + p.id + "&select=kind").catch(function () { return []; }) : Promise.resolve([])
+      ]);
+      var cs = got[0];
+      await loadPeople([p.user_id].concat(cs.map(function (c) { return c.user_id; })));
+      posts[p.id] = p; comments[p.id] = cs; mine[p.id] = {};
+      got[1].forEach(function (x) { mine[p.id][x.kind] = true; });
+      return p;
+    })().catch(function (e) { try { console.error("pin study", e); } catch (x) {} pinAt = 0; return null; });
+    return pinP;
+  }
   async function pinToday() {
     if (!PIN_ON || tab !== "all" || pinBusy || $("pinstudy")) return;
     var pin = document.querySelector("#feed > .studypin"); if (!pin) return;
     pinBusy = true;
     try {
-      var r = await rest("porch_posts?need=eq.study&order=created_at.desc&limit=1&select=id,user_id,need,body,photo_paths,card_style,created_at,edited_at,link_preview,reshare_of,tag_group_id,wall_of");
-      var p = r[0]; if (!p) return;
-      var cs = await rest("porch_comments?post_id=eq." + p.id + "&select=id,post_id,user_id,body,created_at,parent_id,edited_at&order=created_at.asc");
-      await loadPeople([p.user_id].concat(cs.map(function (c) { return c.user_id; })));
-      posts[p.id] = p; comments[p.id] = cs; mine[p.id] = mine[p.id] || {};
-      if (me.uid) { try { (await rest("porch_reactions?user_id=eq." + me.uid + "&post_id=eq." + p.id + "&select=kind")).forEach(function (x) { mine[p.id][x.kind] = true; }); } catch (e) {} }
+      var p = await pinLoad(); if (!p) return;
       if (tab !== "all" || $("pinstudy") || !pin.isConnected) return;
       pinStudyId = p.id;
       var fmt = function (d) { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d); };
@@ -4444,6 +4464,7 @@ if (age < 3 * DAY && ((crewIds && crewIds[r.user_id]) || r.cat === "real" || r.c
     return out;
   }
   async function reloadFeed() {
+    pinP = null;   /* v5.15: a fresh feed fetches the pinned study fresh too */
     posts = {}; comments = {}; mine = {}; oldest = null; done = false; newest = null; bookSeen = 0; plan = null; planOver = false; planOldest = null; planBook = 0; planWhy = ""; $("newpill").hidden = true;
     phonePlace(true);
     $("feed").innerHTML = '<div class="skel"></div>';
