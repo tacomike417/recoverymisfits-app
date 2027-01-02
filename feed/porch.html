@@ -2478,7 +2478,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.13</span>
+  <span class="ver" id="ver">v5.14</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3792,7 +3792,8 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     if (!best) { el.hidden = true; return; }
     var seen2 = {}, who = 0; (comments[best] || []).forEach(function (c) { if (!seen2[c.user_id]) { seen2[c.user_id] = 1; who++; } });
     var p = posts[best], owner = p ? (name(p.user_id) === "confessionbox" ? "a confession" : name(p.user_id) + "'s share") : "a share";
-    el.textContent = "\ud83d\udd25 Right now: " + who + " people are going at it on " + owner;
+    /* v5.14 (Mike, 2 Jan 2027): "I like it, I just don't want it to be dramatic" - people are checking it out, not going at it */
+    el.textContent = "\ud83d\udc40 Right now: " + who + " people are checking out " + (p && p.need === "study" ? "the Big Book study" : owner);
     el.hidden = false;
   }
   $("rightnow").addEventListener("click", function () { if (rnId) openComments(rnId); });
