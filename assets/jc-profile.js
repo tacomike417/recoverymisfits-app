@@ -57,7 +57,7 @@
     return next.day === t ? "today at 8 AM" : next.day === addDay(t, 1) ? "tomorrow at 8 AM" : md(next.day) + " at 8 AM";
   }
 
-  var state = { parts: [], spins: {}, next: null, steps: {}, me: null };
+  var state = { parts: [], all: [], spins: {}, next: null, steps: {}, me: null };
 
   async function load() {
     var p = P(), parts = [], info = null, me = null;
@@ -68,6 +68,20 @@
     if (ids.length) {
       try { (await p.rest("porch_spins?id=in.(" + ids.join(",") + ")&status=eq.ready&select=" + COLS)).forEach(function (s) { spins[s.id] = s; }); } catch (e) {}
     }
+    /* v5.20 (Mike, 2 Jan 2027: "you can go through the whole Joe and Charlie thing on your own but then on the porch
+       we just post one a day"): every part that has its video plays in the Spins player, posted to the Porch or not.
+       A part not posted yet has no Porch post behind it, so no comments or hearts on it until its day. */
+    var all = [];
+    try { all = (await p.rpc("porch_jc_all", {})) || []; } catch (e) { all = []; }
+    var jcU = null; for (var sk in spins) { jcU = spins[sk].user_id; break; }
+    state.all = all.map(function (x) {
+      var real = x.spin_id && spins[x.spin_id];
+      var base = real || { id: "00000000-0000-4000-8000-" + ("000000000000" + x.part_no).slice(-12), user_id: jcU, post_id: null,
+        video_guid: x.video_guid, caption: x.caption, muted: false, status: "ready", pinned: false, length_s: x.length_s,
+        width: 1080, height: 1920, resolutions: x.resolutions, music: null, created_at: x.day + "T13:00:00Z",
+        expires_at: "9999-12-31T00:00:00Z", views: 0, passable: false };
+      return Object.assign({}, base, { part_no: x.part_no, talk_title: x.talk_title, bb_page: x.bb_page });
+    }).filter(function (x) { return x.user_id && x.video_guid; });
     state.parts = parts.filter(function (x) { return spins[x.spin_id]; });
     state.spins = spins;
     state.next = info && info.next ? info.next : null;
@@ -76,12 +90,13 @@
   }
 
   function list() {
+    if (state.all && state.all.length) return state.all;
     return state.parts.map(function (x) { return Object.assign({}, state.spins[x.spin_id], { part_no: x.part_no, talk_title: x.talk_title, bb_page: x.bb_page }); });
   }
   function play(el, i, at) {
     var p = P(), l = list();
     if (!l.length || !window.PorchSpins || !window.PorchSpins.openSeries) return;
-    var nx = state.next;
+    var nx = l.length > state.parts.length ? null : state.next;      /* the whole study is in the list: no "drops tomorrow" card */
     return window.PorchSpins.openSeries(l, Math.max(0, Math.min(i, l.length - 1)), {
       startAt: at || 0,
       endText: nx ? "Part " + nx.part_no + " drops " + when(nx) : "",
@@ -100,8 +115,9 @@
       "<p>The whole Big Book, page by page, from their tapes. A new part every morning. Start at Part 1 and keep swiping.</p></div>";
     if (parts.length) {
       var ri = 0, rt = 0;
-      if (me) { for (var k = 0; k < parts.length; k++) if (parts[k].part_no === me.part_no) { ri = k; rt = Number(me.pos_s) || 0; } }
-      var rp = parts[ri];
+      var every = state.all && state.all.length ? state.all : parts;
+      if (me) { for (var k = 0; k < every.length; k++) if (every[k].part_no === me.part_no) { ri = k; rt = Number(me.pos_s) || 0; } }
+      var rp = every[ri];
       h += '<div class="jc-res"><button type="button" class="jc-cont" data-jc-resume>\u25b6<div>Pick up where you left off<small>Part ' + rp.part_no + " \u00b7 " + esc(rp.talk_title) + " \u00b7 " + clock(rt) + " in</small></div></button>" +
         '<button type="button" class="jc-over" data-jc-start>\u21ba Start from the beginning</button></div>';
       el._jcResume = { i: ri, t: rt };
