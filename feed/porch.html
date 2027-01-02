@@ -766,13 +766,6 @@ html.fullon #main{visibility:hidden}
 .cm-say{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 0;padding:0;border:0;background:none;cursor:pointer;text-align:left}
 .cm-say .av{width:28px;height:28px;font-size:11px;flex:none}
 .cm-say .cm-anon{background:#d8ceb6;border-radius:50%}
-/* v5.22 PREVIEW ONLY (?say=a, ?say=b, ?say=c): three ways to set the "Add a comment" box apart from the comments. Nobody sees these without the link. */
-html.say-a article.post .cm .cm-say span:last-child{border:2px solid #e6b13c!important}
-html.say-b article.post .cm .cm-say{margin-top:14px!important;padding-top:12px!important;border-top:1px solid #8a7a52!important;border-radius:0!important}
-html.say-b article.post .cm .cm-say span:last-child{border:2px solid #e6b13c!important;display:flex!important;align-items:center;justify-content:space-between}
-html.say-b article.post .cm .cm-say span:last-child::after{content:"\27A4";color:#c9962a;font-size:18px;margin-left:10px}
-html.say-c article.post .cm .cm-say{margin-top:14px!important;padding:8px 10px!important;border-radius:16px!important;background:rgba(230,177,60,.18)!important;border:1.5px solid #e6b13c!important;box-sizing:border-box}
-html.say-c article.post .cm .cm-say span:last-child{background:#fff!important;border:1.5px solid #e6b13c!important;color:#3a352b!important;font-weight:700!important}
 .cm-say > span:last-child{flex:1;min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:20px;background:#fffdf7;border:1.5px solid #cfc5ad;color:#6e675b;font:15px Arial,sans-serif}
 #comments .c1 > div{position:relative;padding-right:46px}
 #comments .cheart{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer}
@@ -2327,6 +2320,10 @@ html article.post .cm2 .cm-say span:last-child{background:#fffdf7!important;bord
 .post .cm-say{margin:0}
 .post .cm-say .av{width:30px;height:30px}
 .post .cm-say .cm-anon{background:var(--line)}
+/* v5.24 (Mike picked B off the preview, 2 Jan 2027): the "Say something" box stands apart from the comments: a line above it, a gold outline, a send arrow */
+html article.post .cm .cm-say.cm-say{margin-top:14px!important;padding-top:12px!important;border-top:1px solid #8a7a52!important;border-radius:0!important}
+html article.post .cm .cm-say.cm-say span:last-child{border:2px solid #e6b13c!important;display:flex!important;align-items:center;justify-content:space-between}
+html article.post .cm .cm-say.cm-say span:last-child::after{content:"\27A4";color:#c9962a;font-size:18px;margin-left:10px}
 .post .cm-say > span:last-child{display:block;min-height:0;padding:10px 14px;border:1px solid var(--postline);border-radius:999px;background:var(--bg);color:var(--muted);font:15px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.t-classic article.post .body{font-size:17px;line-height:1.38}
 html.t-classic article.post .who b,html.t-classic article.post .who b .un{font-size:17px}
@@ -2485,7 +2482,7 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
     <div class="ft-sub"><button type="button" class="on" data-tab="all">EVERYONE</button><button type="button" data-tab="following">FRIENDS</button><button type="button" data-tab="groups">GROUPS<i class="gtab-n" id="gtabn" hidden></i></button><button type="button" class="tspin" data-spins><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#e0bd6a"><circle cx="6.6" cy="7" r="2.7" style="fill:currentColor;stroke:none"/><circle cx="12.9" cy="6.2" r="3.5" style="fill:currentColor;stroke:none"/><path fill-rule="evenodd" style="fill:currentColor;stroke:none" d="M4 10.6h10.6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM7.8 12.8v5.6l4.6-2.8z"/><path style="fill:currentColor;stroke:none" d="M17.4 13.9 22 11.3v8.6l-4.6-2.6z"/></svg>SPINS</button></div>
   </div></div>
   <!-- VERSION (Mike, 30 Sep 2026): bump this on every change so he can tell at a glance which one his phone has -->
-  <span class="ver" id="ver">v5.23</span>
+  <span class="ver" id="ver">v5.24</span>
 </div>
 <script src="/topbar.js" defer></script>
 
@@ -3629,7 +3626,6 @@ html.t-classic #comments #cin::placeholder{color:#6e675b}
      the never-a-zero rule: the header only shows from two comments up. */
   var cmTo = {};
   /* v5.07: every share shows its whole thread, with the love and Reply right there, the way the Comments sheet does */
-  (function () { var sm = /[?&]say=([abc])(&|$)/.exec(location.search); if (sm) document.documentElement.classList.add("say-" + sm[1]); })();   /* v5.22 preview */
   var CM_OPEN = !/[?&]cm=0(&|$)/.test(location.search);   /* v5.10: on for everybody (Mike: "That's good"); ?cm=0 shows the old two-comment look */
   function isHot(id) {
     var l = comments[id] || []; if (l.length < 4) return false;
