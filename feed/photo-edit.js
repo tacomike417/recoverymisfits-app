@@ -156,7 +156,13 @@
         document.body.appendChild(el);
         document.documentElement.style.overflow = 'hidden';
         var cv = el.querySelector('canvas'), layer = el.querySelector('.pe-layer'), opts = el.querySelector('.pe-opts'), wrap = el.querySelector('.pe-wrap');
-        try { history.pushState({ rmPE: 1 }, ''); pushed = true; } catch (e) {}
+        /* v5.28 (Mike, 2 Jan 2027: tapped Done and "it just all disappeared"): the editor put its own step in the phone's
+           back history without telling the Porch's pile of open screens. Done then stepped back, the Porch took that step
+           as "close the top screen", and shut the post being written. Now the editor sits on the Porch's pile like the
+           sticker screen does, so Done (and the phone's back button) closes only the editor. */
+        var onPile = false, fromPile = false;
+        try { if (window.PorchBack && window.PorchBack.push) { window.PorchBack.push('photoedit', function () { fromPile = true; finish(false); }); onPile = true; } } catch (e) {}
+        if (!onPile) { try { history.pushState({ rmPE: 1 }, ''); pushed = true; } catch (e) {} }
 
         var raf = 0;
         function paint() {
@@ -327,7 +333,7 @@
           window.removeEventListener('resize', paint); window.removeEventListener('popstate', onPop);
           el.remove(); document.documentElement.style.overflow = '';
         }
-        function onPop() { if (done) return; pushed = false; finish(false); }
+        function onPop() { if (done || onPile) return; pushed = false; finish(false); }
         window.addEventListener('popstate', onPop);
         function finish(keep, stickers) {
           if (done) return; done = true;
@@ -342,8 +348,18 @@
             } else out = src;
           }
           close();
+          var result = keep ? { data: out, stickers: !!stickers } : null;
+          if (onPile) {
+            if (fromPile) { resolve(result); return; }                 /* the phone's back button: the pile already stepped back */
+            var landed = false, go = function () { if (landed) return; landed = true; setTimeout(function () { resolve(result); }, 0); };
+            window.addEventListener('popstate', go, { once: true });
+            var popped = false; try { popped = !!window.PorchBack.pop('photoedit'); } catch (e) {}
+            if (!popped) { window.removeEventListener('popstate', go); go(); }
+            setTimeout(go, 700);
+            return;
+          }
           if (pushed) { pushed = false; try { history.back(); } catch (e) {} }
-          resolve(keep ? { data: out, stickers: !!stickers } : null);
+          resolve(result);
         }
 
         fontsP.then(paint, paint);
